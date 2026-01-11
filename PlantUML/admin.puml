@@ -1,0 +1,23 @@
+@startuml name Admin
+left to right direction
+
+actor Admin
+
+rectangle "Szakmai gyakorlati rendszer" {
+
+  Admin --> (Bejelentkezés)
+
+  Admin --> (Felhasználók kezelése)
+  Admin --> (Szervezetek jóváhagyása)
+
+  Admin --> (Szakterületek kezelése)
+  Admin --> (Gyakorlati helyek / pozíciók moderálása)
+
+  Admin --> (Rendszerfelügyelet)
+
+  Admin --> (Bejelentkezési beállítások)
+  Admin --> (Admin hozzáadása / eltávolítása)
+
+}
+
+@enduml
