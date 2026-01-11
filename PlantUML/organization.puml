@@ -1,0 +1,22 @@
+@startuml name Organization
+left to right direction
+
+actor Szervezet as Organization
+
+rectangle "Szakmai gyakorlati rendszer" {
+
+  Organization --> (Bejelentkezés)
+
+  Organization --> (Szervezeti profil kezelése)
+
+  Organization --> (Gyakorlati hely / pozíció létrehozása)
+  Organization --> (Pozíció módosítása)
+  Organization --> (Pozíció archiválása)
+
+  Organization --> (Hallgatók keresése szakterület alapján)
+
+  Organization --> (Jelentkezések kezelése)
+
+}
+
+@enduml
