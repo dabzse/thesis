@@ -1,0 +1,23 @@
+@startuml name Student
+left to right direction
+
+actor Hallgató as Student
+
+rectangle "Szakmai gyakorlati rendszer" {
+
+  Student --> (? Bejelentkezés : Neptun::AUTH)
+
+  Student --> (Profil kezelése)
+
+  Student --> (Gyakorlati helyek böngészése)
+  Student --> (Szűrés szakterület, megye/település alapján)
+
+  Student --> (Jelentkezések kezelése)
+  Student --> (Megkeresések kezelése)
+  Student --> (Dokumentumok feltöltése)
+
+  Student --> (Gyakorlati hely értékelése [?])
+
+}
+
+@enduml
