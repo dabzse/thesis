@@ -1,0 +1,21 @@
+@startuml name Teacher
+left to right direction
+
+actor "Kapcsolattartó tanár" as Teacher
+
+rectangle "Szakmai gyakorlati rendszer" {
+
+  Teacher --> (Bejelentkezés)
+
+  Teacher --> (Hallgatók listájának megtekintése)
+  Teacher --> (Hallgató szakmai gyakorlatának nyomon követése)
+
+  Teacher --> (Gyakorlati helyek megtekintése)
+  Teacher --> (Gyakorlati helyek "ajánlása")
+  ' ajánlással a rendszer küld egy értesítést és meghívólinket a szervezetnek '
+
+  Teacher --> (Kapcsolattartás szervezetekkel)
+
+}
+
+@enduml
