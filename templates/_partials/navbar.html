@@ -1,0 +1,45 @@
+{% load static %}
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container px-5">
+        <a class="navbar-brand" href="{% url 'core:home' %}">Edu_Jobs</a>
+        <button class="navbar-toggler"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#TopNavBar"
+                aria-controls="TopNavBar"
+                aria-expanded="false"
+                aria-label="toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="TopNavBar">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link active" href="{% url 'core:home' %}">FŐOLDAL</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link disabled" href="#">Students</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link disabled" href="#">Companies</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link disabled" href="#">Coordinators</a>
+                </li>
+            </ul>
+            <ul class="navbar-nav mb-2 mb-lg-0">
+                {% if user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'core:logout' %}">KILÉPÉS</a>
+                    </li>
+                {% else %}
+                    <li class="nav-item">
+                        <a  class="nav-link"
+                            href="#"
+                            data-bs-toggle="modal"
+                            data-bs-target="#LoginModal">BELÉPÉS</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
