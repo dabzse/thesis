@@ -9,6 +9,7 @@ EditorConfig==0.17.1
 jsbeautifier==1.15.4
 json5==0.13.0
 pathspec==1.0.3
+psycopg2-binary==2.9.11
 python-dotenv==1.2.1
 PyYAML==6.0.3
 regex==2026.1.15
