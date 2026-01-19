@@ -29,7 +29,7 @@
             <ul class="navbar-nav mb-2 mb-lg-0">
                 {% if user.is_authenticated %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'core:logout' %}">KILÉPÉS</a>
+                        <a class="nav-link" href="{% url 'accounts:logout' %}">KILÉPÉS</a>
                     </li>
                 {% else %}
                     <li class="nav-item">
