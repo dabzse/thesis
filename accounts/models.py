@@ -1,7 +1,7 @@
-from django.conf import settings
-from django.contrib.auth.models import AbstractUser
-from django.core.validators import RegexValidator
-from django.db import models
+from django.conf import settings  # type: ignore[import]
+from django.contrib.auth.models import AbstractUser  # type: ignore[import]
+from django.core.validators import RegexValidator  # type: ignore[import]
+from django.db import models  # type: ignore[import]
 
 # Create your models here.
 
@@ -134,43 +134,107 @@ class StudyProgram(models.Model):
         return str(self.name)
 
 
-# --- települések ---
+# --- földrajzi adatok ---
 
-class County(models.Model):
+class Country(models.Model):
     """
-        Megyei kapcsolótábla.
+        Országok törzsadat.
+        Csak azt jelöljük, hogy jelenleg létezik-e.
+        Gyakorlati hely csak létező országban értelmezett.
+        Egyik napról a másikra széthullhat egy ország (pl. Jugoszlávia),
+        vagy új ország jöhet létre (pl. Dél-Szudán),
+        esetleg megváltozhat az országkód (pl. Montenegró),
+        vagypedig egy ország egy másikhoz csatlakozik (pl. Kelet-Németország), 
+        netán névváltozás történik (pl. Burma -> Myanmar),
+        de előfordulhat, hogy egy ország megszűnik létezni (pl. Csehszlovákia).
     """
 
+    code = models.CharField(
+        max_length=2,
+        unique=True,
+        help_text="ISO 3166-1 alpha-2 országkód (pl. HU, GB, AU, NZ)",
+    )
     name = models.CharField(max_length=100, unique=True)
+    is_still_exists = models.BooleanField(default=True)
 
     def __str__(self):
         return str(self.name)
 
 
+class Region(models.Model):
+    """
+        Régió / tartomány / megye / állam jellegű egység.
+        Országon belüli közigazgatási felosztás.
+    """
+
+    country = models.ForeignKey(
+        Country,
+        on_delete=models.PROTECT,
+        related_name="regions",
+    )
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        unique_together = ("country", "name")
+
+    def __str__(self):
+        return f"{self.name} ({self.country.code})"
+
+
 class City(models.Model):
     """
-        Települések irányítószámmal + FK megye_id.
+        Település.
+        Nem tartalmaz irányítószámot, mert az országonként
+        eltérő struktúrájú lehet.
         # leghosszabb városnév: 58 karakter (Wales)
-        # leghosszabb településnév: 169 karakter, szóközön nélkül (Thaiföld, Bangkok)
+        # leghosszabb településnév: 169 karakter, szóközök nélkül (Thaiföld, Bangkok)
         # leghosszabb domb: 305 m magas, 85 karakter (NZ)
         MAGYAR leghosszabb településnév, 20 karakter: Jászfelsőszentgyörgy
+    """
+
+    country = models.ForeignKey(
+        Country,
+        on_delete=models.PROTECT,
+        related_name="cities",
+    )
+    region = models.ForeignKey(
+        Region,
+        on_delete=models.PROTECT,
+        related_name="cities",
+        null=True,
+        blank=True,
+    )
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        unique_together = ("country", "name")
+
+    def __str__(self):
+        return f"{self.name}, {self.country.code}"
+
+
+class PostalCode(models.Model):
+    """
+        Irányítószám külön táblában.
+        Így kezelhető:
+            - több irsz. egy városhoz
+            - azonos irsz. több településhez (ritka, de létezik)
         MAGYAR irányítószám: 4 számjegy
         BRIT irányítószám: ME14 2TA, NW11 9ET (ezeken laktam)
     """
 
-    postal_code = models.CharField(max_length=10)
-    name = models.CharField(max_length=182)
-    county = models.ForeignKey(
-        County,
+    city = models.ForeignKey(
+        City,
         on_delete=models.PROTECT,
-        related_name="cities",
+        related_name="postal_codes",
     )
+    code = models.CharField(max_length=10)
 
     class Meta:
-        unique_together = ("postal_code", "name")
+        unique_together = ("city", "code")
 
     def __str__(self):
-        return f"{self.postal_code} {self.name}"
+        return f"{self.code} {self.city.name}"
 
 
 # --- profilok ---
