@@ -6,6 +6,7 @@ Django==6.0.1
 djlint==1.36.4
 dotenv==0.9.9
 EditorConfig==0.17.1
+Faker==40.4.0
 jsbeautifier==1.15.4
 json5==0.13.0
 pathspec==1.0.3
