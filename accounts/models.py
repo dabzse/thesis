@@ -228,7 +228,10 @@ class PostalCode(models.Model):
         on_delete=models.PROTECT,
         related_name="postal_codes",
     )
-    code = models.CharField(max_length=10)
+    code = models.CharField(
+        max_length=10,
+        db_index=True,
+    )
 
     class Meta:
         unique_together = ("city", "code")
