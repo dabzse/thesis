@@ -1,0 +1,306 @@
+from django.conf import settings  # type: ignore[import]
+from django.contrib.auth.models import AbstractUser  # type: ignore[import]
+from django.core.validators import RegexValidator  # type: ignore[import]
+from django.db import models  # type: ignore[import]
+
+# Create your models here.
+
+
+NEPTUN_REGEX_MESSAGE = (
+    "A hallgatói/tanári felhasználónév pontosan 6 karakter hosszú,\n"
+    "betűvel kezdődik, és utána csak betűket illetve számokat tartalmazhat,\n"
+    "(Neptun kód)."
+)
+
+NEPTUN_REGEX = RegexValidator(
+    regex=r'^[a-z][a-z0-9]{5}$',
+    message=NEPTUN_REGEX_MESSAGE,
+)
+
+# --- felhasználói szerepkörök ---
+
+class UserType(models.Model):
+    """
+        Felhasználói szerepkörök (kapcsolótábla)
+    """
+
+    code = models.CharField(max_length=20, unique=True)
+    name = models.CharField(max_length=50)
+
+    def __str__(self):
+        return str(self.name)
+
+
+# --- felhasználói alapmodell ---
+
+class User(AbstractUser):
+    """
+        Egyedi felhasználói modell.
+        Soft delete elvet alkalmazunk, az adatbázisból nem törlünk.
+
+        Felhasználónév szabály:
+            - student:
+                - pontosan 6 karakter,
+                - betűvel kezdődik, 
+                - utána csak A-Z0-9 (Neptun kód)
+            - coordinator:
+                - szintén Neptun jellegű, de nincs std. domain
+            - company:
+                - nincs korlátozás a felhasználónévre
+    """
+
+    username = models.CharField(
+        max_length=150,  # cég miatt hosszabb
+        unique=True,
+        blank=False,
+    )
+
+    def clean(self):
+        super().clean()
+
+        # case-insensitive kezelés
+        self.username = self.username.lower()
+
+        # csak student és coordinator esetén Neptun-szabály
+        if self.user_type.code in ("student", "coordinator"):
+            NEPTUN_REGEX(self.username)
+
+    def save(self, *args, **kwargs):
+        # biztosítjuk, hogy mentés előtt is lefusson
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    email = models.EmailField(unique=True, blank=False)
+
+    user_type = models.ForeignKey(
+        UserType,
+        on_delete=models.PROTECT,
+        related_name="users",
+    )
+
+    # általános, minden felhasználóra érvényes extra mezők
+    phone_number = models.CharField(max_length=30, blank=True)
+
+    # soft delete: adatbázisból soha nem törlünk
+    is_deleted = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"{self.username} ({self.user_type})"
+
+
+# --- tanulmányi kapcsolótáblák ---
+
+class StudyMode(models.Model):
+    """
+        nappali / levelező / távoktatás
+    """
+
+    name = models.CharField(max_length=50, unique=True)
+
+    def __str__(self):
+        return str(self.name)
+
+
+class DegreeLevel(models.Model):
+    """
+        FOSZ / BA / BSc / MSc / PhD
+    """
+
+    name = models.CharField(max_length=20, unique=True)
+
+    def __str__(self):
+        return str(self.name)
+
+
+class StudyProgram(models.Model):
+    """
+        programtervező informatikus [fejlesztő],
+        programtervező matematikus,
+        mérnök informatikus,
+        gazdaságinformatikus,
+        informatikatanár,
+        gépészmérnök,
+        villamosmérnök,
+        gyógypedagógus,
+        csecsemőgondozó,
+        logopédus,
+        szurdopedagógus,
+        stb.
+    """
+
+    name = models.CharField(max_length=150, unique=True)
+
+    def __str__(self):
+        return str(self.name)
+
+
+# --- földrajzi adatok ---
+
+class Country(models.Model):
+    """
+        Országok törzsadat.
+        Csak azt jelöljük, hogy jelenleg létezik-e.
+        Gyakorlati hely csak létező országban értelmezett.
+        Egyik napról a másikra széthullhat egy ország (pl. Jugoszlávia),
+        vagy új ország jöhet létre (pl. Dél-Szudán),
+        esetleg megváltozhat az országkód (pl. Montenegró),
+        vagypedig egy ország egy másikhoz csatlakozik (pl. Kelet-Németország), 
+        netán névváltozás történik (pl. Burma -> Myanmar),
+        de előfordulhat, hogy egy ország megszűnik létezni (pl. Csehszlovákia).
+    """
+
+    code = models.CharField(
+        max_length=2,
+        unique=True,
+        help_text="ISO 3166-1 alpha-2 országkód (pl. HU, GB, AU, NZ)",
+    )
+    name = models.CharField(max_length=100, unique=True)
+    is_still_exists = models.BooleanField(default=True)
+
+    def __str__(self):
+        return str(self.name)
+
+
+class Region(models.Model):
+    """
+        Régió / tartomány / megye / állam jellegű egység.
+        Országon belüli közigazgatási felosztás.
+    """
+
+    country = models.ForeignKey(
+        Country,
+        on_delete=models.PROTECT,
+        related_name="regions",
+    )
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        unique_together = ("country", "name")
+
+    def __str__(self):
+        return f"{self.name} ({self.country.code})"
+
+
+class City(models.Model):
+    """
+        Település.
+        Nem tartalmaz irányítószámot, mert az országonként
+        eltérő struktúrájú lehet.
+        # leghosszabb városnév: 58 karakter (Wales)
+        # leghosszabb településnév: 169 karakter, szóközök nélkül (Thaiföld, Bangkok)
+        # leghosszabb domb: 305 m magas, 85 karakter (NZ)
+        MAGYAR leghosszabb településnév, 20 karakter: Jászfelsőszentgyörgy
+    """
+
+    country = models.ForeignKey(
+        Country,
+        on_delete=models.PROTECT,
+        related_name="cities",
+    )
+    region = models.ForeignKey(
+        Region,
+        on_delete=models.PROTECT,
+        related_name="cities",
+        null=True,
+        blank=True,
+    )
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        unique_together = ("country", "name")
+
+    def __str__(self):
+        return f"{self.name}, {self.country.code}"
+
+
+class PostalCode(models.Model):
+    """
+        Irányítószám külön táblában.
+        Így kezelhető:
+            - több irsz. egy városhoz
+            - azonos irsz. több településhez (ritka, de létezik)
+        MAGYAR irányítószám: 4 számjegy
+        BRIT irányítószám: ME14 2TA, NW11 9ET (ezeken laktam)
+    """
+
+    city = models.ForeignKey(
+        City,
+        on_delete=models.PROTECT,
+        related_name="postal_codes",
+    )
+    code = models.CharField(
+        max_length=10,
+        db_index=True,
+    )
+
+    class Meta:
+        unique_together = ("city", "code")
+
+    def __str__(self):
+        return f"{self.code} {self.city.name}"
+
+
+# --- profilok ---
+
+class StudentProfile(models.Model):
+    """
+        Hallgatói profil.
+        A User-hez One-To-One kapcsolatban áll.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="student_profile",
+    )
+
+    study_mode = models.ForeignKey(StudyMode, on_delete=models.PROTECT)
+    degree_level = models.ForeignKey(DegreeLevel, on_delete=models.PROTECT)
+    study_program = models.ForeignKey(StudyProgram, on_delete=models.PROTECT)
+    graduation_year = models.PositiveIntegerField(null=True, blank=True)
+    bio = models.TextField(blank=True)
+    postal_code = models.ForeignKey(PostalCode, on_delete=models.PROTECT, null=True, blank=True)
+    cv_file = models.FileField(upload_to="cvs/", blank=True, null=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Hallgató profil: {self.user.username}"
+
+
+class CompanyProfile(models.Model):
+    """
+        Céges profil.
+        Szintén One-To-One kapcsolat a User-rel.
+    """
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="company_profile")
+    company_name = models.CharField(max_length=150)
+    website = models.URLField(blank=True)
+    description = models.TextField(blank=True)
+    postal_code = models.ForeignKey(PostalCode, on_delete=models.PROTECT, null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return str(self.company_name)
+
+
+class CoordinatorProfile(models.Model):
+    """
+        Koordinátori profil (pl. kari / intézményi kapcsolattartó).
+        Jogosultsága tipikusan hallgatók és cégek összekapcsolása,
+        gyakorlati helyek felügyelete.
+    """
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="coordinator_profile")
+    organization = models.CharField(max_length=150)
+    title = models.CharField(max_length=100, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Koordinátor: {self.user.username}"
