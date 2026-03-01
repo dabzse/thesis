@@ -1,13 +1,14 @@
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import Q, OuterRef, Subquery
-from django.shortcuts import redirect, render
-from django.urls import reverse
-from django.views import View
-from django.views.generic import ListView
+from django.shortcuts import redirect
+from django.urls import reverse_lazy
+from django.views.generic import ListView, UpdateView
 
-from .models import City, PostalCode
+from .models import City, PostalCode, StudentProfile, CompanyProfile
+from .forms import StudentProfileForm, CompanyProfileForm
 
 CORE_HOME = "core:home"
 
@@ -92,3 +93,35 @@ class CityListView(ListView):
         context = super().get_context_data(**kwargs)
         context["query"] = self.request.GET.get("q", "").strip()
         return context
+
+class StudentProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+    model = StudentProfile
+    form_class = StudentProfileForm
+    template_name = "accounts/profile_form.html"
+    success_url = reverse_lazy(CORE_HOME)  # Ideiglenesen a főoldalra visz
+
+    def test_func(self):
+        return self.request.user.is_authenticated and self.request.user.user_type.code == 'student'
+
+    def get_object(self, queryset=None):
+        return self.request.user.student_profile
+
+    def form_valid(self, form):
+        messages.success(self.request, "A hallgatói profil sikeresen frissítve!")
+        return super().form_valid(form)
+
+class CompanyProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+    model = CompanyProfile
+    form_class = CompanyProfileForm
+    template_name = "accounts/profile_form.html"
+    success_url = reverse_lazy("core:home")
+
+    def test_func(self):
+        return self.request.user.is_authenticated and self.request.user.user_type.code == 'company'
+
+    def get_object(self, queryset=None):
+        return self.request.user.company_profile
+
+    def form_valid(self, form):
+        messages.success(self.request, "A céges profil sikeresen frissítve!")
+        return super().form_valid(form)

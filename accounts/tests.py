@@ -6,10 +6,10 @@ class UserValidationTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         # Create necessary UserTypes for testing
-        cls.student_type = UserType.objects.create(code="student", name="Hallgató")
-        cls.coordinator_type = UserType.objects.create(code="coordinator", name="Koordinátor")
-        cls.company_type = UserType.objects.create(code="company", name="Cég")
-        cls.admin_type = UserType.objects.create(code="admin", name="Adminisztrátor")
+        cls.student_type, _ = UserType.objects.get_or_create(code="student", defaults={"name": "Hallgató"})
+        cls.coordinator_type, _ = UserType.objects.get_or_create(code="coordinator", defaults={"name": "Koordinátor"})
+        cls.company_type, _ = UserType.objects.get_or_create(code="company", defaults={"name": "Cég"})
+        cls.admin_type, _ = UserType.objects.get_or_create(code="admin", defaults={"name": "Adminisztrátor"})
 
     def test_student_neptun_valid(self):
         """
@@ -18,6 +18,7 @@ class UserValidationTests(TestCase):
         user = User(
             username="zklstp",
             email="zklstp@std.edujobs.uni",
+            password="testpass",
             user_type=self.student_type
         )
         user.full_clean()
@@ -31,6 +32,7 @@ class UserValidationTests(TestCase):
         user = User(
             username="ZKLsTP",
             email="zklstp2@std.edujobs.uni",
+            password="testpass",
             user_type=self.student_type
         )
         user.full_clean()
@@ -45,6 +47,7 @@ class UserValidationTests(TestCase):
         user = User(
             username="zklst",  # Too short (5 chars)
             email="short@std.edujobs.uni",
+            password="testpass",
             user_type=self.student_type
         )
         with self.assertRaises(ValidationError):
@@ -53,6 +56,7 @@ class UserValidationTests(TestCase):
         user2 = User(
             username="zklstp0",  # Too long (7 chars)
             email="long@std.edujobs.uni",
+            password="testpass",
             user_type=self.student_type
         )
         with self.assertRaises(ValidationError):
@@ -66,6 +70,7 @@ class UserValidationTests(TestCase):
         user = User(
             username="0klstp",  # Starts with number
             email="num@std.edujobs.uni",
+            password="testpass",
             user_type=self.student_type
         )
         with self.assertRaises(ValidationError):
@@ -79,6 +84,7 @@ class UserValidationTests(TestCase):
         user = User(
             username="coord1",
             email="coord1@edujobs.uni",
+            password="testpass",
             user_type=self.coordinator_type
         )
         user.full_clean()
@@ -93,6 +99,7 @@ class UserValidationTests(TestCase):
         user = User(
             username="company_with_long_name_123",
             email="longcompany@edujobs.uni",
+            password="testpass",
             user_type=self.company_type
         )
         user.full_clean()
@@ -106,8 +113,44 @@ class UserValidationTests(TestCase):
         user = User(
             username="admin0",
             email="admin0@edujobs.uni",
+            password="testpass",
             user_type=self.admin_type
         )
         user.full_clean()
         user.save()
         self.assertEqual(user.username, "admin0")
+
+class ProfileUpdateViewTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        # Setting up basic users for testing the views
+        cls.student_type, _ = UserType.objects.get_or_create(code="student", defaults={"name": "Hallgató"})
+        cls.company_type, _ = UserType.objects.get_or_create(code="company", defaults={"name": "Cég"})
+
+        cls.student_user = User.objects.create_user(
+            username="studnt",
+            email="studnt@std.edujobs.uni",
+            password="testpassword",
+            user_type=cls.student_type
+        )
+
+        cls.company_user = User.objects.create_user(
+            username="company_user",
+            email="company@edujobs.uni",
+            password="testpassword",
+            user_type=cls.company_type
+        )
+
+    def test_student_profile_update_view_auth(self):
+        """
+        Teszteli, hogy bejelentkezés nélkül átirányít-e a student_profile_edit nézet.
+        """
+        response = self.client.get('/accounts/profile/student/update/')
+        self.assertEqual(response.status_code, 302)  # Redirects to login
+
+    def test_company_profile_update_view_auth(self):
+        """
+        Teszteli, hogy bejelentkezés nélkül átirányít-e a company_profile_edit nézet.
+        """
+        response = self.client.get('/accounts/profile/company/update/')
+        self.assertEqual(response.status_code, 302)  # Redirects to login
