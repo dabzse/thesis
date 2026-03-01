@@ -20,9 +20,10 @@ sample_users = [
         "study_mode_code": "levelező",
         "degree_level_name": "BSc",
         "study_program_name": "Programtervező informatikus",
-        "city_name": "Budapest",
+        "city_name": "Budapest XV. kerület",
         "postal_code": "1152",
         "country_code": "HU",
+        "graduation_year": 2026,
     },
     {
         "username": "efgh34",
@@ -93,7 +94,7 @@ sample_users = [
 random.seed(24413)
 
 # Generáljunk még pár random diákot
-for _ in range(500):
+for _ in range(50):
     # 1 betű, utána 5 véletlenszerű betű/szám keverve
     first_char = random.choice(string.ascii_lowercase)
     rest_chars = ''.join(random.choices(string.ascii_lowercase + string.digits, k=5))

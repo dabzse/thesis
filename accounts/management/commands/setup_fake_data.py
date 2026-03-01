@@ -5,7 +5,7 @@ from django.db import transaction
 from django.contrib.auth.hashers import make_password
 from accounts.models import (
     User, UserType, StudyMode, DegreeLevel, StudyProgram,
-    City, StudentProfile, CompanyProfile, CoordinatorProfile
+    PostalCode, StudentProfile, CompanyProfile, CoordinatorProfile
 )
 from FAKER_TOOLS.user_faker import sample_users
 
@@ -136,15 +136,15 @@ class Command(BaseCommand):
             user.save()
 
             # Profile creation
-            city = None
+            postal_code = None
 
-            if "city_name" in user_data:
-                city = City.objects.filter(name=user_data["city_name"]).first()
+            if "postal_code" in user_data:
+                postal_code = PostalCode.objects.filter(code=user_data["postal_code"]).first()
 
-            if not city:
-                # Random valid city from DB that does NOT have the '1187' postal code, or safely any random valid city
-                qs = City.objects.exclude(postal_codes__code="1187").order_by("?")
-                city = qs.first()
+            if not postal_code:
+                # Random valid postal code from DB that does NOT have the '1187' code
+                qs = PostalCode.objects.exclude(code="1187").order_by("?")
+                postal_code = qs.first()
 
             if user_type.code == "student":
                 StudentProfile.objects.create(
@@ -152,8 +152,8 @@ class Command(BaseCommand):
                     study_mode=StudyMode.objects.get(name=user_data["study_mode_code"]),
                     degree_level=DegreeLevel.objects.get(name=user_data["degree_level_name"]),
                     study_program=StudyProgram.objects.get(name=user_data["study_program_name"]),
-                    city=city,
-                    graduation_year=random.randint(2026, 2030)
+                    postal_code=postal_code,
+                    graduation_year=user_data.get("graduation_year", random.randint(2026, 2030))
                 )
 
             elif user_type.code == "coordinator":
@@ -167,5 +167,5 @@ class Command(BaseCommand):
                 CompanyProfile.objects.create(
                     user=user,
                     company_name=user_data.get("company_name", f"{username} Ltd."),
-                    city=city,
+                    postal_code=postal_code,
                 )

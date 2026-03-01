@@ -28,8 +28,19 @@
             </ul>
             <ul class="navbar-nav mb-2 mb-lg-0">
                 {% if user.is_authenticated %}
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'accounts:logout' %}">KILÉPÉS</a>
+                    <li class="nav-item dropdown">
+                        <button class="nav-link dropdown-toggle bg-transparent border-0" id="navbarDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person-circle"></i> {{ user.username }}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                            {% if user.user_type.code == 'student' %}
+                                <li><a class="dropdown-item" href="{% url 'accounts:student_profile_edit' %}">Profilom</a></li>
+                            {% elif user.user_type.code == 'company' %}
+                                <li><a class="dropdown-item" href="{% url 'accounts:company_profile_edit' %}">Profilom</a></li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}">KILÉPÉS</a></li>
+                        </ul>
                     </li>
                 {% else %}
                     <li class="nav-item">

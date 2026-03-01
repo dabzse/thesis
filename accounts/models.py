@@ -259,7 +259,7 @@ class StudentProfile(models.Model):
     study_program = models.ForeignKey(StudyProgram, on_delete=models.PROTECT)
     graduation_year = models.PositiveIntegerField(null=True, blank=True)
     bio = models.TextField(blank=True)
-    city = models.ForeignKey(City, on_delete=models.PROTECT, null=True, blank=True)
+    postal_code = models.ForeignKey(PostalCode, on_delete=models.PROTECT, null=True, blank=True)
     cv_file = models.FileField(upload_to="cvs/", blank=True, null=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -279,7 +279,7 @@ class CompanyProfile(models.Model):
     company_name = models.CharField(max_length=150)
     website = models.URLField(blank=True)
     description = models.TextField(blank=True)
-    city = models.ForeignKey(City, on_delete=models.PROTECT, null=True, blank=True)
+    postal_code = models.ForeignKey(PostalCode, on_delete=models.PROTECT, null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

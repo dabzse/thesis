@@ -14,11 +14,13 @@
                         {% csrf_token %}
                         {{ form|crispy }}
 
+                        {% if user.user_type.code != 'student' %}
                         <div class="d-grid mt-4">
                             <button type="submit" class="btn btn-success btn-lg shadow-sm">
                                 <i class="bi bi-save me-2"></i> Mentés
                             </button>
                         </div>
+                        {% endif %}
                     </form>
                 </div>
             </div>
