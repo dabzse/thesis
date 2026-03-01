@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2>Saját Jelentkezéseim</h2>
+            <p class="text-muted">Itt láthatod az eddigi összes jelentkezésedet a hirdetésekre.</p>
+        </div>
+    </div>
+
+    {% if not applications %}
+        <div class="alert alert-info">
+            Még nem jelentkeztél egyetlen állásra/gyakorlati helyre sem.
+        </div>
+    {% else %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for app in applications %}
+                <div class="col">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ app.job_offer.title }}</h5>
+                            <h6 class="card-subtitle mb-2 text-primary">
+                                <i class="bi bi-building"></i> {{ app.job_offer.company.company_name }}
+                            </h6>
+                            <p class="card-text text-muted mb-1">
+                                <small>
+                                    <i class="bi bi-geo-alt"></i> 
+                                    {% if app.job_offer.postal_code %}
+                                        {{ app.job_offer.postal_code.city.name }}
+                                    {% else %}
+                                        Helyszín nem megadott
+                                    {% endif %}
+                                </small>
+                            </p>
+                            <p class="card-text text-muted">
+                                <small>
+                                    <i class="bi bi-clock"></i> Jelentkezés leadva: {{ app.created_at|date:"Y.m.d. H:i" }}
+                                </small>
+                            </p>
+                        </div>
+                        <div class="card-footer bg-white border-top-0">
+                            {% if app.status == 'pending' %}
+                                <span class="badge bg-warning text-dark w-100 py-2">Bírálatra vár</span>
+                            {% elif app.status == 'accepted' %}
+                                <span class="badge bg-success w-100 py-2">Kiválasztva / Behívva</span>
+                            {% elif app.status == 'rejected' %}
+                                <span class="badge bg-danger w-100 py-2">Elutasítva</span>
+                                {% if app.rejection_reason %}
+                                    <div class="mt-2 text-muted small">
+                                        <strong>Indoklás:</strong> {{ app.rejection_reason }}
+                                    </div>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock content %}

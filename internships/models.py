@@ -1,5 +1,6 @@
 from django.db import models
-from accounts.models import CompanyProfile, PostalCode
+from django.core.exceptions import ValidationError
+from accounts.models import CompanyProfile, PostalCode, StudentProfile
 
 # Create your models here.
 
@@ -23,3 +24,51 @@ class JobOffer(models.Model):
 
     def __str__(self):
         return f"{self.title} - {self.company.company_name}"
+
+
+class Application(models.Model):
+    """
+    Hallgatói jelentkezés egy hirdetésre.
+    """
+    class StatusChoices(models.TextChoices):
+        PENDING = 'pending', 'Bírálatra vár'
+        ACCEPTED = 'accepted', 'Elfogadva / Behívva'
+        REJECTED = 'rejected', 'Elutasítva'
+
+    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name='applications')
+    job_offer = models.ForeignKey(JobOffer, on_delete=models.CASCADE, related_name='applications')
+
+    status = models.CharField(
+        max_length=20,
+        choices=StatusChoices.choices,
+        default=StatusChoices.PENDING,
+        verbose_name="Státusz"
+    )
+
+    rejection_reason = models.TextField(
+        blank=True,
+        verbose_name="Elutasítás indoklása (kötelező, ha elutasítva)"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Jelentkezés ideje")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        # Egy hallgató csak egyszer jelentkezhet egy adott hirdetésre
+        constraints = [
+            models.UniqueConstraint(fields=['student', 'job_offer'], name='unique_application')
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.status == self.StatusChoices.REJECTED and not self.rejection_reason.strip():
+            raise ValidationError({
+                'rejection_reason': 'Elutasítás esetén kötelező az indoklás megadása!'
+            })
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.student.user.username} jelentkezése -> {self.job_offer.title}"
