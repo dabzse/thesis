@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row mb-4 align-items-center">
+        <div class="col-md-8">
+            <h2 class="mb-0">Saját Álláshirdetések</h2>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'internships:joboffer_create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Új Hirdetés
+            </a>
+        </div>
+    </div>
+
+    {% if not job_offers %}
+        <div class="alert alert-info">
+            Még nem adtál fel álláshirdetést.
+        </div>
+    {% else %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for job in job_offers %}
+                <div class="col">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ job.title }}</h5>
+                            <h6 class="card-subtitle mb-2 text-muted">
+                                {% if job.postal_code %}
+                                    <i class="bi bi-geo-alt"></i> {{ job.postal_code.city.name }}
+                                {% else %}
+                                    <i class="bi bi-geo-alt"></i> Helyszín nem megadott
+                                {% endif %}
+                            </h6>
+                            <p class="card-text text-truncate">{{ job.description }}</p>
+                        </div>
+                        <div class="card-footer bg-transparent border-top-0">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge {% if job.is_active %}bg-success{% else %}bg-secondary{% endif %}">
+                                    {% if job.is_active %}Aktív{% else %}Lezárt{% endif %}
+                                </span>
+                                <span class="badge {% if job.is_approved %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+                                    {% if job.is_approved %}Jóváhagyva{% else %}Jóváhagyásra vár{% endif %}
+                                </span>
+                            </div>
+                            <div class="d-grid gap-2">
+                                <a href="{% url 'internships:joboffer_update' job.pk %}" class="btn btn-outline-secondary btn-sm">Szerkesztés</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock content %}

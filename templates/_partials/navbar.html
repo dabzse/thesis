@@ -8,7 +8,8 @@
                 data-bs-target="#TopNavBar"
                 aria-controls="TopNavBar"
                 aria-expanded="false"
-                aria-label="toggle navigation">
+                aria-label="toggle navigation"
+        >
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="TopNavBar">
@@ -29,14 +30,19 @@
             <ul class="navbar-nav mb-2 mb-lg-0">
                 {% if user.is_authenticated %}
                     <li class="nav-item dropdown">
-                        <button class="nav-link dropdown-toggle bg-transparent border-0" id="navbarDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <button class="nav-link dropdown-toggle bg-transparent border-0"
+                                id="NavbarDropdown"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                        >
                             <i class="bi bi-person-circle"></i> {{ user.username }}
                         </button>
-                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="NavbarDropdown">
                             {% if user.user_type.code == 'student' %}
                                 <li><a class="dropdown-item" href="{% url 'accounts:student_profile_edit' %}">Profilom</a></li>
                             {% elif user.user_type.code == 'company' %}
-                                <li><a class="dropdown-item" href="{% url 'accounts:company_profile_edit' %}">Profilom</a></li>
+                                <li><a class="dropdown-item" href="{% url 'accounts:company_profile_edit' %}">Céges profil</a></li>
+                                <li><a class="dropdown-item" href="{% url 'internships:joboffer_list' %}">Saját hirdetéseim</a></li>
                             {% endif %}
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}">KILÉPÉS</a></li>
@@ -47,7 +53,10 @@
                         <a  class="nav-link"
                             href="#"
                             data-bs-toggle="modal"
-                            data-bs-target="#LoginModal">BELÉPÉS</a>
+                            data-bs-target="#LoginModal"
+                        >
+                            BELÉPÉS
+                        </a>
                     </li>
                 {% endif %}
             </ul>
