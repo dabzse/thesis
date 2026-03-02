@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <a href="{% url 'internships:joboffer_browse' %}" class="btn btn-outline-secondary btn-sm mb-4">
+                <i class="bi bi-arrow-left"></i> Vissza a böngészőhöz
+            </a>
+
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-primary text-white p-4">
+                    <h2 class="mb-1">{{ job.title }}</h2>
+                    <h5 class="mb-0 text-white-50"><i class="bi bi-building"></i> {{ job.company.company_name }}</h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <div class="row mb-4 text-muted border-bottom pb-3">
+                        <div class="col-sm-6">
+                            <i class="bi bi-geo-alt text-primary"></i> 
+                            <strong>Helyszín:</strong> 
+                            {% if job.postal_code %}
+                                {{ job.postal_code.city.name }}, {{ job.postal_code.code }}
+                            {% else %}
+                                Rugalmas / Nem megadott
+                            {% endif %}
+                        </div>
+                        <div class="col-sm-6 text-sm-end mt-2 mt-sm-0">
+                            <i class="bi bi-calendar3 text-primary"></i>
+                            <strong>Feladva:</strong> {{ job.created_at|date:"Y.m.d" }}
+                        </div>
+                    </div>
+
+                    <h4 class="card-title fw-bold mb-3">A pozícióról</h4>
+                    <div class="card-text lead fs-6 text-body-secondary mb-4">{{ job.description|linebreaksbr }}</div>
+                </div>
+
+                <div class="card-footer bg-light p-4 text-center">
+                    {% if has_applied %}
+                        <div class="alert alert-success d-inline-block px-5 py-3 mb-0 shadow-sm w-100">
+                            <i class="bi bi-check-circle-fill fs-5"></i>
+                            <h5 class="alert-heading mt-2">Már jelentkeztél!</h5>
+                            <p class="mb-0">Erre a pozícióra már sikeresen leadtad a jelentkezésedet.</p>
+                            <hr>
+                            <a href="{% url 'internships:student_application_list' %}" class="btn btn-outline-success btn-sm mt-2">
+                                Tovább a jelentkezéseimhez
+                            </a>
+                        </div>
+                    {% else %}
+                        <form method="post" action="{% url 'internships:apply_for_job' job.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-primary btn-lg shadow fw-bold px-5 w-100 p-3" onclick="return confirm('Biztosan jelentkezel erre az állásra? Ezt a műveletet később nem vonhatod vissza (a profilod automatikusan továbbításra kerül a cégnek).')">
+                                <i class="bi bi-send"></i> Jelentkezés leadása
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}

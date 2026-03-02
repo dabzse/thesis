@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="mb-4">
+        <a href="{% url 'internships:joboffer_list' %}" class="btn btn-outline-secondary btn-sm mb-3">
+            <i class="bi bi-arrow-left"></i> Vissza a hirdetéseimhez
+        </a>
+        <h2>Előbírálat: "{{ job_offer.title }}"</h2>
+        <p class="text-muted">Erre a hirdetésre beérkezett jelentkezők listája.</p>
+    </div>
+
+    {% if not applications %}
+        <div class="alert alert-info">
+            Még nem érkezett jelentkezés erre a hirdetésre.
+        </div>
+    {% else %}
+        <ul class="list-group shadow-sm">
+            {% for app in applications %}
+                <li class="list-group-item p-4">
+                    <div class="row align-items-start">
+                        <!-- Student details -->
+                        <div class="col-md-5">
+                            <h5 class="mb-1">{{ app.student.user.get_full_name|default:app.student.user.username }}</h5>
+                            <ul class="list-unstyled text-muted small mb-0">
+                                <li><strong>E-mail-cím:</strong> {{ app.student.user.email }}</li>
+                                <li><strong>Szak:</strong> {{ app.student.study_program.name }}</li>
+                                <li><strong>Szint:</strong> {{ app.student.degree_level.name }}</li>
+                                <li><strong>Jelentkezés:</strong> {{ app.created_at|date:"Y.m.d. H:i" }}</li>
+                            </ul>
+                        </div>
+
+                        <!-- Status and badge display -->
+                        <div class="col-md-3">
+                            <h6 class="text-muted mb-2">Jelenlegi státusz:</h6>
+                            {% if app.status == 'pending' %}
+                                <span class="badge bg-warning text-dark fs-6">Bírálatra vár</span>
+                            {% elif app.status == 'accepted' %}
+                                <span class="badge bg-success fs-6">Elfogadva</span>
+                            {% elif app.status == 'rejected' %}
+                                <span class="badge bg-danger fs-6">Elutasítva</span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Form to change status -->
+                        <div class="col-md-4">
+                            <form method="post" action="{% url 'internships:update_application_status' job_offer.pk app.pk %}">
+                                {% csrf_token %}
+                                {{ status_form.status|as_crispy_field }}
+                                {{ status_form.rejection_reason|as_crispy_field }}
+                                <button type="submit" class="btn btn-primary btn-sm w-100 mt-2">
+                                    Mentés
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>
+{% endblock content %}
