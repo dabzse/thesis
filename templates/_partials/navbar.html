@@ -30,7 +30,7 @@
             <ul class="navbar-nav mb-2 mb-lg-0">
                 {% if user.is_authenticated %}
                     <li class="nav-item dropdown">
-                        <button class="nav-link dropdown-toggle bg-transparent border-0"
+                        <button class="nav-link dropdown-toggle"
                                 id="NavbarDropdown"
                                 data-bs-toggle="dropdown"
                                 aria-expanded="false"
@@ -39,8 +39,9 @@
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="NavbarDropdown">
                             {% if user.user_type.code == 'student' %}
-                                <li><a class="dropdown-item" href="{% url 'accounts:student_profile_edit' %}">Profilom</a></li>
+                                <li><a class="dropdown-item" href="{% url 'internships:joboffer_browse' %}">Állások böngészése</a></li>
                                 <li><a class="dropdown-item" href="{% url 'internships:student_application_list' %}">Saját jelentkezéseim</a></li>
+                                <li><a class="dropdown-item" href="{% url 'accounts:student_profile_edit' %}">Profilom</a></li>
                             {% elif user.user_type.code == 'company' %}
                                 <li><a class="dropdown-item" href="{% url 'accounts:company_profile_edit' %}">Céges profil</a></li>
                                 <li><a class="dropdown-item" href="{% url 'internships:joboffer_list' %}">Saját hirdetéseim</a></li>

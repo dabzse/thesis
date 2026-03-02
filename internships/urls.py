@@ -12,6 +12,8 @@ urlpatterns = [
     path('jobs/<int:pk>/applicants/<int:app_id>/update-status/', views.UpdateApplicationStatusView.as_view(), name='update_application_status'),
 
     # Hallgatói oldal
+    path('browse/', views.StudentJobOfferListView.as_view(), name='joboffer_browse'),
+    path('browse/<int:pk>/', views.StudentJobOfferDetailView.as_view(), name='joboffer_detail'),
     path('jobs/<int:pk>/apply/', views.ApplicationCreateView.as_view(), name='apply_for_job'),
     path('my-applications/', views.StudentApplicationListView.as_view(), name='student_application_list'),
 ]

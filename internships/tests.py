@@ -81,3 +81,67 @@ class ApplicationTests(TestCase):
 
         with self.assertRaisesMessage(ValidationError, "Elutasítás"):
             app.clean()
+
+class JobOfferSearchTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.student_type, _ = UserType.objects.get_or_create(code="student", defaults={"name": "Hallgató"})
+        cls.company_type, _ = UserType.objects.get_or_create(code="company", defaults={"name": "Cég"})
+        cls.study_mode, _ = StudyMode.objects.get_or_create(name="Nappali")
+        cls.degree_level, _ = DegreeLevel.objects.get_or_create(name="BSc")
+        cls.study_program, _ = StudyProgram.objects.get_or_create(name="PTI")
+
+        postal = PostalCode.objects.first()
+
+        cls.company_user = User.objects.create_user(
+            username="search_comp", email="s@c.com", password="pw", user_type=cls.company_type
+        )
+
+        cls.company_profile = CompanyProfile.objects.create(
+            user=cls.company_user, company_name="Search Co", postal_code=postal
+        )
+
+        cls.student_user = User.objects.create_user(
+            username="studn1", email="st@s.com", password="pw", user_type=cls.student_type
+        )
+
+        cls.student_profile = StudentProfile.objects.create(
+            user=cls.student_user, study_mode=cls.study_mode, degree_level=cls.degree_level,
+            study_program=cls.study_program, postal_code=postal
+        )
+
+        cls.job1 = JobOffer.objects.create(
+            company=cls.company_profile, title="Python Fejlesztő", description="Django backend meló", is_active=True
+        )
+
+        cls.job2 = JobOffer.objects.create(
+            company=cls.company_profile, title="Frontend Dev", description="React és Vue ismeret", is_active=True
+        )
+
+        cls.job_inactive = JobOffer.objects.create(
+            company=cls.company_profile, title="Zárt pozíció", description="Már nem aktuális", is_active=False
+        )
+
+    def test_job_browse_only_shows_active(self):
+        self.client.force_login(self.student_user)
+        response = self.client.get(reverse('internships:joboffer_browse'))
+        self.assertEqual(response.status_code, 200)
+        jobs = response.context['job_offers']
+        self.assertEqual(len(jobs), 2)
+        self.assertNotIn(self.job_inactive, jobs)
+
+    def test_job_search_by_title(self):
+        self.client.force_login(self.student_user)
+        # "Python" csak a job1-ben van a címben
+        response = self.client.get(reverse('internships:joboffer_browse'), {'q': 'Python'})
+        jobs = response.context['job_offers']
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0], self.job1)
+
+    def test_job_search_by_description(self):
+        self.client.force_login(self.student_user)
+        # "Vue" csak a job2-ben van a leírásban
+        response = self.client.get(reverse('internships:joboffer_browse'), {'q': 'Vue'})
+        jobs = response.context['job_offers']
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0], self.job2)
