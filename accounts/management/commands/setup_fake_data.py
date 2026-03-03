@@ -7,7 +7,9 @@ from accounts.models import (
     User, UserType, StudyMode, DegreeLevel, StudyProgram,
     PostalCode, StudentProfile, CompanyProfile, CoordinatorProfile
 )
+from internships.models import JobOffer
 from FAKER_TOOLS.user_faker import sample_users
+from FAKER_TOOLS.job_faker import generate_fake_job_offers
 
 
 DEFAULT_ADMIN_PASSWORD = os.environ.get("EDUJOBS_ADMIN_PASSWORD", "82EduJobs85")
@@ -43,8 +45,16 @@ class Command(BaseCommand):
             self._create_lookup_data()
             self._create_admin()
             self._create_users()
+            self._create_job_offers()
 
         self.stdout.write(self.style.SUCCESS("Fake data generation complete!"))
+
+    def _create_job_offers(self):
+        self.stdout.write("Generating sample job offers for companies...")
+
+        # Kitöröljük a régieket a biztonság kedvéért, de a clean kapcsoló is megteszi
+        JobOffer.objects.all().delete()
+        generate_fake_job_offers(CompanyProfile, JobOffer, PostalCode, count=30)
 
 
     def _create_lookup_data(self):
@@ -167,5 +177,6 @@ class Command(BaseCommand):
                 CompanyProfile.objects.create(
                     user=user,
                     company_name=user_data.get("company_name", f"{username} Ltd."),
+                    description=user_data.get("company_description", ""),
                     postal_code=postal_code,
                 )

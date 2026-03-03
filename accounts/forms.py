@@ -23,10 +23,13 @@ class StudentProfileForm(forms.ModelForm):
 class CompanyProfileForm(forms.ModelForm):
     class Meta:
         model = CompanyProfile
-        fields = ['company_name', 'postal_code']
+        fields = ['company_name', 'logo', 'website', 'description', 'postal_code']
         labels = {
             'company_name': 'Cég neve',
-            'postal_code': 'Város, Irányítószám'
+            'logo': 'Céglogó',
+            'website': 'Weboldal címe',
+            'description': 'Cégismertető / Bemutatkozás',
+            'postal_code': 'Székhely (Város, Irányítószám)'
         }
 
 class CoordinatorProfileForm(forms.ModelForm):

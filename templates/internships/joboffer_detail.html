@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% block title %}{{ job.title }} állásajánlat{% endblock title %}
+
 {% block content %}
 <div class="container mt-5">
     <div class="row justify-content-center">
@@ -12,7 +14,11 @@
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-primary text-white p-4">
                     <h2 class="mb-1">{{ job.title }}</h2>
-                    <h5 class="mb-0 text-white-50"><i class="bi bi-building"></i> {{ job.company.company_name }}</h5>
+                    <h5 class="mb-0">
+                        <a href="{% url 'companies:employer_profile_detail' job.company.pk %}" class="text-white text-decoration-none">
+                            <i class="bi bi-building"></i> {{ job.company.company_name }}
+                        </a>
+                    </h5>
                 </div>
 
                 <div class="card-body p-4">
@@ -28,12 +34,40 @@
                         </div>
                         <div class="col-sm-6 text-sm-end mt-2 mt-sm-0">
                             <i class="bi bi-calendar3 text-primary"></i>
-                            <strong>Feladva:</strong> {{ job.created_at|date:"Y.m.d" }}
+                            <strong>Feladva:</strong> {{ job.created_at|date:"Y-m-d" }}
                         </div>
                     </div>
 
                     <h4 class="card-title fw-bold mb-3">A pozícióról</h4>
-                    <div class="card-text lead fs-6 text-body-secondary mb-4">{{ job.description|linebreaksbr }}</div>
+                    <div class="card-text fs-6 mb-4">{{ job.description|linebreaksbr }}</div>
+
+                    <div class="d-flex align-items-center mb-3 mt-4">
+                        {% if job.available_positions > 0 %}
+                            <span class="badge {% if is_full %}bg-warning text-dark{% else %}bg-info text-dark{% endif %} fs-6 shadow-sm">
+                            <i class="bi bi-people-fill"></i> Helyek: {{ filled_positions }}/{{ job.available_positions }} foglalt
+                            </span>
+                        {% endif %}
+                    </div>
+                    {% if is_full %}
+                        <div class="alert alert-warning py-2 small mb-3 shadow-sm border-0">
+                        <i class="bi bi-exclamation-triangle-fill"></i> <strong>Figyelem:</strong> Jelentkezést továbbra is fogadunk, de a helyek beteltek, így nem garantáljuk a bejutást!
+                        </div>
+                    {% endif %}
+
+                    <div class="d-flex align-items-center mb-3 mt-4">
+                        <h5 class="fw-bold mb-0 me-3">Kapcsolat</h5>
+                    </div>
+                    <ul class="list-unstyled mb-4">
+                        <li class="mb-2">
+                            <i class="bi bi-person-badge text-primary me-2"></i>
+                            <strong>Kapcsolattartó:</strong> {{ job.company.user.get_full_name|default:job.company.user.username }}
+                            <a href="mailto:{{ job.company.user.email }}" class="text-decoration-none ms-1 text-muted"><i class="bi bi-envelope"></i> {{ job.company.user.email }}</a>
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-person-gear text-primary me-2"></i>
+                            <strong>Koordinátor:</strong> <span class="text-muted fst-italic">Később lesz elérhető (fejlesztés alatt)</span>
+                        </li>
+                    </ul>
                 </div>
 
                 <div class="card-footer bg-light p-4 text-center">

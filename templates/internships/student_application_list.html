@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% block title %}Saját jelentkezéseim{% endblock title %}
+
 {% block content %}
 <div class="container mt-5">
     <div class="row mb-4">
@@ -19,9 +21,15 @@
                 <div class="col">
                     <div class="card h-100 shadow-sm">
                         <div class="card-body">
-                            <h5 class="card-title">{{ app.job_offer.title }}</h5>
+                            <h5 class="card-title">
+                                <a href="{% url 'internships:joboffer_detail' app.job_offer.pk %}" class="text-decoration-none">
+                                    {{ app.job_offer.title }}
+                                </a>
+                            </h5>
                             <h6 class="card-subtitle mb-2 text-primary">
-                                <i class="bi bi-building"></i> {{ app.job_offer.company.company_name }}
+                                <a href="{% url 'companies:employer_profile_detail' app.job_offer.company.pk %}" class="text-decoration-none text-muted hover-primary">
+                                    <i class="bi bi-building"></i> {{ app.job_offer.company.company_name }}
+                                </a>
                             </h6>
                             <p class="card-text text-muted mb-1">
                                 <small>

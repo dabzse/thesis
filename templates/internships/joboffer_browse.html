@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 
+{% block title %}Állások böngészése{% endblock title %}
+
 {% block content %}
 <div class="container mt-5">
     <div class="row mb-4 align-items-center">
         <div class="col-md-6">
-            <h2 class="mb-0">Állások Böngészése</h2>
+            <h2 class="mb-0">Állások böngészése</h2>
             <p class="text-muted">Találd meg a számodra legmegfelelőbb szakmai gyakorlatot!</p>
         </div>
         <div class="col-md-6">
@@ -28,14 +30,16 @@
             {% endif %}
         </div>
     {% else %}
-        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3">
             {% for job in job_offers %}
-                <div class="col">
+                <div class="col mb-4">
                     <div class="card h-100 shadow-sm hover-shadow transition">
                         <div class="card-body">
                             <h5 class="card-title text-primary">{{ job.title }}</h5>
                             <h6 class="card-subtitle mb-3 text-muted">
-                                <i class="bi bi-building"></i> {{ job.company.company_name }}
+                                <a href="{% url 'companies:employer_profile_detail' job.company.pk %}" class="text-decoration-none text-muted hover-primary">
+                                    <i class="bi bi-building"></i> {{ job.company.company_name }}
+                                </a>
                             </h6>
 
                             <p class="card-text small text-muted mb-2">
@@ -51,20 +55,19 @@
                             </p>
                         </div>
                         <div class="card-footer bg-white border-top-0 d-flex justify-content-between align-items-center">
-                            <small class="text-muted">Feladva: {{ job.created_at|date:"Y.m.d" }}</small>
+                            <small class="text-muted">Feladva: {{ job.created_at|date:"Y-m-d" }}</small>
+
+                            {# Jelölés, ha már jelentkezett erre a hallgató #}
+                            {% if job.pk in applied_job_ids %}
+                                <span class="badge bg-success rounded-pill shadow-sm">
+                                    <i class="bi bi-check-circle"></i> Jelentkezve
+                                </span>
+                            {% endif %}
+
                             <a href="{% url 'internships:joboffer_detail' job.pk %}" class="btn btn-outline-primary btn-sm">
                                 Részletek <i class="bi bi-arrow-right"></i>
                             </a>
                         </div>
-
-                        {# Jelölés, ha már jelentkezett erre a hallgató #}
-                        {% if job.pk in applied_job_ids %}
-                            <div class="position-absolute top-0 end-0 p-2">
-                                <span class="badge bg-success rounded-pill shadow-sm">
-                                    <i class="bi bi-check-circle"></i> Jelentkezve
-                                </span>
-                            </div>
-                        {% endif %}
                     </div>
                 </div>
             {% endfor %}
@@ -103,21 +106,4 @@
 
     {% endif %}
 </div>
-
-<style>
-
-    .hover-shadow.transition {
-        transition: box-shadow 0.3s ease-in-out, transform 0.3s ease-in-out;
-    }
-
-    .hover-shadow.transition:hover {
-        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
-        transform: translateY(-5px);
-    }
-    .desc-truncate {
-        max-height: 4.5em; 
-        overflow: hidden;
-    }
-
-</style>
 {% endblock content %}

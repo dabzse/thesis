@@ -94,6 +94,29 @@ class StudentJobOfferListView(StudentRequiredMixin, ListView):
         # Alapból csak az aktív (jelentkezhető) hirdetések
         queryset = JobOffer.objects.filter(is_active=True).select_related('company', 'postal_code', 'postal_code__city').order_by('-created_at')
 
+        # IT képzések azonosítása a hallgató profiljából
+        if self.request.user.is_authenticated and hasattr(self.request.user, 'student_profile'):
+            student_program = self.request.user.student_profile.study_program.name.lower()
+
+            # Kulcsszavak, amik IT szakra utalnak
+            it_program_keywords = ['informatikus', 'informatika', 'programtervező', 'szoftver', 'rendszergazda']
+            is_it_student = any(kw in student_program for kw in it_program_keywords)
+
+            # Kulcsszavak, amik IT munkára utalnak a dummy adatok (job_faker) alapján
+            it_job_keywords = ['fejlesztő', 'developer', 'mérnök', 'engineer', 'tesztelő', 'adminisztrátor', 'cyber', 'data']
+
+            # Q objektumok dinamikus építése az IT szűréshez
+            it_filter = Q()
+            for kw in it_job_keywords:
+                it_filter |= Q(title__icontains=kw)
+
+            if is_it_student:
+                # IT szakos csak IT munkákat lát
+                queryset = queryset.filter(it_filter)
+            else:
+                # Nem IT szakos nem lát IT munkákat (pl. pedegógus a tanári állásokat látja)
+                queryset = queryset.exclude(it_filter)
+
         # Keresés kulcsszó alapján (Cím vagy Leírás)
         q = self.request.GET.get('q', '').strip()
         if q:
@@ -130,9 +153,18 @@ class StudentJobOfferDetailView(StudentRequiredMixin, View):
             job_offer=job_offer
         ).exists()
 
+        filled_positions = Application.objects.filter(
+            job_offer=job_offer,
+            status=Application.StatusChoices.ACCEPTED
+        ).count()
+
+        is_full = filled_positions >= job_offer.available_positions
+
         context = {
             'job': job_offer,
-            'has_applied': has_applied
+            'has_applied': has_applied,
+            'filled_positions': filled_positions,
+            'is_full': is_full
         }
         return render(request, 'internships/joboffer_detail.html', context)
 

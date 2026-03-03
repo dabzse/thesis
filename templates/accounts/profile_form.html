@@ -10,7 +10,7 @@
                     <h3 class="mb-0">Profil Szerkesztése</h3>
                 </div>
                 <div class="card-body p-4 bg-light">
-                    <form method="post" novalidate>
+                    <form method="post" enctype="multipart/form-data" novalidate>
                         {% csrf_token %}
                         {{ form|crispy }}
 

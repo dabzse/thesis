@@ -277,6 +277,7 @@ class CompanyProfile(models.Model):
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="company_profile")
     company_name = models.CharField(max_length=150)
+    logo = models.ImageField(upload_to="company_logos/", blank=True, null=True)
     website = models.URLField(blank=True)
     description = models.TextField(blank=True)
     postal_code = models.ForeignKey(PostalCode, on_delete=models.PROTECT, null=True, blank=True)

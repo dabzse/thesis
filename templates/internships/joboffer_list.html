@@ -1,14 +1,16 @@
 {% extends "base.html" %}
 
+{% block title %}Saját álláshirdetések{% endblock title %}
+
 {% block content %}
 <div class="container mt-5">
     <div class="row mb-4 align-items-center">
         <div class="col-md-8">
-            <h2 class="mb-0">Saját Álláshirdetések</h2>
+            <h2 class="mb-0">Saját álláshirdetések</h2>
         </div>
         <div class="col-md-4 text-end">
             <a href="{% url 'internships:joboffer_create' %}" class="btn btn-primary">
-                <i class="bi bi-plus-circle"></i> Új Hirdetés
+                <i class="bi bi-plus-circle"></i> Új hirdetés
             </a>
         </div>
     </div>

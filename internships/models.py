@@ -19,6 +19,8 @@ class JobOffer(models.Model):
     is_active = models.BooleanField(default=True, verbose_name="Aktív (jelentkezhető)")
     is_approved = models.BooleanField(default=False, verbose_name="Koordinátor által jóváhagyva")
 
+    available_positions = models.PositiveIntegerField(default=1, verbose_name="Helyek száma", help_text="Hány hallgatót várnak erre a pozícióra?")
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

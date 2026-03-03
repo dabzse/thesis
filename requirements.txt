@@ -12,6 +12,7 @@ Faker==40.4.0
 jsbeautifier==1.15.4
 json5==0.13.0
 pathspec==1.0.3
+pillow==12.1.1
 psycopg2-binary==2.9.11
 pur==7.3.3
 python-dotenv==1.2.1
