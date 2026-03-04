@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Városok listája{% endblock title %}
+
+{% block content %}
+
+<h2>Városok</h2>
+
+<form method="get">
+    <input type="text" name="q" value="{{ query }}" placeholder="Keresés...">
+    <button type="submit">Keresés</button>
+</form>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Ország</th>
+            <th>Régió</th>
+            <th>Város</th>
+            <th>Irányítószámok</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for city in cities %}
+            <tr>
+                <td>{{ city.country.name }}</td>
+                <td>{{ city.region.name }}</td>
+                <td>{{ city.name }}</td>
+                <td>
+                    {% for postal_code in city.postal_codes.all %}
+                        {{ postal_code.code }}{% if not forloop.last %}, {% endif %}
+                    {% endfor %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="4">Nincs találat.</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if is_paginated %}
+    <div>
+        {% if page_obj.has_previous %}
+            <a href="?q={{ query }}&page={{ page_obj.previous_page_number }}">Előző</a>
+        {% endif %}
+
+        <span>
+            Oldal {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+            <a href="?q={{ query }}&page={{ page_obj.next_page_number }}">Következő</a>
+        {% endif %}
+    </div>
+{% endif %}
+
+{% endblock content %}

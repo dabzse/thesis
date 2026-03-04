@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Állások böngészése{% endblock title %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row mb-4 align-items-center">
+        <div class="col-md-6">
+            <h2 class="mb-0">Állások böngészése</h2>
+            <p class="text-muted">Találd meg a számodra legmegfelelőbb szakmai gyakorlatot!</p>
+        </div>
+        <div class="col-md-6">
+            <form method="get" action="{% url 'internships:joboffer_browse' %}" class="d-flex">
+                <div class="input-group">
+                    <input type="text" class="form-control" name="q" placeholder="Keresés pozícióra vagy leírásra..." value="{{ search_query }}">
+                    <button class="btn btn-primary" type="submit">
+                        <i class="bi bi-search"></i> Keresés
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if not job_offers %}
+        <div class="alert alert-info shadow-sm">
+            Jelenleg nincs a keresési feltételeknek megfelelő aktív álláshirdetés.
+            {% if search_query %}
+                <br>Próbálj meg más kulcsszavakkal keresni!
+                <a href="{% url 'internships:joboffer_browse' %}" class="btn btn-sm btn-outline-info ms-3">Szűrők törlése</a>
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3">
+            {% for job in job_offers %}
+                <div class="col mb-4">
+                    <div class="card h-100 shadow-sm hover-shadow transition">
+                        <div class="card-body">
+                            <h5 class="card-title text-primary">{{ job.title }}</h5>
+                            <h6 class="card-subtitle mb-3 text-muted">
+                                <a href="{% url 'companies:employer_profile_detail' job.company.pk %}" class="text-decoration-none text-muted hover-primary">
+                                    <i class="bi bi-building"></i> {{ job.company.company_name }}
+                                </a>
+                            </h6>
+
+                            <p class="card-text small text-muted mb-2">
+                                {% if job.postal_code %}
+                                    <i class="bi bi-geo-alt"></i> {{ job.postal_code.city.name }}
+                                {% else %}
+                                    <i class="bi bi-geo-alt"></i> Rugalmas / Nem megadott
+                                {% endif %}
+                            </p>
+
+                            <p class="card-text text-truncate desc-truncate">
+                                {{ job.description }}
+                            </p>
+                        </div>
+                        <div class="card-footer bg-white border-top-0 d-flex justify-content-between align-items-center">
+                            <small class="text-muted">Feladva: {{ job.created_at|date:"Y-m-d" }}</small>
+
+                            {# Jelölés, ha már jelentkezett erre a hallgató #}
+                            {% if job.pk in applied_job_ids %}
+                                <span class="badge bg-success rounded-pill shadow-sm">
+                                    <i class="bi bi-check-circle"></i> Jelentkezve
+                                </span>
+                            {% endif %}
+
+                            <a href="{% url 'internships:joboffer_detail' job.pk %}" class="btn btn-outline-primary btn-sm">
+                                Részletek <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        {# Pagination (ha több mint 12 hirdetés van) #}
+        {% if is_paginated %}
+            <nav class="mt-5" aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if search_query %}&q={{ search_query }}{% endif %}">« Első</a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}">Előző</a>
+                        </li>
+                    {% endif %}
+
+                    <li class="page-item active">
+                        <span class="page-link">
+                            Oldal {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}">Következő</a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&q={{ search_query }}{% endif %}">Utolsó »</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+
+    {% endif %}
+</div>
+{% endblock content %}

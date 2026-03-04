@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}{{ company.company_name }} Profilja | EduJobs{% endblock title %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="card mb-4 shadow-sm border-0">
+                <div class="card-body text-center">
+                    {% if company.logo %}
+                        <img src="{{ company.logo.url }}" alt="{{ company.company_name }} logó" class="img-fluid rounded mb-3 company-logo" width="200" height="120">
+                    {% else %}
+                        <i class="bi bi-building fs-1 text-primary mb-3 d-block"></i>
+                    {% endif %}
+                    <h4 class="card-title fw-bold">{{ company.company_name }}</h4>
+                    <p class="text-muted mb-1 small">
+                        <i class="bi bi-geo-alt"></i>
+                        {% if company.postal_code %}
+                            {{ company.postal_code.city.name }}, {{ company.postal_code.code }}
+                        {% else %}
+                            Nincs megadva helyszín
+                        {% endif %}
+                    </p>
+                    {% if company.website %}
+                        <a href="{{ company.website }}" target="_blank" class="btn btn-outline-primary btn-sm mt-3 w-100">
+                            <i class="bi bi-globe"></i> Weboldal felkeresése
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card mb-4 shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="card-title mb-3 fw-bold border-bottom pb-2">Cégismertető</h5>
+                    {% if company.description %}
+                        <p class="card-text text-body-secondary pre-wrap">{{ company.description|linebreaksbr }}</p>
+                    {% else %}
+                        <p class="text-muted fst-italic">A cég még nem töltött fel bemutatkozást.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card mb-4 shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="card-title mb-3 fw-bold border-bottom pb-2">Kapcsolatok</h5>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <i class="bi bi-person-badge text-primary me-2"></i>
+                            <strong>Kapcsolattartó:</strong> {{ company.user.get_full_name|default:company.user.username }}
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-envelope text-primary me-2"></i>
+                            <strong>E-mail:</strong> <a href="mailto:{{ company.user.email }}" class="text-decoration-none">{{ company.user.email }}</a>
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-telephone text-primary me-2"></i>
+                            <strong>Telefon:</strong> <span class="text-muted fst-italic">Nincs megadva</span>
+                        </li>
+                        <li class="mt-3 pt-2 border-top">
+                            <i class="bi bi-person-gear text-primary me-2"></i>
+                            <strong>Koordinátor:</strong> <span class="text-muted fst-italic">Később lesz elérhető (fejlesztés alatt)</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+        <div class="col-lg-8">
+            <h5 class="mb-3 fw-bold">Aktív ajánlatok ({{ active_jobs|length }})</h5>
+            {% if active_jobs %}
+                <div class="row row-cols-1 row-cols-md-2 g-3">
+                    {% for job in active_jobs %}
+                        <div class="col">
+                            <div class="card h-100 shadow-sm border-0 job-card">
+                                <div class="card-body">
+                                    <h6 class="card-title fw-bold text-primary text-truncate">{{ job.title }}</h6>
+                                    <p class="card-text small text-muted mb-3">
+                                        <i class="bi bi-geo-alt"></i> 
+                                        {% if job.postal_code %}
+                                            {{ job.postal_code.city.name }}
+                                        {% else %}
+                                            Nem megadott
+                                        {% endif %}
+                                    </p>
+                                    <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
+                                        <a href="{% url 'internships:joboffer_detail' job.pk %}" class="btn btn-sm btn-outline-primary">Részletek</a>
+                                        {% if job.pk in applied_job_ids %}
+                                            <span class="badge bg-success rounded-pill shadow-sm">
+                                                <i class="bi bi-check-circle"></i> Jelentkezve
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="alert alert-light border shadow-sm">Jelenleg nincsenek aktív hirdetések ettől a cégtől.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock content %}

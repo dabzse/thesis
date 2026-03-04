@@ -119,3 +119,35 @@
 .modal-divider .divider-text {
     font-weight: 600;
 }
+
+/* Card Animations & Company Logos */
+.company-logo {
+    max-height: 120px;
+    object-fit: contain;
+}
+
+.job-card {
+    transition: transform 0.2s;
+}
+
+.job-card:hover {
+    transform: translateY(-3px);
+}
+
+.hover-shadow.transition {
+    transition: box-shadow 0.3s ease-in-out, transform 0.3s ease-in-out;
+}
+
+.hover-shadow.transition:hover {
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    transform: translateY(-5px);
+}
+
+.hover-primary:hover {
+    color: var(--bs-primary) !important;
+}
+
+.desc-truncate {
+    max-height: 4.5em; 
+    overflow: hidden;
+}

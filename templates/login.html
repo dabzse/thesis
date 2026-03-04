@@ -8,10 +8,10 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-5 pt-0">
-                <form id="modal_login_form">
+                <form method="post" action="{% url 'accounts:login' %}" id="modal_login_form">
                     {% csrf_token %}
                     <div class="form-floating mb-3">
-                        <input type="email" class="form-control rounded-3" id="modal_email" name="email" required>
+                        <input type="text" class="form-control rounded-3" id="modal_email" name="identifier" required>
                         <label for="modal_email">E-mail-cím | Felhasználónév</label>
                     </div>
                     <div class="form-floating mb-3 position-relative">
@@ -31,10 +31,13 @@
                     <span class="divider-line"></span>
                 </div>
 
+                <button class="w-100 btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2 mb-2" type="button">
+                    <img src="{% static 'images/neptun_logo.png' %}" alt="Oktatói Neptun logó" width="48" height="48">
+                    <span>Admin / Oktató hitelesítés</span>
+                </button>
                 <button class="w-100 btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2" type="button">
-                    <img src="{% static 'images/neptun_logo.png' %}" alt="Neptun logó" width="48" height="48">
-                    <span>Hitelesítés Neptunnal</span>
-                    <img src="{% static 'images/login_logo.png' %}" alt="Neptun logó" width="158" height="48">
+                    <img src="{% static 'images/login_logo.png' %}" alt="Hallgatói Neptun logó" width="158" height="48">
+                    <span>Hallgatói hitelesítés</span>
                 </button>
             </div>
             <div class="modal-footer flex-column border-top-0">
