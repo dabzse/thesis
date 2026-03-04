@@ -45,6 +45,9 @@
                             {% elif user.user_type.code == 'company' %}
                                 <li><a class="dropdown-item" href="{% url 'accounts:company_profile_edit' %}">Céges profil</a></li>
                                 <li><a class="dropdown-item" href="{% url 'internships:joboffer_list' %}">Saját hirdetéseim</a></li>
+                            {% elif user.user_type.code == 'coordinator' %}
+                                <li><a class="dropdown-item" href="{% url 'internships:coordinator_dashboard' %}">Saját cégeim és diákok</a></li>
+                                <li><a class="dropdown-item" href="{% url 'internships:moderation_list' %}">Hirdetések moderálása</a></li>
                             {% endif %}
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}">KILÉPÉS</a></li>

@@ -16,4 +16,9 @@ urlpatterns = [
     path('browse/<int:pk>/', views.StudentJobOfferDetailView.as_view(), name='joboffer_detail'),
     path('jobs/<int:pk>/apply/', views.ApplicationCreateView.as_view(), name='apply_for_job'),
     path('my-applications/', views.StudentApplicationListView.as_view(), name='student_application_list'),
+    # Moderáció
+    path('coordinator/dashboard/', views.CoordinatorDashboardView.as_view(), name='coordinator_dashboard'),
+    path('moderation/', views.JobOfferModerationListView.as_view(), name='moderation_list'),
+    path('moderation/<int:pk>/', views.CoordinatorJobOfferDetailView.as_view(), name='moderation_detail'),
+    path('moderation/<int:pk>/action/', views.JobOfferApproveView.as_view(), name='moderation_action'),
 ]

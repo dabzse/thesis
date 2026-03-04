@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Moderáció - Várakozó hirdetések{% endblock title %}
+
+{% block content %}
+<div class="container my-5 fade-in">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="display-6 fw-bold text-primary">Moderáció - Várakozó hirdetések</h1>
+            <p class="lead text-muted">A cégek által feltöltött, jóváhagyásra váró álláshirdetések listája.</p>
+        </div>
+    </div>
+
+    {% if job_offers %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for job in job_offers %}
+            <div class="col">
+                <div class="card h-100 shadow-sm border-0 hover-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title fw-bold mb-0">
+                                <a href="{% url 'internships:moderation_detail' job.id %}" class="text-dark text-decoration-none text-primary-hover">
+                                    {{ job.title }}
+                                </a>
+                            </h5>
+                            <span class="badge bg-warning rounded-pill">Várakozik</span>
+                        </div>
+                        <h6 class="card-subtitle mb-2 text-muted">
+                            <i class="fas fa-building me-1"></i>{{ job.company.company_name }}
+                        </h6>
+                        <p class="card-text text-secondary small mb-3">
+                            <i class="fas fa-map-marker-alt me-1"></i>
+                            {% if job.postal_code %}
+                                {{ job.postal_code.city.name }}
+                            {% else %}
+                                Nincs megadva
+                            {% endif %}
+                        </p>
+                        <p class="card-text text-truncate">{{ job.description }}</p>
+                    </div>
+                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between align-items-center pb-3">
+                        <span class="text-muted small">Feltöltve: {{ job.created_at|date:"Y. m. d." }}</span>
+                        <div class="d-flex gap-2">
+                            <!-- Approve gomb (Modal triggerezése) -->
+                            <button type="button" class="btn btn-sm btn-outline-success rounded-pill" data-bs-toggle="modal" data-bs-target="#actionModal{{ job.id }}" data-bs-action="approve">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            <!-- Reject gomb (Modal triggerezése) -->
+                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" data-bs-toggle="modal" data-bs-target="#actionModal{{ job.id }}" data-bs-action="reject">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Modal -->
+            <div class="modal fade" id="actionModal{{ job.id }}" tabindex="-1" aria-labelledby="actionModalLabel{{ job.id }}" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content border-0 shadow">
+                        <div class="modal-header border-bottom-0">
+                            <h5 class="modal-title fw-bold" id="actionModalLabel{{ job.id }}">Művelet megerősítése</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            Biztosan végrehajtod a műveletet a(z) <strong>{{ job.title }}</strong> hirdetésen?
+                        </div>
+                        <div class="modal-footer border-top-0">
+                            <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Mégsem</button>
+                            <form method="post" action="{% url 'internships:moderation_action' job.id %}" class="d-inline">
+                                {% csrf_token %}
+                                <!-- Ezt JavaScript fogja kitölteni -->
+                                <input type="hidden" name="action" id="actionInput{{ job.id }}" value="">
+                                <button type="submit" class="btn btn-primary rounded-pill" id="confirmBtn{{ job.id }}">Megerősítés</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if is_paginated %}
+        <nav aria-label="Page navigation" class="mt-5">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link rounded-start-pill" href="?page={{ page_obj.previous_page_number }}">Előző</a>
+                    </li>
+                {% endif %}
+
+                <li class="page-item active" aria-current="page">
+                    <span class="page-link">{{ page_obj.number }}</span>
+                </li>
+
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link rounded-end-pill" href="?page={{ page_obj.next_page_number }}">Következő</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+    {% else %}
+        <div class="alert alert-success d-flex align-items-center shadow-sm border-0 rounded-4" role="alert">
+            <i class="fas fa-check-circle fs-4 me-3"></i>
+            <div>
+                Nagyszerű! Jelenleg nincs egyetlen jóváhagyásra váró hirdetés sem.
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Kis extra JS a modal gombokhoz -->
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var actionModals = document.querySelectorAll('.modal');
+        actionModals.forEach(function (modal) {
+            modal.addEventListener('show.bs.modal', function (event) {
+                var button = event.relatedTarget;
+                var action = button.dataset.bsAction;
+                var jobId = modal.id.replace('actionModal', '');
+
+                var input = document.getElementById('actionInput' + jobId);
+                var confirmBtn = document.getElementById('confirmBtn' + jobId);
+
+                input.value = action;
+
+                if (action === 'approve') {
+                    confirmBtn.className = 'btn btn-success rounded-pill';
+                    confirmBtn.innerHTML = '<i class="fas fa-check me-2"></i> Jóváhagyás';
+                } else {
+                    confirmBtn.className = 'btn btn-danger rounded-pill';
+                    confirmBtn.innerHTML = '<i class="fas fa-trash me-2"></i> Elutasítás';
+                }
+            });
+        });
+    });
+</script>
+{% endblock content %}

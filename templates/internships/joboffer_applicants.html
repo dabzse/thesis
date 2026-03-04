@@ -40,19 +40,40 @@
                                 <span class="badge bg-success fs-6">Elfogadva</span>
                             {% elif app.status == 'rejected' %}
                                 <span class="badge bg-danger fs-6">Elutasítva</span>
+                            {% elif app.status == 'withdrawn_auto' %}
+                                <span class="badge bg-secondary fs-6">Elkelt</span>
+                            {% elif app.status == 'modified_offer' %}
+                                <span class="badge bg-secondary fs-6">Módosult hirdetés</span>
+                            {% endif %}
+
+                            {% if app.status != 'pending' %}
+                                <div class="mt-2 text-muted small">
+                                    <i class="bi bi-clock"></i> Módosítva: {{ app.updated_at|date:"Y.m.d. H:i" }}
+                                </div>
                             {% endif %}
                         </div>
 
                         <!-- Form to change status -->
                         <div class="col-md-4">
-                            <form method="post" action="{% url 'internships:update_application_status' job_offer.pk app.pk %}">
-                                {% csrf_token %}
-                                {{ status_form.status|as_crispy_field }}
-                                {{ status_form.rejection_reason|as_crispy_field }}
-                                <button type="submit" class="btn btn-primary btn-sm w-100 mt-2">
-                                    Mentés
-                                </button>
-                            </form>
+                            {% if app.status == 'accepted' or app.status == 'withdrawn_auto' or app.status == 'modified_offer' %}
+                                <div class="alert alert-secondary py-2 small mb-0 text-center">
+                                    <i class="bi bi-info-circle-fill"></i> A bírálat lezárult. Kész.
+                                    {% if app.status == 'withdrawn_auto' %}
+                                        <br><small class="text-muted">(A hallgatót egy másik pozícióra felvették)</small>
+                                    {% elif app.status == 'modified_offer' %}
+                                        <br><small class="text-muted">(A hirdetés módosítva lett, érvénytelenítve)</small>
+                                    {% endif %}
+                                </div>
+                            {% else %}
+                                <form method="post" action="{% url 'internships:update_application_status' job_offer.pk app.pk %}">
+                                    {% csrf_token %}
+                                    {{ status_form.status|as_crispy_field }}
+                                    {{ status_form.rejection_reason|as_crispy_field }}
+                                    <button type="submit" class="btn btn-primary btn-sm w-100 mt-2">
+                                        Mentés
+                                    </button>
+                                </form>
+                            {% endif %}
                         </div>
                     </div>
                 </li>

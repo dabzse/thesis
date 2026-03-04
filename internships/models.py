@@ -1,8 +1,27 @@
 from django.db import models
 from django.core.exceptions import ValidationError
+from django.conf import settings
 from accounts.models import CompanyProfile, PostalCode, StudentProfile
 
 # Create your models here.
+
+class Semester(models.Model):
+    """
+    Szemeszter modell (pl. 2025/2026/2)
+    Egyszerre csak egy lehet aktív (is_current=True).
+    """
+    name = models.CharField(max_length=50, unique=True, verbose_name="Név", help_text="Pl.: 2025/2026/2")
+    is_current = models.BooleanField(default=False, verbose_name="Jelenlegi aktív félév")
+
+    def save(self, *args, **kwargs):
+        if self.is_current:
+            # Csak egy aktív lehet a rendszerben
+            Semester.objects.filter(is_current=True).exclude(pk=self.pk).update(is_current=False)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return str(self.name)
+
 
 class JobOffer(models.Model):
     """
@@ -17,7 +36,11 @@ class JobOffer(models.Model):
     postal_code = models.ForeignKey(PostalCode, on_delete=models.PROTECT, null=True, blank=True, verbose_name="Helyszín / Irányítószám")
 
     is_active = models.BooleanField(default=True, verbose_name="Aktív (jelentkezhető)")
+
+    # Moderációs mezők
     is_approved = models.BooleanField(default=False, verbose_name="Koordinátor által jóváhagyva")
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='approved_job_offers', verbose_name="Jóváhagyta")
+    approved_at = models.DateTimeField(null=True, blank=True, verbose_name="Jóváhagyás ideje")
 
     available_positions = models.PositiveIntegerField(default=1, verbose_name="Helyek száma", help_text="Hány hallgatót várnak erre a pozícióra?")
 
@@ -36,9 +59,12 @@ class Application(models.Model):
         PENDING = 'pending', 'Bírálatra vár'
         ACCEPTED = 'accepted', 'Elfogadva / Behívva'
         REJECTED = 'rejected', 'Elutasítva'
+        WITHDRAWN_AUTO = 'withdrawn_auto', 'Elkelt'
+        MODIFIED_OFFER = 'modified_offer', 'Módosult / Visszavont hirdetés'
 
     student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name='applications')
     job_offer = models.ForeignKey(JobOffer, on_delete=models.CASCADE, related_name='applications')
+    semester = models.ForeignKey(Semester, on_delete=models.PROTECT, null=True, blank=True, related_name='applications', verbose_name="Szemeszter")
 
     status = models.CharField(
         max_length=20,
@@ -56,9 +82,9 @@ class Application(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        # Egy hallgató csak egyszer jelentkezhet egy adott hirdetésre
+        # Egy hallgató csak egyszer jelentkezhet egy adott hirdetésre az adott félévben
         constraints = [
-            models.UniqueConstraint(fields=['student', 'job_offer'], name='unique_application')
+            models.UniqueConstraint(fields=['student', 'job_offer', 'semester'], name='unique_application_per_semester')
         ]
 
     def clean(self):

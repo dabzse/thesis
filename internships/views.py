@@ -1,11 +1,14 @@
 from django.urls import reverse_lazy, reverse
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.views.generic import ListView, CreateView, UpdateView, View
 from django.shortcuts import get_object_or_404, redirect, render
 from django.db import IntegrityError
-from django.db.models import Q
-from .models import JobOffer, Application
+from django.db.models import Q, OuterRef, Subquery
+from django.utils import timezone
+from accounts.models import CompanyProfile
+from .models import JobOffer, Application, Semester
 from .forms import JobOfferForm, ApplicationStatusUpdateForm
 
 
@@ -17,6 +20,11 @@ class CompanyRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
 class StudentRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     def test_func(self):
         return self.request.user.is_authenticated and self.request.user.user_type.code == 'student'
+
+
+class CoordinatorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    def test_func(self):
+        return self.request.user.is_authenticated and self.request.user.user_type.code == 'coordinator'
 
 
 # Céges hirdetéskezelés
@@ -53,6 +61,38 @@ class JobOfferUpdateView(CompanyRequiredMixin, UpdateView):
         return JobOffer.objects.filter(company=self.request.user.company_profile)
 
     def form_valid(self, form):
+        job_offer = self.get_object()
+        has_applications = Application.objects.filter(job_offer=job_offer).exists()
+
+        if has_applications:
+            # 1. Lekérjük a pending jelentkezéseket
+            pending_apps = Application.objects.filter(job_offer=job_offer, status=Application.StatusChoices.PENDING)
+
+            # Üzenet beállítása
+            for app in pending_apps:
+                app.status = Application.StatusChoices.MODIFIED_OFFER
+                app.rejection_reason = "A hirdetés feltételei jelentősen módosultak, ezért a korábbi jelentkezésed automatikusan visszavonásra került. Kérjük, vizsgáld felül az új feltételeket, és ha még mindig aktuális, jelentkezz újra az új hirdetésre!"
+                app.save()
+
+            # (Email küldése a diákoknak és a koordinátornak később beköthető ide a Django mail modullal)
+
+            # 3. Eredeti modell visszaállítása memóriában az eredeti állapotra a form mentése előtt, hogy az adatbázisban is érintetlen maradjon az archiváláshoz.
+            old_job_offer = JobOffer.objects.get(pk=job_offer.pk)
+            old_job_offer.is_active = False
+            old_job_offer.save()
+
+            # 4. Új hirdetés létrehozása a form adatai alapján
+            new_job_offer = form.save(commit=False)
+            new_job_offer.pk = None  # Trigger egy új beszúrást az adatbázisban
+            new_job_offer.is_active = True
+            new_job_offer.is_approved = False  # Újra jóvá kell hagyni
+            new_job_offer.approved_by = None
+            new_job_offer.approved_at = None
+            new_job_offer.save()
+
+            messages.warning(self.request, "A hirdetésen már voltak jelentkezők, így azt archiváltuk és lejelentkeztettük őket. Egy teljesen új hirdetést hoztunk létre az adataiddal, ami koordinátori jóváhagyásra vár.")
+            return redirect(self.success_url)
+
         messages.success(self.request, "Az álláshirdetés sikeresen frissítve!")
         return super().form_valid(form)
 
@@ -64,20 +104,53 @@ class ApplicationCreateView(StudentRequiredMixin, View):
     Diák egy kattintással jelentkezik egy meglévő, aktív hirdetésre.
     """
     def post(self, request, pk):
+        fallback_url = reverse('accounts:student_profile_edit')
+        current_semester = Semester.objects.filter(is_current=True).first()
+
+        if not current_semester:
+            messages.error(request, "Jelenleg nincs aktív jelentkezési időszak (szemeszter) a rendszerben.")
+            next_url = request.META.get('HTTP_REFERER', fallback_url)
+            return redirect(next_url)
+
         job_offer = get_object_or_404(JobOffer, pk=pk, is_active=True)
         student_profile = request.user.student_profile
+
+        # Ellenőrizzük, hogy van-e már elfogadott jelentkezése az aktuális félévben
+        has_accepted = Application.objects.filter(
+            student=student_profile,
+            semester=current_semester,
+            status=Application.StatusChoices.ACCEPTED
+        ).exists()
+
+        if has_accepted:
+            messages.error(request, "Téged már felvettek egy pozícióra! Nem jelentkezhetsz további állásokra.")
+            next_url = request.META.get('HTTP_REFERER', fallback_url)
+            return redirect(next_url)
+
+        # Ellenőrizzük a határokat az aktuális félévre
+        active_apps = Application.objects.filter(
+            student=student_profile,
+            semester=current_semester,
+            status__in=[Application.StatusChoices.PENDING]  # ACCEPTED már kivan szűrve fent
+        ).count()
+
+        if active_apps >= settings.MAX_ACTIVE_APPLICATIONS:
+            messages.error(request, f"Elérted a maximálisan megengedett aktív jelentkezések számát ({settings.MAX_ACTIVE_APPLICATIONS}).")
+            next_url = request.META.get('HTTP_REFERER', fallback_url)
+            return redirect(next_url)
 
         try:
             Application.objects.create(
                 student=student_profile,
-                job_offer=job_offer
+                job_offer=job_offer,
+                semester=current_semester
             )
             messages.success(request, f"Sikeresen jelentkeztél a(z) {job_offer.title} pozícióra!")
         except IntegrityError:
             messages.warning(request, "Erre az állásra már korábban leadtad a jelentkezésedet!")
 
         # Visszairányítunk oda, ahonnan a kérés jött (HTTP_REFERER), vagy a profilhoz
-        next_url = request.META.get('HTTP_REFERER', reverse('accounts:student_profile_edit'))
+        next_url = request.META.get('HTTP_REFERER', fallback_url)
         return redirect(next_url)
 
 
@@ -117,6 +190,14 @@ class StudentJobOfferListView(StudentRequiredMixin, ListView):
                 # Nem IT szakos nem lát IT munkákat (pl. pedegógus a tanári állásokat látja)
                 queryset = queryset.exclude(it_filter)
 
+            # A hallgató jelentkezésének konkrét státuszának lekérése a gyakorlatra vonatkozóan
+
+            student_app_status = Application.objects.filter(
+                student=self.request.user.student_profile,
+                job_offer_id=OuterRef('pk')
+            ).values('status')[:1]
+            queryset = queryset.annotate(user_application_status=Subquery(student_app_status))
+
         # Keresés kulcsszó alapján (Cím vagy Leírás)
         q = self.request.GET.get('q', '').strip()
         if q:
@@ -132,10 +213,27 @@ class StudentJobOfferListView(StudentRequiredMixin, ListView):
         # A template könnyebb testreszabása érdekében beküldjük a már leadott jelentkezéseket
         # így a nézeten feltüntethető, hova lőtte el már a jelentkezését
         if self.request.user.is_authenticated:
-            applied_jobs = Application.objects.filter(student=self.request.user.student_profile).values_list('job_offer_id', flat=True)
-            context['applied_job_ids'] = list(applied_jobs)
+            current_semester = Semester.objects.filter(is_current=True).first()
+
+            context['max_active_applications'] = settings.MAX_ACTIVE_APPLICATIONS
+
+            if current_semester:
+                context['has_accepted_application'] = Application.objects.filter(
+                    student=self.request.user.student_profile,
+                    semester=current_semester,
+                    status=Application.StatusChoices.ACCEPTED
+                ).exists()
+
+                context['active_applications_count'] = Application.objects.filter(
+                    student=self.request.user.student_profile,
+                    semester=current_semester,
+                    status=Application.StatusChoices.PENDING
+                ).count()
+            else:
+                context['has_accepted_application'] = False
+                context['active_applications_count'] = 0
         else:
-            context['applied_job_ids'] = []
+            context['active_applications_count'] = 0
         return context
 
 
@@ -148,10 +246,13 @@ class StudentJobOfferDetailView(StudentRequiredMixin, View):
         job_offer = get_object_or_404(JobOffer.objects.select_related('company', 'postal_code', 'postal_code__city'), pk=pk, is_active=True)
 
         # Ellenőrizzük, hogy a diák már jelentkezett-e erre a hirdetésre
-        has_applied = Application.objects.filter(
+        application = Application.objects.filter(
             student=request.user.student_profile,
             job_offer=job_offer
-        ).exists()
+        ).first()
+
+        has_applied = application is not None
+        application_status = application.status if application else None
 
         filled_positions = Application.objects.filter(
             job_offer=job_offer,
@@ -160,11 +261,34 @@ class StudentJobOfferDetailView(StudentRequiredMixin, View):
 
         is_full = filled_positions >= job_offer.available_positions
 
+        current_semester = Semester.objects.filter(is_current=True).first()
+
+        if current_semester:
+            has_accepted_application = Application.objects.filter(
+                student=request.user.student_profile,
+                semester=current_semester,
+                status=Application.StatusChoices.ACCEPTED
+            ).exists()
+
+            active_applications_count = Application.objects.filter(
+                student=request.user.student_profile,
+                semester=current_semester,
+                status=Application.StatusChoices.PENDING
+            ).count()
+        else:
+            has_accepted_application = False
+            active_applications_count = 0
+
         context = {
             'job': job_offer,
+            'current_semester': current_semester,
             'has_applied': has_applied,
+            'application_status': application_status,
             'filled_positions': filled_positions,
-            'is_full': is_full
+            'is_full': is_full,
+            'max_active_applications': settings.MAX_ACTIVE_APPLICATIONS,
+            'active_applications_count': active_applications_count,
+            'has_accepted_application': has_accepted_application
         }
         return render(request, 'internships/joboffer_detail.html', context)
 
@@ -226,7 +350,23 @@ class UpdateApplicationStatusView(CompanyRequiredMixin, View):
 
         form = ApplicationStatusUpdateForm(request.POST, instance=application)
         if form.is_valid():
-            form.save()
+            saved_app = form.save()
+
+            # Automatikus lejelentkeztetés logikája
+            if saved_app.status == Application.StatusChoices.ACCEPTED and saved_app.semester:
+                # Csak az azonos félévben lévő jelentkezéseket vonjuk vissza
+                other_applications = Application.objects.filter(
+                    student=saved_app.student,
+                    semester=saved_app.semester,
+                    status=Application.StatusChoices.PENDING
+                ).exclude(pk=saved_app.pk)
+
+                if other_applications.exists():
+                    other_applications.update(
+                        status=Application.StatusChoices.WITHDRAWN_AUTO,
+                        rejection_reason="A rendszer automatikusan visszavonta, mert a hallgató más pozícióban kiválasztásra került."
+                    )
+
             messages.success(request, "A jelentkezés státusza sikeresen frissítve!")
         else:
             # Összegyűjtjük a hibaüzeneteket stringként (pl. kötelező indoklás hiánya)
@@ -234,3 +374,99 @@ class UpdateApplicationStatusView(CompanyRequiredMixin, View):
             messages.error(request, f"Hiba a frissítés során: {error_msg}")
 
         return redirect('internships:joboffer_applicants', pk=pk)
+
+
+# Moderáció (Koordinátorok)
+
+class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
+    """
+    Koordinátori áttekintő dashboard: Cégek és a hozzájuk tartozó hallgatók adott félévben.
+    """
+    def get(self, request):
+        semester_list = Semester.objects.all().order_by('-name')
+
+        # Az aktuális félév kiválasztása
+        semester_id = request.GET.get('semester')
+        if semester_id:
+            try:
+                selected_semester = Semester.objects.get(pk=semester_id)
+            except Semester.DoesNotExist:
+                selected_semester = semester_list.filter(is_current=True).first() or semester_list.first()
+        else:
+            selected_semester = semester_list.filter(is_current=True).first() or semester_list.first()
+
+        # Cégek kiválasztása, ahol a koordinátor legalább egy hirdetést jóváhagyott
+        companies = CompanyProfile.objects.filter(
+            job_offers__approved_by=request.user
+        ).distinct().order_by('company_name')
+
+        dashboard_data = []
+        for company in companies:
+            # Jelentkezések kiválasztása a cégekhez, ahol a koordinátor legalább egy hirdetést jóváhagyott
+            applications = Application.objects.filter(
+                job_offer__company=company,
+                semester=selected_semester
+            ).select_related('student__user', 'job_offer').order_by('job_offer__title', '-created_at')
+
+            dashboard_data.append({
+                'company': company,
+                'applications': applications,
+                'app_count': applications.count()
+            })
+
+        context = {
+            'semesters': semester_list,
+            'selected_semester': selected_semester,
+            'dashboard_data': dashboard_data
+        }
+
+        return render(request, 'internships/coordinator_dashboard.html', context)
+
+
+class JobOfferModerationListView(CoordinatorRequiredMixin, ListView):
+    """
+    Koordinátorok listanézete a még jóváhagyásra váró álláshirdetésekről.
+    """
+    model = JobOffer
+    template_name = 'internships/joboffer_moderation_list.html'
+    context_object_name = 'job_offers'
+    paginate_by = 15
+
+    def get_queryset(self):
+        return (
+            JobOffer.objects
+            .filter(is_approved=False)
+            .select_related('company', 'postal_code', 'postal_code__city')
+            .order_by('-created_at')
+        )
+
+
+class CoordinatorJobOfferDetailView(CoordinatorRequiredMixin, View):
+    """
+    Részletes nézet a koordinátorok számára a moderálandó hirdetésekről.
+    """
+    def get(self, request, pk):
+        job_offer = get_object_or_404(JobOffer.objects.select_related('company', 'postal_code', 'postal_code__city', 'company__user'), pk=pk)
+        return render(request, 'internships/joboffer_moderation_detail.html', {'job': job_offer})
+
+
+class JobOfferApproveView(CoordinatorRequiredMixin, View):
+    """
+    Kiválasztott álláshirdetés jóváhagyása vagy elutasítása.
+    """
+    def post(self, request, pk):
+        job_offer = get_object_or_404(JobOffer, pk=pk)
+        action = request.POST.get('action')
+
+        if action == 'approve':
+            job_offer.is_approved = True
+            job_offer.approved_by = request.user
+            job_offer.approved_at = timezone.now()
+            job_offer.save()
+            messages.success(request, f"A(z) '{job_offer.title}' hirdetés sikeresen jóváhagyva.")
+        elif action == 'reject':
+            job_offer.is_active = False
+            job_offer.save()
+            messages.success(request, f"A(z) '{job_offer.title}' hirdetés elutasítva.")
+
+        return redirect('internships:moderation_list')

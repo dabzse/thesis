@@ -142,3 +142,6 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 # Media files
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Application limits
+MAX_ACTIVE_APPLICATIONS = int(os.environ.get("MAX_ACTIVE_APPLICATIONS", 5))

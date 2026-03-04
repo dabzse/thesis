@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load crispy_forms_tags %}
 
-{% block title %}Álláshirdetés feladása{% endblock title %}
+{% block title %}Gyakorlati pozíció feladása{% endblock title %}
 
 {% block content %}
 <div class="container mt-5">
@@ -11,9 +11,9 @@
                 <div class="card-header bg-primary text-white text-center rounded-top-3">
                     <h3 class="mb-0">
                         {% if form.instance.pk %}
-                            Hirdetés Szerkesztése
+                            Gyakorlati pozíció szerkesztése
                         {% else %}
-                            Új Álláshirdetés Feladása
+                            Új gyakorlati pozíció feladása
                         {% endif %}
                     </h3>
                 </div>

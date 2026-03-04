@@ -30,6 +30,22 @@
             {% endif %}
         </div>
     {% else %}
+        {# Jelentkezési limit infó megjelenítése #}
+        {% if user.is_authenticated and max_active_applications and active_applications_count is not None %}
+            <div class="alert alert-info shadow-sm mb-4 border-0">
+                <h5 class="alert-heading text-primary"><i class="bi bi-info-circle-fill me-2"></i>Jelentkezési információk</h5>
+                {% if has_accepted_application %}
+                    <p class="mb-0 text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Téged már felvettek egy pozícióra! Nem jelentkezhetsz további állásokra.</p>
+                {% elif active_applications_count == 0 %}
+                    <p class="mb-0">Összesen maximum <strong>{{ max_active_applications }}</strong> helyen lehet aktív a jelentkezésed. Ez azt jelenti, ha valahol elutasítanak, akkor jelentkezhetsz helyette máshová (a rendszer jelzi, hogy honnan utasítottak el, indoklással), ha pedig elfogadnak, akkor a rendszer automatikusan lejelentkeztet az összes többiről. Te magad nem tudod visszavonni a jelentkezésed. Úgyhogy csak okosan! Ész a fejbe!</p>
+                {% elif active_applications_count < max_active_applications %}
+                    <p class="mb-0">Eddig <strong>{{ active_applications_count }}</strong> helyre adtad be a jelentkezésed, maximum {{ max_active_applications }} aktív/elbírálás alatti helyed lehet.</p>
+                {% else %}
+                    <p class="mb-0 text-danger fw-bold"><i class="bi bi-exclamation-triangle-fill me-1"></i> Elérted a maximum {{ max_active_applications }} aktív jelentkezést!</p>
+                {% endif %}
+            </div>
+        {% endif %}
+
         <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3">
             {% for job in job_offers %}
                 <div class="col mb-4">
@@ -58,10 +74,28 @@
                             <small class="text-muted">Feladva: {{ job.created_at|date:"Y-m-d" }}</small>
 
                             {# Jelölés, ha már jelentkezett erre a hallgató #}
-                            {% if job.pk in applied_job_ids %}
-                                <span class="badge bg-success rounded-pill shadow-sm">
-                                    <i class="bi bi-check-circle"></i> Jelentkezve
-                                </span>
+                            {% if job.user_application_status %}
+                                {% if job.user_application_status == 'accepted' %}
+                                    <span class="badge bg-success rounded-pill shadow-sm">
+                                        <i class="bi bi-star-fill"></i> Felvéve
+                                    </span>
+                                {% elif job.user_application_status == 'withdrawn_auto' %}
+                                    <span class="badge bg-info text-dark rounded-pill shadow-sm">
+                                        <i class="bi bi-info-circle-fill"></i> Máshova felvéve
+                                    </span>
+                                {% elif job.user_application_status == 'modified_offer' %}
+                                    <span class="badge bg-secondary rounded-pill shadow-sm">
+                                        <i class="bi bi-exclamation-circle-fill"></i> Módosult hirdetés
+                                    </span>
+                                {% elif job.user_application_status == 'rejected' %}
+                                    <span class="badge bg-danger rounded-pill shadow-sm">
+                                        <i class="bi bi-x-circle-fill"></i> Elutasítva
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-primary bg-opacity-75 rounded-pill shadow-sm">
+                                        <i class="bi bi-check-circle"></i> Jelentkezve
+                                    </span>
+                                {% endif %}
                             {% endif %}
 
                             <a href="{% url 'internships:joboffer_detail' job.pk %}" class="btn btn-outline-primary btn-sm">
