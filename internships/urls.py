@@ -26,6 +26,8 @@ urlpatterns = [
 
     # Moderáció
     path('coordinator/dashboard/', views.CoordinatorDashboardView.as_view(), name='coordinator_dashboard'),
+    path('coordinator/delegation/', views.CoordinatorDelegationUpdateView.as_view(), name='coordinator_delegation'),
+    path('coordinator/transfer-job/', views.JobOfferTransferView.as_view(), name='joboffer_transfer'),
     path('coordinator/applications/<int:application_id>/logs/', views.CoordinatorInternshipLogListView.as_view(), name='coordinator_internship_logs'),
     path('coordinator/applications/<int:application_id>/logs/finalize/', views.CoordinatorInternshipLogFinalizeView.as_view(), name='coordinator_internship_log_finalize'),
     path('logs/<int:application_id>/print/', views.InternshipLogPDFPrintView.as_view(), name='internship_log_print'),

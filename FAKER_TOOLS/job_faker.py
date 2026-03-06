@@ -43,7 +43,7 @@ JOB_DESCRIPTIONS_EDU = [
 ]
 
 
-def _create_edujobs_offer(company_profile_model, job_offer_model, postal_codes, now):
+def _create_edujobs_offer(company_profile_model, job_offer_model, postal_codes, now, coordinators):
     companies = list(company_profile_model.objects.all())
     edujobs_company = next((c for c in companies if c.user.username == "edujobs"), None)
     if not edujobs_company:
@@ -56,6 +56,7 @@ def _create_edujobs_offer(company_profile_model, job_offer_model, postal_codes, 
         postal_code=edujobs_company.postal_code if edujobs_company.postal_code else random.choice(postal_codes),
         is_active=True,
         is_approved=True,
+        approved_by=random.choice(coordinators) if coordinators else None,
         available_positions=3
     )
 
@@ -64,7 +65,7 @@ def _create_edujobs_offer(company_profile_model, job_offer_model, postal_codes, 
     job.save()
 
 
-def _create_random_job(job_offer_model, company, postal_codes, now):
+def _create_random_job(job_offer_model, company, postal_codes, now, coordinators):
     is_it_category = random.choice([True, False])
 
     if is_it_category:
@@ -92,6 +93,7 @@ def _create_random_job(job_offer_model, company, postal_codes, now):
         postal_code=job_postal_code,
         is_active=True,
         is_approved=True,
+        approved_by=random.choice(coordinators) if coordinators else None,
         available_positions=available_positions
     )
 
@@ -101,7 +103,7 @@ def _create_random_job(job_offer_model, company, postal_codes, now):
     job.created_at = now - timedelta(days=random_days, hours=random_hours, minutes=random_minutes)
     job.save()
 
-def generate_fake_job_offers(company_profile_model, job_offer_model, postal_code_model, count=15):
+def generate_fake_job_offers(company_profile_model, job_offer_model, postal_code_model, coordinators_qs, count=15):
     """
     Random álláshirdetéseket generál a megadott cégekhez.
     """
@@ -109,6 +111,7 @@ def generate_fake_job_offers(company_profile_model, job_offer_model, postal_code
 
     companies = list(company_profile_model.objects.all())
     postal_codes = list(postal_code_model.objects.exclude(code="1187"))
+    coordinators = list(coordinators_qs)
 
     if not companies or not postal_codes:
         return
@@ -116,7 +119,7 @@ def generate_fake_job_offers(company_profile_model, job_offer_model, postal_code
     now = timezone.now()
 
     # 1. Speciális Edu_Jobs pozíció generálása KIZÁRÓLAG EGYSZER
-    _create_edujobs_offer(company_profile_model, job_offer_model, postal_codes, now)
+    _create_edujobs_offer(company_profile_model, job_offer_model, postal_codes, now, coordinators)
 
     # 2. Generáljuk a többit
     other_companies = [c for c in companies if c.user.username != "edujobs"]
@@ -125,4 +128,4 @@ def generate_fake_job_offers(company_profile_model, job_offer_model, postal_code
 
     for _ in range(count - 1): # -1 mert az Edu_Jobs egyet már elvett
         company = random.choice(other_companies)
-        _create_random_job(job_offer_model, company, postal_codes, now)
+        _create_random_job(job_offer_model, company, postal_codes, now, coordinators)

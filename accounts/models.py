@@ -306,14 +306,21 @@ class CompanyProfile(models.Model):
 
 class CoordinatorProfile(models.Model):
     """
-        Koordinátori profil (pl. kari / intézményi kapcsolattartó).
-        Jogosultsága tipikusan hallgatók és cégek összekapcsolása,
-        gyakorlati helyek felügyelete.
+    Koordinátori profil (pl. kari / intézményi kapcsolattartó).
+    Jogosultsága tipikusan hallgatók és cégek összekapcsolása,
+    gyakorlati helyek felügyelete.
     """
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="coordinator_profile")
     organization = models.CharField(max_length=150)
     title = models.CharField(max_length=100, blank=True)
+    delegates = models.ManyToManyField(
+        'self',
+        symmetrical=False,
+        related_name='delegated_from',
+        blank=True,
+        verbose_name="Helyettesítő koordinátorok"
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

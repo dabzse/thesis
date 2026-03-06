@@ -54,7 +54,8 @@ class Command(BaseCommand):
 
         # Kitöröljük a régieket a biztonság kedvéért, de a clean kapcsoló is megteszi
         JobOffer.objects.all().delete()
-        generate_fake_job_offers(CompanyProfile, JobOffer, PostalCode, count=30)
+        coordinators_qs = User.objects.filter(user_type__code="coordinator").order_by('id')
+        generate_fake_job_offers(CompanyProfile, JobOffer, PostalCode, coordinators_qs, count=30)
 
 
     def _create_lookup_data(self):

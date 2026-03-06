@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load crispy_forms_tags %}
 
 {% block title %}Koordinátori Dashboard - Saját cégeim{% endblock title %}
 
@@ -6,8 +7,8 @@
 <div class="container my-5 fade-in">
     <div class="row mb-4">
         <div class="col-md-8">
-            <h1 class="display-6 fw-bold text-primary">Saját cégek és diákok</h1>
-            <p class="lead text-muted">Áttekintés az általad jóváhagyott hirdetéseket feladó cégekről és a hozzájuk tartozó diákokról.</p>
+            <h1 class="display-6 fw-bold text-primary">Koordinátori Dashboard</h1>
+            <p class="lead text-muted">Áttekintés az általad és a helyetteseid által felügyelt cégekről, valamint a jogosultságok kezelése.</p>
         </div>
         <div class="col-md-4 text-md-end">
             <!-- Semester Filter Form -->
@@ -27,90 +28,234 @@
         </div>
     </div>
 
-    {% if not dashboard_data %}
-        <div class="alert alert-info shadow-sm rounded-4 border-0 d-flex align-items-center p-4">
-            <i class="fas fa-info-circle fs-3 me-3 text-info"></i>
-            <div>
-                <h5 class="mb-1 fw-bold">Nincs megjeleníthető adat</h5>
-                <p class="mb-0">A(z) <strong>{{ selected_semester.name }}</strong> félévben nincsenek hozzád tartozó cégek, vagy még nem hagytál jóvá hirdetést.</p>
-            </div>
-        </div>
-    {% else %}
-        <div class="accordion shadow-sm rounded-4" id="companiesAccordion">
-            {% for item in dashboard_data %}
-                <div class="accordion-item border-0 mb-3 rounded-4 overflow-hidden">
-                    <h2 class="accordion-header" id="heading-{{ item.company.id }}">
-                        <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} bg-white text-dark fw-bold fs-5 px-4 py-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ item.company.id }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="collapse-{{ item.company.id }}">
-                            <div class="d-flex align-items-center w-100 pe-3">
-                                {% if item.company.logo %}
-                                    <img src="{{ item.company.logo.url }}" alt="Logo" width="40" height="40" class="rounded-circle shadow-sm me-3 moderation-logo">
-                                {% else %}
-                                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3 shadow-sm moderation-logo-placeholder">
-                                        <i class="fas fa-building fs-6"></i>
+    <!-- Tabs Nav -->
+    <ul class="nav nav-tabs mb-4 border-bottom-0" id="dashboardTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-bold text-primary fs-5 border-0 border-bottom border-3 border-primary" id="mycompanies-tab" data-bs-toggle="tab" data-bs-target="#mycompanies" type="button" role="tab" aria-controls="mycompanies" aria-selected="true" onclick="switchTab(this)">
+                <i class="fas fa-briefcase me-2"></i>Saját cégeim
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold text-muted fs-5 border-0" id="delegated-tab" data-bs-toggle="tab" data-bs-target="#delegated" type="button" role="tab" aria-controls="delegated" aria-selected="false" onclick="switchTab(this)">
+                <i class="fas fa-handshake me-2"></i>Delegált cégek
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold text-muted fs-5 border-0" id="settings-tab" data-bs-toggle="tab" data-bs-target="#settings" type="button" role="tab" aria-controls="settings" aria-selected="false" onclick="switchTab(this)">
+                <i class="fas fa-cog me-2"></i>Jogkörök és delegálás
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="dashboardTabsContent">
+        
+        <!-- SAJÁT CÉGEK -->
+        <div class="tab-pane fade show active" id="mycompanies" role="tabpanel" aria-labelledby="mycompanies-tab">
+            {% if not dashboard_data %}
+                <div class="alert alert-info shadow-sm rounded-4 border-0 d-flex align-items-center p-4">
+                    <i class="fas fa-info-circle fs-3 me-3 text-info"></i>
+                    <div>
+                        <h5 class="mb-1 fw-bold">Nincs megjeleníthető adat</h5>
+                        <p class="mb-0">A(z) <strong>{{ selected_semester.name }}</strong> félévben nincsenek hozzád tartozó cégek, vagy még nem hagytál jóvá hirdetést.</p>
+                    </div>
+                </div>
+            {% else %}
+                <div class="accordion shadow-sm rounded-4" id="companiesAccordion">
+                    {% for item in dashboard_data %}
+                        <div class="accordion-item border-0 mb-3 rounded-4 overflow-hidden">
+                            <h2 class="accordion-header" id="heading-{{ item.company.id }}">
+                                <button class="accordion-button collapsed bg-white text-dark fw-bold fs-5 px-4 py-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ item.company.id }}" aria-expanded="false" aria-controls="collapse-{{ item.company.id }}">
+                                    <div class="d-flex align-items-center w-100 pe-3">
+                                        {% if item.company.logo %}
+                                            <img src="{{ item.company.logo.url }}" alt="Logo" width="40" height="40" class="rounded-circle shadow-sm me-3 moderation-logo">
+                                        {% else %}
+                                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3 shadow-sm moderation-logo-placeholder">
+                                                <i class="fas fa-building fs-6"></i>
+                                            </div>
+                                        {% endif %}
+                                        <span class="me-auto">{{ item.company.company_name }}</span>
+                                        <span class="badge bg-secondary rounded-pill fw-normal fs-6">
+                                            {{ item.app_count }} jelentkezés
+                                        </span>
                                     </div>
-                                {% endif %}
-                                <span class="me-auto">{{ item.company.company_name }}</span>
-                                <span class="badge bg-secondary rounded-pill fw-normal fs-6">
-                                    {{ item.app_count }} jelentkezés
-                                </span>
-                            </div>
-                        </button>
-                    </h2>
-                    <div id="collapse-{{ item.company.id }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" aria-labelledby="heading-{{ item.company.id }}" data-bs-parent="#companiesAccordion">
-                        <div class="accordion-body bg-light p-4">
-                            {% if item.applications %}
-                                <div class="table-responsive rounded-3 bg-white shadow-sm border">
-                                    <table class="table table-hover mb-0 align-middle">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th scope="col" class="ps-4">Hallgatói név (Neptun / Email)</th>
-                                                <th scope="col">Pozíció címe</th>
-                                                <th scope="col">Jelentkezés ideje</th>
-                                                <th scope="col">Státusz</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {% for app in item.applications %}
-                                                <tr>
-                                                    <td class="ps-4">
-                                                        <div class="fw-bold text-dark">{{ app.student.user.last_name }} {{ app.student.user.first_name }}</div>
-                                                        <div class="small text-muted">{{ app.student.user.username }} | {{ app.student.user.email }}</div>
-                                                    </td>
-                                                    <td>
-                                                        <a href="{% url 'internships:moderation_detail' app.job_offer.id %}" class="text-decoration-none fw-semibold" target="_blank">{{ app.job_offer.title }}</a>
-                                                    </td>
-                                                    <td class="text-muted small">
-                                                        {{ app.created_at|date:"Y.m.d. H:i" }}
-                                                    </td>
-                                                    <td>
-                                                        {% if app.status == 'pending' %}
-                                                            <span class="badge bg-warning text-dark"><i class="bi bi-clock-history me-1"></i> Bírálatra vár</span>
-                                                        {% elif app.status == 'accepted' %}
-                                                            <span class="badge bg-success mb-2 d-block w-fit-content"><i class="bi bi-check-circle me-1"></i> Elfogadva</span>
-                                                            <a href="{% url 'internships:coordinator_internship_logs' app.id %}" class="btn btn-sm btn-outline-primary" target="_blank" title="Gyakorlati napló megtekintése">
-                                                                <i class="bi bi-journal-text me-1"></i> Napló Info
-                                                            </a>
-                                                        {% elif app.status == 'rejected' %}
-                                                            <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i> Elutasítva</span>
-                                                        {% elif app.status == 'withdrawn_auto' %}
-                                                            <span class="badge bg-secondary"><i class="bi bi-slash-circle me-1"></i> Elkelt</span>
-                                                        {% elif app.status == 'modified_offer' %}
-                                                            <span class="badge bg-secondary"><i class="bi bi-pencil-square me-1"></i> Módosult hirdetés</span>
-                                                        {% endif %}
-                                                    </td>
-                                                </tr>
-                                            {% endfor %}
-                                        </tbody>
-                                    </table>
+                                </button>
+                            </h2>
+                            <div id="collapse-{{ item.company.id }}" class="accordion-collapse collapse" aria-labelledby="heading-{{ item.company.id }}" data-bs-parent="#companiesAccordion">
+                                <div class="accordion-body bg-light p-4">
+                                    {% if item.applications %}
+                                        <div class="table-responsive rounded-3 bg-white shadow-sm border">
+                                            <table class="table table-hover mb-0 align-middle">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th scope="col" class="ps-4">Hallgatói név</th>
+                                                        <th scope="col">Pozíció címe</th>
+                                                        <th scope="col">Jelentkezés ideje</th>
+                                                        <th scope="col">Státusz</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for app in item.applications %}
+                                                        <tr>
+                                                            <td class="ps-4">
+                                                                <div class="fw-bold text-dark">{{ app.student.user.last_name }} {{ app.student.user.first_name }}</div>
+                                                                <div class="small text-muted">{{ app.student.user.username }}</div>
+                                                            </td>
+                                                            <td>
+                                                                <a href="{% url 'internships:moderation_detail' app.job_offer.id %}" class="text-decoration-none fw-semibold" target="_blank">{{ app.job_offer.title }}</a>
+                                                            </td>
+                                                            <td class="text-muted small">
+                                                                {{ app.created_at|date:"Y.m.d." }}
+                                                            </td>
+                                                            <td>
+                                                                {% if app.status == 'pending' %}
+                                                                    <span class="badge bg-warning text-dark">Bírálatra vár</span>
+                                                                {% elif app.status == 'accepted' %}
+                                                                    <span class="badge bg-success mb-2 d-block w-fit-content">Elfogadva</span>
+                                                                    <a href="{% url 'internships:coordinator_internship_logs' app.id %}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                                                        <i class="bi bi-journal-text me-1"></i> Napló Info
+                                                                    </a>
+                                                                {% else %}
+                                                                    <span class="badge bg-secondary">{{ app.get_status_display }}</span>
+                                                                {% endif %}
+                                                            </td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    {% else %}
+                                        <p class="text-muted mb-0">Részükre nincsenek jelentkezők ebben a félévben.</p>
+                                    {% endif %}
                                 </div>
-                            {% else %}
-                                <p class="text-muted mb-0"><i class="fas fa-info-circle me-1"></i> Részükre nincsenek megjeleníthető jelentkezők ebben a félévben.</p>
-                            {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- DELEGÁLT CÉGEK -->
+        <div class="tab-pane fade" id="delegated" role="tabpanel" aria-labelledby="delegated-tab">
+            <div class="alert alert-warning shadow-sm rounded-4 border-0 d-flex align-items-center p-4 mb-4">
+                <i class="fas fa-exclamation-triangle fs-3 me-3 text-warning"></i>
+                <div>
+                    <h5 class="mb-1 fw-bold">Helyettesítési nézet</h5>
+                    <p class="mb-0">Itt láthatod azokat a cégeket és diákokat, amikhez más koordinátorok téged jelöltek ki helyettesnek.</p>
+                </div>
+            </div>
+
+            {% if not delegated_dashboard_data %}
+                <div class="alert alert-info shadow-sm rounded-4 border-0 p-4">Jelenleg nincsenek hozzád rendelt delegált cégek ebben a félévben.</div>
+            {% else %}
+                <div class="accordion shadow-sm rounded-4" id="delegatedAccordion">
+                    {% for item in delegated_dashboard_data %}
+                        <div class="accordion-item border-0 mb-3 rounded-4 overflow-hidden">
+                            <h2 class="accordion-header" id="deleg-heading-{{ item.company.id }}">
+                                <button class="accordion-button collapsed bg-white text-dark fw-bold fs-5 px-4 py-3" type="button" data-bs-toggle="collapse" data-bs-target="#deleg-collapse-{{ item.company.id }}" aria-expanded="false" aria-controls="deleg-collapse-{{ item.company.id }}">
+                                    <div class="d-flex align-items-center w-100 pe-3">
+                                        <span class="me-auto">{{ item.company.company_name }} <span class="badge bg-info text-dark ms-2 fw-normal fs-6">Delegált</span></span>
+                                        <span class="badge bg-secondary rounded-pill fw-normal fs-6">
+                                            {{ item.app_count }} jelentkezés
+                                        </span>
+                                    </div>
+                                </button>
+                            </h2>
+                            <div id="deleg-collapse-{{ item.company.id }}" class="accordion-collapse collapse" aria-labelledby="deleg-heading-{{ item.company.id }}" data-bs-parent="#delegatedAccordion">
+                                <div class="accordion-body bg-light p-4">
+                                     {% if item.applications %}
+                                        <div class="table-responsive rounded-3 bg-white shadow-sm border">
+                                            <table class="table table-hover mb-0 align-middle">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th scope="col" class="ps-4">Hallgatói név</th>
+                                                        <th scope="col">Pozíció címe</th>
+                                                        <th scope="col">Státusz</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for app in item.applications %}
+                                                        <tr>
+                                                            <td class="ps-4">{{ app.student.user.last_name }} {{ app.student.user.first_name }}</td>
+                                                            <td><a href="{% url 'internships:moderation_detail' app.job_offer.id %}">{{ app.job_offer.title }}</a></td>
+                                                            <td>
+                                                                {% if app.status == 'accepted' %}
+                                                                    <a href="{% url 'internships:coordinator_internship_logs' app.id %}" class="btn btn-sm btn-outline-primary" target="_blank">Napló Info</a>
+                                                                {% else %}
+                                                                     <span class="badge bg-warning text-dark">{{ app.get_status_display }}</span>
+                                                                {% endif %}
+                                                            </td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    {% else %}
+                                        <p class="text-muted mb-0">Részükre nincsenek jelentkezők ebben a félévben.</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- BEÁLLÍTÁSOK -->
+        <div class="tab-pane fade" id="settings" role="tabpanel" aria-labelledby="settings-tab">
+            <div class="row">
+                <!-- Jogkör delegálása -->
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow-sm border-0 rounded-4 h-100">
+                        <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                            <h4 class="fw-bold text-primary mb-0"><i class="fas fa-users-cog me-2"></i>Helyettesítők kijelölése</h4>
+                        </div>
+                        <div class="card-body p-4">
+                            <p class="text-muted small mb-4">Itt választhatod ki azokat a koordinátorokat, akik a te távollétedben intézkedhetnek, aláírhatnak a cégeidet és diákjaidat vizsgáló esetekben.</p>
+                            
+                            <form method="post" action="{% url 'internships:coordinator_delegation' %}">
+                                {% csrf_token %}
+                                {{ delegation_form|crispy }}
+                                <button type="submit" class="btn btn-primary w-100 mt-3 rounded-pill fw-bold">Mentés</button>
+                            </form>
                         </div>
                     </div>
                 </div>
-            {% endfor %}
+
+                <!-- Cég átadása -->
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow-sm border-0 rounded-4 h-100">
+                        <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                            <h4 class="fw-bold text-primary mb-0"><i class="fas fa-exchange-alt me-2"></i>Cég végleges átadása</h4>
+                        </div>
+                        <div class="card-body p-4">
+                            <p class="text-muted small mb-4">Ha egy cég gondozását teljes egészében át szeretnéd adni egy másik koordinátornak (és vele együtt az összes folyamatban lévő hirdetést/hallgatót), itt megteheted.</p>
+                            
+                            <form method="post" action="{% url 'internships:company_transfer' %}" onsubmit="return confirm('Biztosan átadod a cég irányítását a kiválasztott koordinátornak?');">
+                                {% csrf_token %}
+                                {{ transfer_form|crispy }}
+                                <button type="submit" class="btn btn-danger w-100 mt-3 rounded-pill fw-bold">Kijelölt cég átadása véglegesen</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-    {% endif %}
+
+    </div>
 </div>
+
+<script>
+    // Tab styling toggle logic
+    function switchTab(clickedTab) {
+        // Reset mindent text-muted, elveszi a border classokat
+        document.querySelectorAll('#dashboardTabs .nav-link').forEach(btn => {
+            btn.classList.remove('text-primary', 'border-bottom', 'border-3', 'border-primary');
+            btn.classList.add('text-muted');
+        });
+        
+        // Ráteszi az active classokat a klikkeltekre
+        clickedTab.classList.remove('text-muted');
+        clickedTab.classList.add('text-primary', 'border-bottom', 'border-3', 'border-primary');
+    }
+</script>
 {% endblock content %}

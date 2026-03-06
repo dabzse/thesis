@@ -9,9 +9,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.db import IntegrityError
 from django.db.models import Q, OuterRef, Subquery
 from django.utils import timezone
-from accounts.models import CompanyProfile
+from accounts.models import CompanyProfile, CoordinatorProfile
 from .models import JobOffer, Application, Semester, InternshipLog
-from .forms import JobOfferForm, ApplicationStatusUpdateForm, InternshipLogForm
+from .forms import JobOfferForm, ApplicationStatusUpdateForm, InternshipLogForm, CoordinatorDelegationForm, JobOfferTransferForm
 
 
 class CompanyRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -413,31 +413,92 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
             selected_semester = semester_list.filter(is_current=True).first() or semester_list.first()
 
         # Cégek kiválasztása, ahol a koordinátor legalább egy hirdetést jóváhagyott
-        companies = CompanyProfile.objects.filter(
+        my_companies = CompanyProfile.objects.filter(
             job_offers__approved_by=request.user
         ).distinct().order_by('company_name')
 
-        dashboard_data = []
-        for company in companies:
-            # Jelentkezések kiválasztása a cégekhez, ahol a koordinátor legalább egy hirdetést jóváhagyott
-            applications = Application.objects.filter(
-                job_offer__company=company,
-                semester=selected_semester
-            ).select_related('student__user', 'job_offer').order_by('job_offer__title', '-created_at')
+        # Delegált (akik engem helyettesnek jelöltek ki)
+        delegators = request.user.coordinator_profile.delegated_from.all()
+        delegator_users = [d.user for d in delegators]
 
-            dashboard_data.append({
-                'company': company,
-                'applications': applications,
-                'app_count': applications.count()
-            })
+        delegated_companies = CompanyProfile.objects.filter(
+            job_offers__approved_by__in=delegator_users
+        ).distinct().exclude(id__in=my_companies).order_by('company_name')
+
+        def get_dashboard_data(companies_queryset):
+            data = []
+            for company in companies_queryset:
+                applications = Application.objects.filter(
+                    job_offer__company=company,
+                    semester=selected_semester
+                ).select_related('student__user', 'job_offer').order_by('job_offer__title', '-created_at')
+
+                data.append({
+                    'company': company,
+                    'applications': applications,
+                    'app_count': applications.count()
+                })
+            return data
+
+        my_dashboard_data = get_dashboard_data(my_companies)
+        delegated_dashboard_data = get_dashboard_data(delegated_companies)
+
+        # Helyettesítő form
+        delegation_form = CoordinatorDelegationForm(instance=request.user.coordinator_profile)
+        # Pozíció átadás form
+        my_jobs = JobOffer.objects.filter(approved_by=request.user).select_related('company').order_by('company__company_name', 'title')
+        transfer_form = JobOfferTransferForm(my_jobs, request.user)
 
         context = {
             'semesters': semester_list,
             'selected_semester': selected_semester,
-            'dashboard_data': dashboard_data
+            'dashboard_data': my_dashboard_data,
+            'delegated_dashboard_data': delegated_dashboard_data,
+            'delegators': delegators,
+            'delegation_form': delegation_form,
+            'transfer_form': transfer_form,
         }
 
         return render(request, 'internships/coordinator_dashboard.html', context)
+
+
+class CoordinatorDelegationUpdateView(CoordinatorRequiredMixin, UpdateView):
+    """
+    Kiválasztott helyettesítők frissítése a koordinátor számára.
+    """
+    model = CoordinatorProfile
+    form_class = CoordinatorDelegationForm
+
+    def get_object(self, queryset=None):
+        return self.request.user.coordinator_profile
+
+    def get_success_url(self):
+        messages.success(self.request, "A helyettesítők listája sikeresen frissítve lett.")
+        return reverse('internships:coordinator_dashboard')
+
+
+class JobOfferTransferView(CoordinatorRequiredMixin, View):
+    """
+    Egy kiválasztott pozíció (és a hozzá tartozó diákok) gyors átadása egy másik koordinátornak.
+    Ehhez átírjuk az adott álláshirdetés jóváhagyóját.
+    """
+    def post(self, request):
+        my_jobs = JobOffer.objects.filter(approved_by=request.user)
+        form = JobOfferTransferForm(my_jobs, request.user, request.POST)
+
+        if form.is_valid():
+            job_offer = form.cleaned_data['job_offer']
+            new_coordinator = form.cleaned_data['new_coordinator']
+
+            # Frissítjük a hirdetést amit ez a felhasználó hagyott jóvá
+            job_offer.approved_by = new_coordinator
+            job_offer.save()
+
+            messages.success(request, f"A '{job_offer.title}' (Cég: {job_offer.company.company_name}) pozíció kezelése sikeresen átadva {new_coordinator.username} részére!")
+        else:
+            messages.error(request, "Hiba a pozíció átadása során. Kérjük próbáld újra.")
+
+        return redirect('internships:coordinator_dashboard')
 
 
 class JobOfferModerationListView(CoordinatorRequiredMixin, ListView):

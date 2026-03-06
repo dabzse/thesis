@@ -1,7 +1,11 @@
 from django import forms
+from django.contrib.auth import get_user_model
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Field
+from accounts.models import CoordinatorProfile
 from .models import JobOffer, Application, InternshipLog
+
+User = get_user_model()
 
 class JobOfferForm(forms.ModelForm):
     class Meta:
@@ -96,3 +100,39 @@ class InternshipLogForm(forms.ModelForm):
                 raise forms.ValidationError("Már létezik Gyakorlati napló bejegyzés ilyennel: Jelentkezés (Gyakorlat) és Munkavégzés napja.")
 
         return cleaned_data
+
+class CoordinatorDelegationForm(forms.ModelForm):
+    class Meta:
+        model = CoordinatorProfile
+        fields = ['delegates']
+        labels = {
+            'delegates': 'Kiválasztott helyettesítők'
+        }
+        widgets = {
+            'delegates': forms.SelectMultiple(attrs={'class': 'form-select'})
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk:
+            # Ne választhassa ki saját magát
+            self.fields['delegates'].queryset = CoordinatorProfile.objects.exclude(pk=self.instance.pk)
+
+class JobOfferTransferForm(forms.Form):
+    job_offer = forms.ModelChoiceField(
+        queryset=JobOffer.objects.none(),
+        label="Átadni kívánt pozíció (Cég - Pozíció)",
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    new_coordinator = forms.ModelChoiceField(
+        queryset=User.objects.filter(user_type__code='coordinator'),
+        label="Új (átvevő) koordinátor",
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+
+    def __init__(self, my_jobs_qs, current_user, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['job_offer'].queryset = my_jobs_qs
+        self.fields['new_coordinator'].queryset = User.objects.filter(
+            user_type__code='coordinator'
+        ).exclude(pk=current_user.pk)
