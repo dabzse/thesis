@@ -34,7 +34,7 @@
         {% if user.is_authenticated and max_active_applications and active_applications_count is not None %}
             <div class="alert alert-info shadow-sm mb-4 border-0">
                 <h5 class="alert-heading text-primary"><i class="bi bi-info-circle-fill me-2"></i>Jelentkezési információk</h5>
-                {% if has_accepted_application %}
+                {% if user.student_profile.has_accepted_application %}
                     <p class="mb-0 text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Téged már felvettek egy pozícióra! Nem jelentkezhetsz további állásokra.</p>
                 {% elif active_applications_count == 0 %}
                     <p class="mb-0">Összesen maximum <strong>{{ max_active_applications }}</strong> helyen lehet aktív a jelentkezésed. Ez azt jelenti, ha valahol elutasítanak, akkor jelentkezhetsz helyette máshová (a rendszer jelzi, hogy honnan utasítottak el, indoklással), ha pedig elfogadnak, akkor a rendszer automatikusan lejelentkeztet az összes többiről. Te magad nem tudod visszavonni a jelentkezésed. Úgyhogy csak okosan! Ész a fejbe!</p>

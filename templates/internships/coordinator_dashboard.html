@@ -86,7 +86,10 @@
                                                         {% if app.status == 'pending' %}
                                                             <span class="badge bg-warning text-dark"><i class="bi bi-clock-history me-1"></i> Bírálatra vár</span>
                                                         {% elif app.status == 'accepted' %}
-                                                            <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Elfogadva</span>
+                                                            <span class="badge bg-success mb-2 d-block w-fit-content"><i class="bi bi-check-circle me-1"></i> Elfogadva</span>
+                                                            <a href="{% url 'internships:coordinator_internship_logs' app.id %}" class="btn btn-sm btn-outline-primary" target="_blank" title="Gyakorlati napló megtekintése">
+                                                                <i class="bi bi-journal-text me-1"></i> Napló Info
+                                                            </a>
                                                         {% elif app.status == 'rejected' %}
                                                             <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i> Elutasítva</span>
                                                         {% elif app.status == 'withdrawn_auto' %}

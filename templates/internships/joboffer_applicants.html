@@ -58,7 +58,12 @@
                             {% if app.status == 'accepted' or app.status == 'withdrawn_auto' or app.status == 'modified_offer' %}
                                 <div class="alert alert-secondary py-2 small mb-0 text-center">
                                     <i class="bi bi-info-circle-fill"></i> A bírálat lezárult. Kész.
-                                    {% if app.status == 'withdrawn_auto' %}
+                                    {% if app.status == 'accepted' %}
+                                        <br>
+                                        <a href="{% url 'internships:employer_internship_logs' app.id %}" class="btn btn-primary btn-sm mt-2 w-100 fw-bold">
+                                            <i class="bi bi-journal-check me-1"></i> Munkanapló megtekintése / Hitelesítés
+                                        </a>
+                                    {% elif app.status == 'withdrawn_auto' %}
                                         <br><small class="text-muted">(A hallgatót egy másik pozícióra felvették)</small>
                                     {% elif app.status == 'modified_offer' %}
                                         <br><small class="text-muted">(A hirdetés módosítva lett, érvénytelenítve)</small>
@@ -82,3 +87,31 @@
     {% endif %}
 </div>
 {% endblock content %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Toggle rejection reason field based on status select
+        const statusSelects = document.querySelectorAll("select[name='status']");
+        statusSelects.forEach(select => {
+            const form = select.closest("form");
+            const reasonInput = form.querySelector("textarea[name='rejection_reason']");
+
+            function toggleReason() {
+                if (select.value === 'rejected') {
+                    reasonInput.disabled = false;
+                } else {
+                    reasonInput.disabled = true;
+                    reasonInput.value = ''; // Töröljük is a tartalmát, ha másra vált
+                }
+            }
+            
+            // Kezdeti állapot beállítása és eseménykezelő
+            if (reasonInput) {
+                toggleReason();
+                select.addEventListener("change", toggleReason);
+            }
+        });
+    });
+</script>
+{% endblock extra_js %}

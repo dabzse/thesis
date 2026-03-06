@@ -3,9 +3,9 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import Q, OuterRef, Subquery
-from django.shortcuts import redirect
+from django.shortcuts import redirect, get_object_or_404
 from django.urls import reverse_lazy
-from django.views.generic import ListView, UpdateView
+from django.views.generic import ListView, UpdateView, DetailView
 
 from .models import City, PostalCode, StudentProfile, CompanyProfile
 from .forms import StudentProfileForm, CompanyProfileForm
@@ -109,6 +109,15 @@ class StudentProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateVi
     def form_valid(self, form):
         messages.success(self.request, "A hallgatói profil sikeresen frissítve!")
         return super().form_valid(form)
+
+class StudentProfileDetailView(LoginRequiredMixin, DetailView):
+    model = StudentProfile
+    template_name = "accounts/student_profile_detail.html"
+    context_object_name = "profile"
+
+    def get_object(self, queryset=None):
+        username = self.kwargs.get("username")
+        return get_object_or_404(StudentProfile, user__username=username)
 
 class CompanyProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = CompanyProfile

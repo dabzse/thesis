@@ -265,6 +265,21 @@ class StudentProfile(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    @property
+    def required_internship_hours(self):
+        if self.degree_level and self.degree_level.name == 'FOSZ':
+            return 320
+        return 160
+
+    @property
+    def has_accepted_application(self):
+        return self.applications.filter(status='accepted').exists()
+
+    @property
+    def accepted_application_id(self):
+        app = self.applications.filter(status='accepted').first()
+        return app.id if app else None
+
     def __str__(self):
         return f"Hallgató profil: {self.user.username}"
 

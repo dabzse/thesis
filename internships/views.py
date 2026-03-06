@@ -1,3 +1,5 @@
+import random
+from django.http import JsonResponse, HttpResponseForbidden
 from django.urls import reverse_lazy, reverse
 from django.conf import settings
 from django.contrib import messages
@@ -8,8 +10,8 @@ from django.db import IntegrityError
 from django.db.models import Q, OuterRef, Subquery
 from django.utils import timezone
 from accounts.models import CompanyProfile
-from .models import JobOffer, Application, Semester
-from .forms import JobOfferForm, ApplicationStatusUpdateForm
+from .models import JobOffer, Application, Semester, InternshipLog
+from .forms import JobOfferForm, ApplicationStatusUpdateForm, InternshipLogForm
 
 
 class CompanyRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -107,7 +109,7 @@ class ApplicationCreateView(StudentRequiredMixin, View):
         fallback_url = reverse('accounts:student_profile_edit')
         current_semester = Semester.objects.filter(is_current=True).first()
 
-        if not current_semester:
+        if settings.REQUIRE_ACTIVE_SEMESTER and not current_semester:
             messages.error(request, "Jelenleg nincs aktív jelentkezési időszak (szemeszter) a rendszerben.")
             next_url = request.META.get('HTTP_REFERER', fallback_url)
             return redirect(next_url)
@@ -116,11 +118,13 @@ class ApplicationCreateView(StudentRequiredMixin, View):
         student_profile = request.user.student_profile
 
         # Ellenőrizzük, hogy van-e már elfogadott jelentkezése az aktuális félévben
-        has_accepted = Application.objects.filter(
-            student=student_profile,
-            semester=current_semester,
-            status=Application.StatusChoices.ACCEPTED
-        ).exists()
+        has_accepted = False
+        if current_semester:
+            has_accepted = Application.objects.filter(
+                student=student_profile,
+                semester=current_semester,
+                status=Application.StatusChoices.ACCEPTED
+            ).exists()
 
         if has_accepted:
             messages.error(request, "Téged már felvettek egy pozícióra! Nem jelentkezhetsz további állásokra.")
@@ -128,11 +132,18 @@ class ApplicationCreateView(StudentRequiredMixin, View):
             return redirect(next_url)
 
         # Ellenőrizzük a határokat az aktuális félévre
-        active_apps = Application.objects.filter(
-            student=student_profile,
-            semester=current_semester,
-            status__in=[Application.StatusChoices.PENDING]  # ACCEPTED már kivan szűrve fent
-        ).count()
+        active_apps = 0
+        if current_semester:
+            active_apps = Application.objects.filter(
+                student=student_profile,
+                semester=current_semester,
+                status__in=[Application.StatusChoices.PENDING]  # ACCEPTED már kivan szűrve fent
+            ).count()
+        else:
+            active_apps = Application.objects.filter(
+                student=student_profile,
+                status__in=[Application.StatusChoices.PENDING]
+            ).count()
 
         if active_apps >= settings.MAX_ACTIVE_APPLICATIONS:
             messages.error(request, f"Elérted a maximálisan megengedett aktív jelentkezések számát ({settings.MAX_ACTIVE_APPLICATIONS}).")
@@ -231,7 +242,10 @@ class StudentJobOfferListView(StudentRequiredMixin, ListView):
                 ).count()
             else:
                 context['has_accepted_application'] = False
-                context['active_applications_count'] = 0
+                context['active_applications_count'] = Application.objects.filter(
+                    student=self.request.user.student_profile,
+                    status=Application.StatusChoices.PENDING
+                ).count()
         else:
             context['active_applications_count'] = 0
         return context
@@ -277,7 +291,10 @@ class StudentJobOfferDetailView(StudentRequiredMixin, View):
             ).count()
         else:
             has_accepted_application = False
-            active_applications_count = 0
+            active_applications_count = Application.objects.filter(
+                student=request.user.student_profile,
+                status=Application.StatusChoices.PENDING
+            ).count()
 
         context = {
             'job': job_offer,
@@ -470,3 +487,305 @@ class JobOfferApproveView(CoordinatorRequiredMixin, View):
             messages.success(request, f"A(z) '{job_offer.title}' hirdetés elutasítva.")
 
         return redirect('internships:moderation_list')
+
+
+# GYAKORLATI NAPLÓ
+
+class InternshipLogListView(StudentRequiredMixin, ListView):
+    """
+    Diák: Saját naplóbejegyzéseinek listázása egy adott jelentkezéshez (ami ACCEPTED).
+    Az aktuális óraszámot is kiszámolja a sablon számára.
+    """
+    model = InternshipLog
+    template_name = 'internships/internship_log_student.html'
+    context_object_name = 'logs'
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.application = None
+
+    def get_queryset(self):
+        self.application = get_object_or_404(
+            Application,
+            pk=self.kwargs['application_id'],
+            student=self.request.user.student_profile,
+            status=Application.StatusChoices.ACCEPTED
+        )
+        return InternshipLog.objects.filter(application=self.application).order_by('-date', '-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['application'] = self.application
+
+        # Összes ledolgozott óra számítása
+        total_hours = sum(log.hours_worked for log in context['logs'])
+        context['total_hours'] = total_hours
+
+        # A kötelező óraszámot a hallgató képzési szintje határozza meg
+        context['required_hours'] = self.application.student.required_internship_hours
+
+        return context
+
+
+class InternshipLogCreateView(StudentRequiredMixin, CreateView):
+    """
+    Diák: Új napló bejegyzés rögzítése.
+    """
+    model = InternshipLog
+    form_class = InternshipLogForm
+    template_name = 'internships/internship_log_student_form.html'
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.application = None
+
+    def dispatch(self, request, *args, **kwargs):
+        self.application = get_object_or_404(
+            Application,
+            pk=self.kwargs['application_id'],
+            student=self.request.user.student_profile,
+            status=Application.StatusChoices.ACCEPTED
+        )
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        if not hasattr(kwargs.get('instance'), 'application') or kwargs['instance'].application is None:
+            if 'instance' not in kwargs or kwargs['instance'] is None:
+                kwargs['instance'] = self.model()
+            kwargs['instance'].application = self.application
+        return kwargs
+
+    def form_valid(self, form):
+        form.instance.application = self.application
+        messages.success(self.request, "A naplóbejegyzés sikeresen rögzítve.")
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse('internships:student_internship_logs', kwargs={'application_id': self.application.pk})
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['application'] = self.application
+        return context
+
+
+class InternshipLogUpdateView(StudentRequiredMixin, UpdateView):
+    """
+    Diák: Meglévő, MÉG NEM HITELESÍTETT napló bejegyzés módosítása.
+    """
+    model = InternshipLog
+    form_class = InternshipLogForm
+    template_name = 'internships/internship_log_student_form.html'
+
+    def get_queryset(self):
+        """Csak a saját és még alá nem írt bejegyzéseket szerkesztheti."""
+        return InternshipLog.objects.filter(
+            application__student=self.request.user.student_profile,
+            employer_signed=False,
+            student_signed=False
+        )
+
+    def form_valid(self, form):
+        messages.success(self.request, "A naplóbejegyzés sikeresen módosítva.")
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse('internships:student_internship_logs', kwargs={'application_id': self.object.application.pk})
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['application'] = self.object.application
+        return context
+
+
+class SignatureGenerateVerifyView(LoginRequiredMixin, View):
+    """
+    API végpont a 6 jegyű hitelesítési kód generálásához és ellenőrzéséhez.
+    Mind a diák, mind a mentor ezt használja az 'InternshipLog' véglegesítéséhez.
+    """
+
+    def get(self, request, log_id):
+        # 1. Kód generálása (megnyitotta a modalt)
+        log = get_object_or_404(InternshipLog, id=log_id)
+
+        # Jogosultság ellenőrzése
+        is_student = hasattr(request.user, 'student_profile') and log.application.student == request.user.student_profile
+        is_employer = hasattr(request.user, 'company_profile') and log.application.job_offer.company == request.user.company_profile
+
+        if not (is_student or is_employer):
+            return JsonResponse({'error': 'Nincs jogosultságod ehhez a bejegyzéshez.'}, status=403)
+
+        # Generálunk egy 6 jegyű kódot
+        auth_code = str(random.randint(100000, 999999))
+
+        # Eltároljuk a session-ben a kódhoz tartozó log ID-t és a lejárati időt (20 másodperc = kb. 25-öt hagyunk hálózati késéssel)
+        expire_at = timezone.now() + timezone.timedelta(seconds=25)
+
+        request.session[f'auth_code_{log_id}'] = {
+            'code': auth_code,
+            'expire_at': expire_at.timestamp()
+        }
+
+        return JsonResponse({'code': auth_code})
+
+    def post(self, request, log_id):
+        # 2. Kód ellenőrzése és lementése (rányomott a hitelesítésre)
+        log = get_object_or_404(InternshipLog, id=log_id)
+        submitted_code = request.POST.get('code')
+
+        is_student = hasattr(request.user, 'student_profile') and log.application.student == request.user.student_profile
+        is_employer = hasattr(request.user, 'company_profile') and log.application.job_offer.company == request.user.company_profile
+
+        if not (is_student or is_employer):
+            return JsonResponse({'success': False, 'message': 'Nincs jogosultságod ehhez a bejegyzéshez.'}, status=403)
+
+        session_data = request.session.get(f'auth_code_{log_id}')
+
+        if not session_data:
+            return JsonResponse({'success': False, 'message': 'Nem található érvényes kód. Kérj újat!'})
+
+        # Lejárt-e az idő?
+        if timezone.now().timestamp() > session_data['expire_at']:
+            del request.session[f'auth_code_{log_id}']
+            return JsonResponse({'success': False, 'message': 'A kód érvényessége lejárt (20 másodperc).'})
+
+        if session_data['code'] != submitted_code:
+            return JsonResponse({'success': False, 'message': 'Hibás biztonsági kód!'})
+
+        # Ha minden jó, rögzítjük az aláírást
+        if is_student:
+            log.student_signed = True
+            log.student_signed_at = timezone.now()
+        elif is_employer:
+            log.employer_signed = True
+            log.employer_signed_at = timezone.now()
+
+        log.save()
+
+        # Töröljük a session-ből a biztonság kedvéért
+        del request.session[f'auth_code_{log_id}']
+
+        return JsonResponse({'success': True, 'message': 'Sikeres hitelesítés!'})
+
+
+class EmployerInternshipLogListView(CompanyRequiredMixin, ListView):
+    """
+    Munkáltató: Egy kiválasztott diák (Application) gyakorlati naplójának megtekintése és jóváhagyása.
+    """
+    model = InternshipLog
+    template_name = 'internships/internship_log_employer.html'
+    context_object_name = 'logs'
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.application = None
+
+    def get_queryset(self):
+        self.application = get_object_or_404(
+            Application.objects.select_related('student__user', 'student__study_program', 'job_offer'),
+            pk=self.kwargs['application_id'],
+            job_offer__company=self.request.user.company_profile,
+            status=Application.StatusChoices.ACCEPTED
+        )
+        return InternshipLog.objects.filter(application=self.application).order_by('-date', '-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['application'] = self.application
+
+        # Összesített óraszám kiszámítása a cégnek is
+        total_hours = sum(log.hours_worked for log in context['logs'])
+        context['total_hours'] = total_hours
+
+        context['required_hours'] = self.application.student.required_internship_hours
+
+        return context
+
+
+class CoordinatorInternshipLogListView(CoordinatorRequiredMixin, ListView):
+    """
+    Koordinátor: Egy kiválasztott diák (Application) gyakorlati naplójának megtekintése (Csak olvasható).
+    """
+    model = InternshipLog
+    template_name = 'internships/internship_log_coordinator.html'
+    context_object_name = 'logs'
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.application = None
+
+    def get_queryset(self):
+        self.application = get_object_or_404(
+            Application.objects.select_related('student__user', 'student__study_program', 'job_offer__company'),
+            pk=self.kwargs['application_id'],
+            status=Application.StatusChoices.ACCEPTED
+        )
+        return InternshipLog.objects.filter(application=self.application).order_by('-date', '-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['application'] = self.application
+
+        total_hours = sum(log.hours_worked for log in context['logs'])
+        context['total_hours'] = total_hours
+
+        context['required_hours'] = self.application.student.required_internship_hours
+
+        return context
+
+
+class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
+    """
+    Koordinátor hitelesíti és lezárja a hallgató gyakorlatát, megjegyzést is fűzve hozzá.
+    """
+    def post(self, request, application_id):
+        application = get_object_or_404(
+            Application,
+            pk=application_id,
+            status=Application.StatusChoices.ACCEPTED
+        )
+
+        comment = request.POST.get('coordinator_comment', '')
+
+        application.coordinator_approved = True
+        application.coordinator_approved_at = timezone.now()
+        application.coordinator_comment = comment
+        application.save()
+
+        messages.success(request, "A szakmai gyakorlati napló sikeresen lezárva és hitelesítve lett!")
+        return redirect('internships:coordinator_internship_logs', application_id=application_id)
+
+
+class InternshipLogPDFPrintView(LoginRequiredMixin, View):
+    """
+    "PDF generáló" / Nyomtatható nézet a szakmai gyakorlati naplóhoz.
+    CSS Media Print segítségével tiszta A4-es dokumentum formázással.
+    """
+    def get(self, request, application_id):
+        application = get_object_or_404(
+            Application.objects.select_related('student__user', 'student__study_program', 'job_offer__company', 'job_offer__company__user'),
+            pk=application_id,
+            status=Application.StatusChoices.ACCEPTED
+        )
+
+        # Jogosultság ellenőrzése
+        is_student = hasattr(request.user, 'student_profile') and application.student == request.user.student_profile
+        is_employer = hasattr(request.user, 'company_profile') and application.job_offer.company == request.user.company_profile
+        is_coordinator = hasattr(request.user, 'coordinator_profile')
+
+        if not (is_student or is_employer or is_coordinator):
+            return HttpResponseForbidden("Nincs jogosultságod ehhez a dokumentumhoz.")
+
+        logs = InternshipLog.objects.filter(application=application).order_by('date')
+        total_hours = sum(log.hours_worked for log in logs)
+
+        context = {
+            'application': application,
+            'logs': logs,
+            'total_hours': total_hours,
+            'required_hours': application.student.required_internship_hours,
+            'current_date': timezone.now()
+        }
+
+        return render(request, 'internships/internship_log_print.html', context)

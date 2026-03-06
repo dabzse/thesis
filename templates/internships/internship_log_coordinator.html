@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Gyakornoki napló - {{ application.student.user.get_full_name }} | EduJobs Koordinátor{% endblock title %}
+
+{% block extra_css %}
+<style>
+    .desc-cell { max-width: 400px; }
+    .fs-huge { font-size: 3.5rem; }
+    .mw-700 { max-width: 700px; }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2 class="mb-1"><i class="bi bi-eye text-primary me-2"></i>Gyakornoki napló betekintés</h2>
+        <p class="text-muted mb-0"><strong>{{ application.student.user.get_full_name }}</strong> (<a href="{% url 'accounts:student_profile_detail' application.student.user.username %}" class="text-decoration-none fw-bold">{{ application.student.user.username|upper }}</a>) hallgató ({{ application.job_offer.title }} - {{ application.job_offer.company.company_name }}) jelenlegi előrehaladása.</p>
+    </div>
+    <div class="col-md-4 text-md-end mt-3 mt-md-0 d-flex align-items-center justify-content-md-end">
+        <a href="{% url 'internships:internship_log_print' application.id %}" target="_blank" class="btn btn-outline-danger shadow-sm" title="Nyomtatható PDF / Üres sablon">
+            <i class="bi bi-file-earmark-pdf-fill me-1"></i> PDF Sablon
+        </a>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-12">
+        <div class="card shadow-sm border-0 bg-light">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-end mb-2">
+                    <h5 class="card-title fw-bold mb-0 text-secondary">
+                        Eddig teljesített idő: <span class="text-primary">{{ total_hours|floatformat:"1" }} óra</span>
+                    </h5>
+                    <span class="text-muted small">Cél: {{ required_hours }} óra</span>
+                </div>
+
+                {% widthratio total_hours required_hours 100 as progress_percent %}
+
+                <progress class="progress w-100 {% if total_hours >= required_hours %}bg-success{% else %}bg-primary{% endif %}"
+                        value="{{ total_hours|floatformat:'0' }}"
+                        max="{{ required_hours }}"
+                        title="{% if total_hours >= required_hours %}100{% else %}{{ progress_percent|floatformat:'0' }}{% endif %}%">
+                {% if total_hours >= required_hours %}100{% else %}{{ progress_percent|floatformat:"0" }}{% endif %}%
+                </progress>
+
+                {% if total_hours >= required_hours %}
+                <div class="mt-2 text-success small fw-bold">
+                    <i class="bi bi-check-circle-fill me-1"></i> A hallgató sikeresen teljesítette a szakhoz előírt kötelező szakmai gyakorlati óraszámot.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white py-3 border-bottom">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-list-check me-2 text-primary"></i>Rögzített napok listája</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Dátum</th>
+                        <th>Ledolgozott óraszám</th>
+                        <th class="w-50">Feladatok részletes leírása</th>
+                        <th class="text-end pe-4">Státusz</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td class="ps-4 fw-medium">{{ log.date|date:"Y. m. d." }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ log.hours_worked|floatformat:"1" }} óra</span></td>
+                        <td class="text-muted small text-truncate desc-cell" title="{{ log.description }}">
+                            {{ log.description|truncatewords:20 }}
+                        </td>
+                        <td class="text-end pe-4">
+                            {% if log.employer_signed %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success"><i class="bi bi-shield-check me-1"></i> Cég által hitelesítve</span><br>
+                                <small class="text-muted d-block mt-1">{{ log.employer_signed_at|date:"Y.m.d. H:i" }}</small>
+                            {% elif log.student_signed %}
+                                <span class="badge bg-warning bg-opacity-10 text-warning border border-warning"><i class="bi bi-hourglass-split me-1"></i> Céges hitelesítésre vár</span>
+                            {% else %}
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary"><i class="bi bi-pencil me-1"></i> Diák általi szerkesztés alatt</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-1 d-block mb-3 text-secondary"></i>
+                            A diák még nem rögzített munkanapokat ehhez a gyakorlati helyhez.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% if not application.coordinator_approved %}
+<div class="card shadow-sm border-0 mt-5">
+    <div class="card-header bg-warning bg-opacity-10 py-3 border-bottom border-warning">
+        <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-file-earmark-lock me-2 text-warning"></i>Gyakorlat lezárása és koordinátori véglegesítés</h5>
+    </div>
+    <div class="card-body p-4">
+        <p class="text-muted">Itt zárhatod le a hallgató gyakorlatát. Ez véglegesíti a digitális naplót, melyből utána egy nyomtatható (PDF) hivatalos verzió generálható.</p>
+        <form method="post" action="{% url 'internships:coordinator_internship_log_finalize' application.id %}">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label for="coordinator_comment" class="form-label fw-bold">Záró megjegyzés (opcionális de ajánlott hiányosságok esetén)</label>
+                <textarea class="form-control" id="coordinator_comment" name="coordinator_comment" rows="3" placeholder="Ide írhatod be az órahiányt, a megjegyzéseket vagy a tanácsokat az egyetemi iroda számára..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-warning fw-bold px-4 shadow-sm" onclick="return confirm('Biztosan lezárod és véglegesíted ezt a gyakorlatot? Ez a művelet nem vonható vissza, és a hallgató/cég már nem tud módosítani rajta.')">
+                <i class="bi bi-pen-fill me-1"></i> Gyakorlat véglegesítése és lezárása
+            </button>
+        </form>
+    </div>
+</div>
+{% else %}
+<div class="card shadow-sm border-0 mt-5 border-success">
+    <div class="card-body text-center py-5">
+        <div class="mb-3">
+            <i class="bi bi-check-circle-fill text-success fs-huge"></i>
+        </div>
+        <h3 class="fw-bold text-success mb-2">Szakmai gyakorlat hitelesítve és lezárva</h3>
+        <p class="text-muted mb-4">A napló tartalma rögzítve lett a koordinátor által (<strong>{{ application.coordinator_approved_at|date:"Y. m. d. H:i" }}</strong>). A dokumentációból PDF irat generálható a hivatal számára.</p>
+
+        {% if application.coordinator_comment %}
+        <div class="alert alert-light text-start mx-auto shadow-sm border mw-700">
+            <p class="mb-1 text-muted small fw-bold text-uppercase"><i class="bi bi-chat-quote-fill me-1"></i> Koordinátori csatolt megjegyzés</p>
+            <p class="mb-0 text-dark">{{ application.coordinator_comment }}</p>
+        </div>
+        {% endif %}
+
+        <div class="mt-4">
+            <a href="{% url 'internships:internship_log_print' application.id %}" target="_blank" class="btn btn-primary btn-lg fw-bold px-5 shadow">
+                <i class="bi bi-file-earmark-pdf-fill me-2 fs-5"></i> Hitelesített okmány / PDF generálása
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock content %}

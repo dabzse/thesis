@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="description" content="Szakmai gyakorlat napló részletek">
+    <meta name="keywords" content="gyakorlat, napló, egyetem">
+    <title>Szakmai gyakorlat napló | {{ application.student.user.get_full_name }}</title>
+    <!-- Bootstrap kihasználása a nyomtatható A4 dokumentumhoz -->
+    <link href="{% static 'css/bootstrap.min.css' %}" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            color: #000;
+        }
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            margin: 20mm auto;
+            padding: 20mm;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .signature-box {
+            border-top: 1px solid #000;
+            width: 100%;
+            margin-top: 50px;
+            padding-top: 10px;
+            text-align: center;
+        }
+        .doc-border-bottom { border-bottom: 2px solid #000; }
+        .doc-border-top { border-top: 2px solid #000; }
+        .doc-border-dashed { border-top: 1px dashed #ccc; }
+        .label-width { width: 120px; }
+        .col-w-15 { width: 15%; }
+        .col-w-10 { width: 10%; }
+        .col-w-25 { width: 25%; }
+        .lh-12 { line-height: 1.2; }
+        .fs-08 { font-size: 0.8em; }
+        .fs-075 { font-size: 0.75rem; }
+        .bg-fcfcfc { background-color: #fcfcfc; }
+        .h-60px { height: 60px; }
+        /* CSS specifikus print Media Query - ami a "Mentés PDF-ként" opciót gyönyörűvé varázsolja */
+        @media print {
+            body {
+                background-color: transparent;
+                margin: 0;
+            }
+            .a4-page {
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+                width: 100%;
+            }
+            .no-print {
+                display: none !important;
+            }
+            /* Az oldalméret kikényszerítése A4 */
+            @page {
+                size: A4;
+                margin: 20mm;
+            }
+        }
+    </style>
+</head>
+<body onload="javascript:window.print()">
+
+<div class="text-center mt-4 mb-4 no-print">
+    <button class="btn btn-primary fw-bold px-5 py-3 shadow border" onclick="window.print()">
+        Megerősítés: Mentés PDF-ként / Nyomtatás
+    </button>
+    <div class="mt-2 text-muted small">
+        Tipp: Mentéshez a felugró nyomtatási ablakban válaszd a "Mentés PDF-ként" (Save as PDF) lehetőséget!
+    </div>
+</div>
+
+<div class="a4-page">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold mb-1 text-uppercase">Szakmai gyakorlati napló</h2>
+        <p class="text-muted">Gyakorlati időkövető, teljesítmény- és jelenléti ív hivatalos kivonata</p>
+    </div>
+
+    <div class="row mb-5 pb-4 doc-border-bottom">
+        <div class="col-6">
+            <h5 class="fw-bold text-uppercase mb-4">Hallgatói adatok</h5>
+            <div class="mb-2">
+                <span class="text-muted small fw-bold text-uppercase">Hallgató neve</span><br>
+                <span class="fs-6">{{ application.student.user.get_full_name }}</span>
+            </div>
+            <div class="mb-2">
+                <span class="text-muted small fw-bold text-uppercase">Neptun kód</span><br>
+                <span class="fs-6">{{ application.student.user.username|upper }}</span>
+            </div>
+            <div class="mb-2">
+                <span class="text-muted small fw-bold text-uppercase">Képzés / Szak</span><br>
+                <span class="fs-6">{{ application.student.study_program.name }}</span>
+            </div>
+            <div class="mb-2">
+                <span class="text-muted small fw-bold text-uppercase">Kötelező keret</span><br>
+                <span class="fs-6">{{ required_hours|floatformat:"0" }} óra</span>
+            </div>
+        </div>
+        <div class="col-6 text-end">
+            <h5 class="fw-bold text-uppercase mb-4">A gyakorlat helye</h5>
+            <div class="mb-2">
+                <span class="text-muted small fw-bold text-uppercase">Cég neve</span><br>
+                <span class="fs-6">{{ application.job_offer.company.company_name }}</span>
+            </div>
+            <div class="mb-2">
+                <span class="text-muted small fw-bold text-uppercase">Gyakorlati pozíció</span><br>
+                <span class="fs-6">{{ application.job_offer.title }}</span>
+            </div>
+            <div class="mb-2">
+                <span class="text-muted small fw-bold text-uppercase">Hivatalos céges mentor</span><br>
+                <span class="fs-6">{{ application.job_offer.company.user.get_full_name }}</span>
+            </div>
+            <div class="mb-2">
+                <span class="text-muted small fw-bold text-uppercase">Teljesített és aláírt idő</span><br>
+                <span class="fs-6">{{ total_hours|floatformat:"1" }} óra</span>
+            </div>
+        </div>
+    </div>
+
+    <h5 class="fw-bold mb-3">Részletes napi jelenlét és tevékenységnapló</h5>
+    <table class="table table-bordered border-dark table-sm mb-5">
+        <thead class="table-light border-dark">
+            <tr>
+                <th class="col-w-15">Munkavégzés</th>
+                <th class="col-w-10 text-center">Idő (óra)</th>
+                <th>Szakmai tevékenység kivonata</th>
+                <th class="col-w-25">Hitelesítés (Mentor)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td>{{ log.date|date:"Y. m. d." }}</td>
+                <td class="text-center">{{ log.hours_worked|floatformat:"1" }}</td>
+                <td class="small">{{ log.description }}</td>
+                <td class="small lh-12">
+                    {% if log.employer_signed %}
+                        <i>hitelesítette e-aláírással:</i><br>
+                        <strong>{{ application.job_offer.company.user.get_full_name }}</strong><br>
+                        <span class="text-muted fs-08">{{ log.employer_signed_at|date:"Y.m.d. H:i" }}</span>
+                    {% else %}
+                        <i>Nincs hitelesítve</i>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot class="border-dark">
+            <tr>
+                <td class="fw-bold text-end">Összesen teljesített:</td>
+                <td class="fw-bold text-center fs-5">{{ total_hours|floatformat:"1" }}</td>
+                <td colspan="2"></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    {% if application.coordinator_approved %}
+    <h5 class="fw-bold mb-2 pt-3">Koordinátori / Tantárgyfelelősi Észrevétel (Határozat)</h5>
+    <div class="p-3 border border-dark mb-5 bg-fcfcfc">
+        {% if application.coordinator_comment %}
+            <p class="mb-0 fw-bold">{{ application.coordinator_comment }}</p>
+        {% else %}
+            <p class="mb-0 text-muted fst-italic">A gyakorlat hiánytalanul, problémák nélkül megvalósult. Megjegyzés nem tartozik hozzá.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="row text-center mt-4 pt-4 pb-5">
+        <div class="col-4 px-3">
+            <div class="d-flex flex-column justify-content-end pb-2 h-60px">
+                <span class="fw-bold fs-6">
+                    {% if application.student.user.get_full_name %}{{ application.student.user.get_full_name }}{% else %}{{ application.student.user.username }}{% endif %}
+                </span>
+            </div>
+            <div class="doc-border-top pt-2">
+                <small class="text-muted d-block fw-bold">Gyakornok e-aláírásával</small>
+                <small class="text-muted fs-075">(hitelesítve a rendszerben)</small>
+            </div>
+        </div>
+        <div class="col-4 px-3">
+            <div class="d-flex flex-column justify-content-end pb-2 h-60px">
+                <span class="fw-bold fs-6">
+                    {% if application.job_offer.company.user.get_full_name %}{{ application.job_offer.company.user.get_full_name }}{% else %}{{ application.job_offer.company.user.username }}{% endif %}
+                </span>
+            </div>
+            <div class="doc-border-top pt-2">
+                <small class="text-muted d-block fw-bold">{{ application.job_offer.company.company_name }} mentoraként</small>
+                <small class="text-muted fs-075">(hitelesítve a rendszerben)</small>
+            </div>
+        </div>
+        <div class="col-4 px-3">
+            <div class="d-flex flex-column justify-content-end pb-2 h-60px">
+                <span class="fw-bold fs-6 mb-1">Tantárgyfelelős / Koordinátor</span>
+                {% if not application.coordinator_approved %}
+                    <small class="text-danger fst-italic lh-1">(még nem hitelesítette)</small>
+                {% endif %}
+            </div>
+            <div class="doc-border-top pt-2">
+                {% if application.coordinator_approved %}
+                    <small class="text-muted d-block fw-bold">Rendszerben jóváhagyva:</small>
+                    <small class="text-muted fs-075">{{ application.coordinator_approved_at|date:"Y. m. d. H:i" }}</small>
+                {% else %}
+                    <small class="text-muted d-block fw-bold">Intézményi jóváhagyás</small>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center mt-5 pt-3 doc-border-dashed">
+        <p class="small text-muted mb-0">Biztonsági záradék: Ez a dokumentum az <strong>Edu_Jobs egyetemi elektronikus szakmai gyakorlat rendszerből</strong> (hitelesített naplómodul) lett biztonságosan generálva.</p>
+        <p class="small text-muted mb-0">Adatbázis export generálásának hiteles ideje: <strong>{{ current_date|date:"Y-m-d H:i:s" }}</strong></p>
+    </div>
+</div>
+
+</body>
+</html>

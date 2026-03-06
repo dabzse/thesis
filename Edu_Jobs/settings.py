@@ -145,3 +145,7 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 # Application limits
 MAX_ACTIVE_APPLICATIONS = int(os.environ.get("MAX_ACTIVE_APPLICATIONS", 5))
+REQUIRE_ACTIVE_SEMESTER = os.environ.get("REQUIRE_ACTIVE_SEMESTER", "False") == "True"
+
+# Session timeout configuration (15 perc)
+SESSION_COOKIE_AGE = int(os.environ.get("SESSION_COOKIE_AGE", 900))

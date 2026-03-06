@@ -15,42 +15,58 @@
         <div class="collapse navbar-collapse" id="TopNavBar">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                 <li class="nav-item">
-                    <a class="nav-link active" href="{% url 'core:home' %}">FŐOLDAL</a>
+                    <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'core:home' %}">FŐOLDAL</a>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link disabled" href="#">Students</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link disabled" href="#">Companies</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link disabled" href="#">Coordinators</a>
-                </li>
-            </ul>
-            <ul class="navbar-nav mb-2 mb-lg-0">
                 {% if user.is_authenticated %}
+                    {% if user.user_type.code == 'student' %}
+                        <li class="nav-item">
+                            <a class="nav-link fw-bold {% if '/browse/' in request.path or '/jobs/' in request.path %}active{% endif %}" href="{% url 'internships:joboffer_browse' %}"><i class="bi bi-search me-1"></i>Pozíciók böngészése</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link fw-bold {% if '/my-applications/' in request.path and '/logs/' not in request.path %}active{% endif %}" href="{% url 'internships:student_application_list' %}"><i class="bi bi-card-checklist me-1"></i>Jelentkezéseim</a>
+                        </li>
+                        {% if user.student_profile.has_accepted_application %}
+                            <li class="nav-item">
+                                <a class="nav-link fw-bold {% if '/logs/' in request.path %}active{% endif %}" href="{% url 'internships:student_internship_logs' user.student_profile.accepted_application_id %}"><i class="bi bi-journal-check me-1"></i>Naplóm</a>
+                            </li>
+                        {% else %}
+                            <li class="nav-item">
+                                <a class="nav-link fw-bold disabled" href="#" tabindex="-1" aria-disabled="true" title="Csak elfogadott jelentkezés után aktív"><i class="bi bi-journal-x me-1"></i>Naplóm</a>
+                            </li>
+                        {% endif %}
+                    {% elif user.user_type.code == 'company' %}
+                        <li class="nav-item">
+                            <a class="nav-link fw-bold {% if '/jobs/' in request.path or '/applicants/' in request.path %}active{% endif %}" href="{% url 'internships:joboffer_list' %}"><i class="bi bi-briefcase me-1"></i>Hirdetéseim</a>
+                        </li>
+                    {% elif user.user_type.code == 'coordinator' %}
+                        <li class="nav-item">
+                            <a class="nav-link fw-bold {% if '/coordinator/dashboard/' in request.path %}active{% endif %}" href="{% url 'internships:coordinator_dashboard' %}"><i class="bi bi-people me-1"></i>Cégek és diákok</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link fw-bold {% if '/moderation/' in request.path %}active{% endif %}" href="{% url 'internships:moderation_list' %}"><i class="bi bi-shield-check me-1"></i>Hirdetések moderálása</a>
+                        </li>
+                    {% endif %}
+                {% endif %}
+            </ul>
+            <ul class="navbar-nav mb-2 mb-lg-0 align-items-center">
+                {% if user.is_authenticated %}
+                    <li class="nav-item d-flex align-items-center me-3">
+                        <span class="badge bg-light text-dark border py-2 px-3 fw-bold font-monospace" id="globalSessionTimer" title="Automatikus kiléptetésig hátralévő idő">
+                            <i class="bi bi-stopwatch text-secondary me-1"></i><span id="sessionCountdown">--:--</span>
+                        </span>
+                    </li>
                     <li class="nav-item dropdown">
-                        <button class="nav-link dropdown-toggle"
-                                id="NavbarDropdown"
-                                data-bs-toggle="dropdown"
-                                aria-expanded="false"
-                        >
+                        <button class="nav-link dropdown-toggle" id="NavbarDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-person-circle"></i> {{ user.username }}
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="NavbarDropdown">
                             {% if user.user_type.code == 'student' %}
-                                <li><a class="dropdown-item" href="{% url 'internships:joboffer_browse' %}">Állások böngészése</a></li>
-                                <li><a class="dropdown-item" href="{% url 'internships:student_application_list' %}">Saját jelentkezéseim</a></li>
-                                <li><a class="dropdown-item" href="{% url 'accounts:student_profile_edit' %}">Profilom</a></li>
+                                <li><a class="dropdown-item" href="{% url 'accounts:student_profile_edit' %}"><i class="bi bi-person-badge"></i> Profilom</a></li>
                             {% elif user.user_type.code == 'company' %}
-                                <li><a class="dropdown-item" href="{% url 'accounts:company_profile_edit' %}">Céges profil</a></li>
-                                <li><a class="dropdown-item" href="{% url 'internships:joboffer_list' %}">Saját hirdetéseim</a></li>
-                            {% elif user.user_type.code == 'coordinator' %}
-                                <li><a class="dropdown-item" href="{% url 'internships:coordinator_dashboard' %}">Saját cégeim és diákok</a></li>
-                                <li><a class="dropdown-item" href="{% url 'internships:moderation_list' %}">Hirdetések moderálása</a></li>
+                                <li><a class="dropdown-item" href="{% url 'accounts:company_profile_edit' %}"><i class="bi bi-building"></i> Céges profil</a></li>
                             {% endif %}
                             <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}">KILÉPÉS</a></li>
+                            <li><a class="dropdown-item text-danger fw-bold" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right"></i> KILÉPÉS</a></li>
                         </ul>
                     </li>
                 {% else %}
@@ -68,3 +84,45 @@
         </div>
     </div>
 </nav>
+
+{% if user.is_authenticated %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        let timeRemaining = Number.parseInt("{{ request.session.get_expiry_age|default:900 }}", 10);
+        const countdownEl = document.getElementById('sessionCountdown');
+
+        if (countdownEl && timeRemaining > 0) {
+            const sessionTimer = setInterval(() => {
+                timeRemaining--;
+                if (timeRemaining <= 0) {
+                    clearInterval(sessionTimer);
+                    countdownEl.textContent = "KILÉPVE";
+                    globalThis.location.href = "{% url 'accounts:logout' %}";
+                } else {
+                    let hours = Math.floor(timeRemaining / 3600);
+                    let minutes = Math.floor((timeRemaining % 3600) / 60).toString().padStart(2, '0');
+                    let seconds = (timeRemaining % 60).toString().padStart(2, '0');
+
+                    if (hours > 0) {
+                        countdownEl.textContent = `${hours}:${minutes}:${seconds}`;
+                    } else {
+                        countdownEl.textContent = `${minutes}:${seconds}`;
+                    }
+
+                    // Pirosan villog, ha kevesebb, mint 1 perc van hátra
+                    if (timeRemaining <= 60) {
+                        const timerBadge = document.getElementById('globalSessionTimer');
+                        if (timeRemaining % 2 === 0) {
+                            timerBadge.classList.add('bg-danger', 'text-white', 'border-danger');
+                            timerBadge.classList.remove('bg-light', 'text-dark', 'border');
+                        } else {
+                            timerBadge.classList.remove('bg-danger', 'text-white', 'border-danger');
+                            timerBadge.classList.add('bg-light', 'text-dark', 'border');
+                        }
+                    }
+                }
+            }, 1000);
+        }
+    });
+</script>
+{% endif %}

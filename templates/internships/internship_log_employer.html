@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block title %}Gyakornoki napló jóváhagyása - {{ application.student.user.get_full_name }} | EduJobs{% endblock title %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2 class="mb-1"><i class="bi bi-person-workspace me-2 text-primary"></i>Gyakornoki napló</h2>
+        <p class="text-muted mb-0"><strong>{{ application.student.user.get_full_name }}</strong> hallgató ({{ application.job_offer.title }}) munkanaplója.</p>
+    </div>
+    <div class="col-md-4 text-md-end mt-3 mt-md-0 d-flex align-items-center justify-content-md-end">
+        <a href="{% url 'internships:joboffer_applicants' application.job_offer.id %}" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left me-1"></i> Vissza a jelentkezőkhöz
+        </a>
+        <a href="{% url 'internships:internship_log_print' application.id %}" target="_blank" class="btn btn-outline-danger shadow-sm" title="Nyomtatható PDF / Üres sablon">
+            <i class="bi bi-file-earmark-pdf-fill me-1"></i> PDF Sablon
+        </a>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-12">
+        <div class="card shadow-sm border-0 bg-light">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-end mb-2">
+                    <h5 class="card-title fw-bold mb-0 text-secondary">
+                        Eddig teljesített idő: <span class="text-primary">{{ total_hours|floatformat:"1" }} óra</span>
+                    </h5>
+                    <span class="text-muted small">Cél: {{ required_hours }} óra</span>
+                </div>
+
+                {% widthratio total_hours required_hours 100 as progress_percent %}
+
+                <progress class="progress w-100 {% if total_hours >= required_hours %}bg-success{% else %}bg-primary{% endif %}"
+                        value="{{ total_hours|floatformat:'0' }}"
+                        max="{{ required_hours }}"
+                        title="{% if total_hours >= required_hours %}100{% else %}{{ progress_percent|floatformat:'0' }}{% endif %}%">
+                {% if total_hours >= required_hours %}100{% else %}{{ progress_percent|floatformat:"0" }}{% endif %}%
+                </progress>
+
+                {% if total_hours >= required_hours %}
+                <div class="mt-2 text-success small fw-bold">
+                    <i class="bi bi-check-circle-fill me-1"></i> A hallgató elérte a kötelező szakmai gyakorlati óraszámot.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Dátum</th>
+                        <th>Óraszám</th>
+                        <th class="w-50">Feladatok leírása</th>
+                        <th>Státusz / Hitelesítés</th>
+                        <th class="text-end pe-4">Akció</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td class="ps-4 fw-medium">{{ log.date|date:"Y. m. d." }}</td>
+                        <td>{{ log.hours_worked|floatformat:"1" }} óra</td>
+                        <td class="text-muted small text-truncate" style="max-width: 400px;" title="{{ log.description }}">
+                            {{ log.description|truncatewords:15 }}
+                        </td>
+                        <td>
+                            {% if log.employer_signed %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success"><i class="bi bi-check2-all me-1"></i> Általad jóváhagyva</span>
+                            {% elif log.student_signed %}
+                                <span class="badge bg-warning bg-opacity-10 text-warning border border-warning"><i class="bi bi-person-check me-1"></i> Diák aláírta, Rád vár</span>
+                            {% else %}
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary"><i class="bi bi-pencil me-1"></i> Diák szerkeszti</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            {% if not log.employer_signed %}
+                                {% if log.student_signed %}
+                                <!-- Aláírás gomb modal hívással -->
+                                <button type="button" class="btn btn-sm btn-success shadow-sm" data-bs-toggle="modal" data-bs-target="#signatureModal" data-log-id="{{ log.id }}">
+                                    <i class="bi bi-vector-pen"></i> Jóváhagyás
+                                </button>
+                                {% else %}
+                                <button type="button" class="btn btn-sm btn-outline-secondary disabled" title="A diák még nem véglegesítette a bejegyzést">
+                                    <i class="bi bi-clock"></i> Jóváhagyás
+                                </button>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted small"><i class="bi bi-shield-check text-success"></i> Kész</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+                            A diák még nem rögzített munkanapokat.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Signature Modal -->
+<div class="modal fade" id="signatureModal" tabindex="-1" aria-labelledby="signatureModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="signatureModalLabel"><i class="bi bi-shield-lock me-2"></i> Munkanap Jóváhagyása</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Bezárás"></button>
+            </div>
+            <div class="modal-body text-center p-4">
+                <p class="text-muted mb-4">A jóváhagyáshoz írd be az alábbi 6-jegyű kódot. <br><strong>A kód 20 másodpercig érvényes!</strong></p>
+
+                <h2 class="display-4 fw-bold tracking-widest text-success mb-3 font-monospace" id="authCodeDisplay" aria-label="Hitelesítési kód helye">--- ---</h2>
+
+                <progress class="progress w-100 mb-4 bg-danger" id="authCodeProgress" value="100" max="100"></progress>
+
+                <div id="authAlert" class="alert d-none small"></div>
+
+                <div class="form-floating mb-3 mx-auto w-50">
+                    <input type="text" class="form-control text-center fs-4 font-monospace" id="authCodeInput" placeholder="123456" maxlength="6">
+                    <label for="authCodeInput">Biztonsági kód</label>
+                </div>
+            </div>
+            <div class="modal-footer bg-light justify-content-between">
+                <span class="text-muted small" id="authCodeTimer">Betöltés...</span>
+                <div>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Mégse</button>
+                    <button type="button" class="btn btn-success fw-bold px-4" id="confirmSignatureBtn" disabled>Jóváhagyás</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const signatureModal = document.getElementById('signatureModal');
+        const authCodeDisplay = document.getElementById('authCodeDisplay');
+        const authCodeInput = document.getElementById('authCodeInput');
+        const authCodeProgress = document.getElementById('authCodeProgress');
+        const authCodeTimer = document.getElementById('authCodeTimer');
+        const confirmSignatureBtn = document.getElementById('confirmSignatureBtn');
+        const authAlert = document.getElementById('authAlert');
+
+        // Django CSRF token kinyerése cookie-ból
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (const cookieStr of cookies) {
+                    const cookie = cookieStr.trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        let currentLogId = null;
+        let countdownInterval = null;
+
+        function startCountdown() {
+            let timeLeft = 20;
+            authCodeProgress.value = 100;
+            confirmSignatureBtn.disabled = false;
+            authCodeInput.value = '';
+            authCodeInput.focus();
+            authAlert.classList.add('d-none');
+
+            clearInterval(countdownInterval);
+            countdownInterval = setInterval(() => {
+                timeLeft -= 1;
+                authCodeProgress.value = (timeLeft / 20) * 100;
+                authCodeTimer.textContent = `${timeLeft} másodperc maradt`;
+
+                if (timeLeft <= 0) {
+                    clearInterval(countdownInterval);
+                    authCodeTimer.textContent = "Lejárt!";
+                    authCodeDisplay.innerHTML = '<span class="text-danger">LEJÁRT</span>';
+                    confirmSignatureBtn.disabled = true;
+                    authCodeInput.disabled = true;
+                }
+            }, 1000);
+        }
+
+        signatureModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            currentLogId = button.dataset.logId;
+
+            // Reset modal state
+            authCodeDisplay.innerHTML = '<div class="spinner-border text-success" role="status"><span class="visually-hidden">Loading...</span></div>';
+            authCodeInput.disabled = true;
+            confirmSignatureBtn.disabled = true;
+            authCodeTimer.textContent = "Kód generálása...";
+            authAlert.classList.add('d-none');
+
+            // Fetch auth code
+            fetch(`/internships/logs/${currentLogId}/signature/`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.code) {
+                        authCodeDisplay.textContent = data.code.substring(0,3) + " " + data.code.substring(3);
+                        authCodeInput.disabled = false;
+                        startCountdown();
+                    } else if (data.error) {
+                        authCodeDisplay.textContent = "HIBA";
+                        authCodeTimer.textContent = data.error;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching code:', error);
+                    authCodeDisplay.textContent = "HIBA";
+                });
+        });
+
+        signatureModal.addEventListener('hidden.bs.modal', function () {
+            clearInterval(countdownInterval);
+            currentLogId = null;
+        });
+
+        confirmSignatureBtn.addEventListener('click', function() {
+            const code = authCodeInput.value.replaceAll(/\s/g, '');
+            if (code.length !== 6) {
+                authAlert.textContent = "Kérlek 6 számjegyet adj meg!";
+                authAlert.className = "alert alert-warning small";
+                return;
+            }
+
+            confirmSignatureBtn.disabled = true;
+            confirmSignatureBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Hitelesítés...';
+
+            const formData = new FormData();
+            formData.append('code', code);
+
+            fetch(`/internships/logs/${currentLogId}/signature/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    authAlert.textContent = data.message;
+                    authAlert.className = "alert alert-success small";
+                    setTimeout(() => {
+                        globalThis.location.reload();
+                    }, 1000);
+                } else {
+                    authAlert.textContent = data.message;
+                    authAlert.className = "alert alert-danger small";
+                    confirmSignatureBtn.disabled = false;
+                    confirmSignatureBtn.textContent = 'Jóváhagyás';
+                }
+            })
+            .catch(error => {
+                console.error('Error verifying code:', error);
+                authAlert.textContent = "Hálózati hiba történt.";
+                authAlert.className = "alert alert-danger small";
+                confirmSignatureBtn.disabled = false;
+                confirmSignatureBtn.textContent = 'Jóváhagyás';
+            });
+        });
+    });
+</script>
+{% endblock extra_js %}

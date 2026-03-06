@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="{% static 'css/bootstrap-icons.min.css' %}">
     <link rel="stylesheet" href="{% static 'css/fontawesome.all.min.css' %}">
     <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    {% block extra_css %}{% endblock extra_css %}
 </head>
 <body class="d-flex flex-column min-vh-100">
     <main class="flex-shrink-0">
@@ -42,5 +43,6 @@
     <script src="{% static 'js/fontawesome.all.min.js' %}"></script>
     <script src="{% static 'js/at.js' %}"></script>
     <script src="{% static 'js/passwd.js' %}"></script>
+    {% block extra_js %}{% endblock extra_js %}
 </body>
 </html>

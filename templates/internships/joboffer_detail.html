@@ -138,7 +138,7 @@
                         {# Jelentkezési limit infó #}
                         {% if active_applications_count is not None and max_active_applications %}
                             <div class="alert alert-info text-start small mb-3 border-0">
-                                {% if has_accepted_application %}
+                                {% if user.student_profile.has_accepted_application %}
                                     <strong class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Téged már felvettek egy pozícióra!</strong> Most nem jelentkezhetsz további pozícióra.
                                 {% elif active_applications_count == 0 %}
                                     <strong class="text-primary"><i class="bi bi-info-circle-fill me-1"></i> Fontos:</strong> Összesen maximum {{ max_active_applications }} pozícióra lehet aktív a jelentkezésed. Ez azt jelenti, ha valahol elutasítanak, akkor jelentkezhetsz helyette máshová (a rendszer jelzi, hogy honnan utasítottak el, indoklással), ha pedig elfogadnak, akkor a rendszer automatikusan lejelentkeztet az összes többiről. Te magad nem tudod visszavonni a jelentkezésed. Úgyhogy csak okosan! Ész a fejbe!
@@ -153,7 +153,7 @@
                         <form method="post" action="{% url 'internships:apply_for_job' job.pk %}">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-primary btn-lg shadow fw-bold px-5 w-100 p-3"
-                                    {% if active_applications_count >= max_active_applications or has_accepted_application %}disabled{% endif %}
+                                    {% if active_applications_count >= max_active_applications or user.student_profile.has_accepted_application %}disabled{% endif %}
                                     onclick="return confirm('Biztosan jelentkezel erre az állásra? Ezt a műveletet később nem vonhatod vissza (a profilod automatikusan továbbításra kerül a cégnek).')">
                                 <i class="bi bi-send"></i> Jelentkezés leadása
                             </button>
