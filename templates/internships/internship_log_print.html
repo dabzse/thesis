@@ -8,6 +8,7 @@
     <title>Szakmai gyakorlat napló | {{ application.student.user.get_full_name }}</title>
     <!-- Bootstrap kihasználása a nyomtatható A4 dokumentumhoz -->
     <link href="{% static 'css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'css/bootstrap-icons.min.css' %}" rel="stylesheet">
     <style>
         body {
             background-color: #f8f9fa;
@@ -40,6 +41,8 @@
         .fs-075 { font-size: 0.75rem; }
         .bg-fcfcfc { background-color: #fcfcfc; }
         .h-60px { height: 60px; }
+        .warning-box { max-width: 600px; }
+        .signature-min-width { min-width: 250px; }
         /* CSS specifikus print Media Query - ami a "Mentés PDF-ként" opciót gyönyörűvé varázsolja */
         @media print {
             body {
@@ -63,15 +66,116 @@
         }
     </style>
 </head>
-<body onload="javascript:window.print()">
+<body>
+
+<!-- Biztonsági Modal - Nyomtatás letiltva -->
+<div class="modal fade" id="securityWarningModal" tabindex="-1" aria-labelledby="securityWarningModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title fw-bold" id="securityWarningModalLabel">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Biztonsági figyelmeztetés
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Bezárás"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="mb-3">A PDF nyomtatás/mentés jelenleg le van tiltva, mert <strong>nem minden hitelesítési feltétel teljesült</strong>.</p>
+                
+                <h6 class="fw-bold mb-3">Hiányzó feltételek:</h6>
+                <ul class="list-unstyled mb-0">
+                    {% if not has_logs %}
+                        <li class="mb-2">
+                            <i class="bi bi-x-circle-fill text-danger me-2"></i>
+                            <span class="text-danger fw-bold">Nincs rögzített naplóbejegyzés</span>
+                        </li>
+                    {% endif %}
+                    {% if not all_student_signed %}
+                        <li class="mb-2">
+                            <i class="bi bi-x-circle-fill text-danger me-2"></i>
+                            <span class="text-danger fw-bold">Nem minden napló hallgató által hitelesítve</span>
+                        </li>
+                    {% endif %}
+                    {% if not all_employer_signed %}
+                        <li class="mb-2">
+                            <i class="bi bi-x-circle-fill text-danger me-2"></i>
+                            <span class="text-danger fw-bold">Nem minden napló munkáltató által hitelesítve</span>
+                        </li>
+                    {% endif %}
+                    {% if not application.coordinator_approved %}
+                        <li class="mb-2">
+                            <i class="bi bi-x-circle-fill text-danger me-2"></i>
+                            <span class="text-danger fw-bold">Koordinátor még nem zárta le a gyakorlatot</span>
+                        </li>
+                    {% endif %}
+                </ul>
+                
+                <div class="alert alert-info mt-3 mb-0">
+                    <small>
+                        <i class="bi bi-info-circle-fill me-1"></i>
+                        Kérjük, végezd el a hiányzó lépéseket, majd próbáld újra!
+                    </small>
+                </div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary me-auto" data-bs-dismiss="modal">
+                    <i class="bi bi-x-lg me-1"></i>Bezárás
+                </button>
+                <a href="{{ return_to_log_url }}" class="btn btn-primary">
+                    <i class="bi bi-arrow-left me-1"></i>Értem, vissza a naplóhoz
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Biztonsági ellenőrzés: nyomtatást csak akkor engedélyezünk, ha minden feltétel teljesül
+    {% if not has_logs or not all_student_signed or not all_employer_signed or not application.coordinator_approved %}
+    document.addEventListener('DOMContentLoaded', function() {
+        const securityModal = new bootstrap.Modal(document.getElementById('securityWarningModal'));
+        
+        // Ctrl+P / Cmd+P megakadályozása
+        document.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
+                e.preventDefault();
+                securityModal.show();
+                return false;
+            }
+        });
+
+        // window.print() meghívásának megakadályozása
+        const originalPrint = window.print;
+        window.print = function() {
+            securityModal.show();
+            return false;
+        };
+    });
+    {% endif %}
+</script>
 
 <div class="text-center mt-4 mb-4 no-print">
-    <button class="btn btn-primary fw-bold px-5 py-3 shadow border" onclick="window.print()">
-        Megerősítés: Mentés PDF-ként / Nyomtatás
-    </button>
-    <div class="mt-2 text-muted small">
-        Tipp: Mentéshez a felugró nyomtatási ablakban válaszd a "Mentés PDF-ként" (Save as PDF) lehetőséget!
-    </div>
+    {% if has_logs and all_student_signed and all_employer_signed and application.coordinator_approved %}
+        <button id="printBtn" class="btn btn-primary fw-bold px-5 py-3 shadow border" onclick="window.print()">
+            Megerősítés: Mentés PDF-ként / Nyomtatás
+        </button>
+        <div class="mt-2 text-muted small">
+            Tipp: Mentéshez a felugró nyomtatási ablakban válaszd a "Mentés PDF-ként" (Save as PDF) lehetőséget!
+        </div>
+    {% else %}
+        <button class="btn btn-secondary fw-bold px-5 py-3 shadow border" disabled title="A nyomtatás csak teljes hitelesítés után érhető el">
+            <i class="bi bi-lock-fill me-2"></i> Nyomtatás letiltva
+        </button>
+        <div class="alert alert-warning mt-3 mx-auto warning-box">
+            <h6 class="fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-1"></i> Biztonsági követelmény</h6>
+            <p class="mb-2 small">A PDF nyomtatás/mentés csak akkor érhető el, ha az alábbi feltételek MIND teljesülnek:</p>
+            <ul class="small mb-0 text-start">
+                <li>{% if has_logs %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle-fill text-danger"></i>{% endif %} Van rögzített naplóbejegyzés</li>
+                <li>{% if all_student_signed %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle-fill text-danger"></i>{% endif %} Minden napló hallgató által hitelesítve</li>
+                <li>{% if all_employer_signed %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle-fill text-danger"></i>{% endif %} Minden napló munkáltató által hitelesítve</li>
+                <li>{% if application.coordinator_approved %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle-fill text-danger"></i>{% endif %} Koordinátor lezárta a gyakorlatot</li>
+            </ul>
+        </div>
+    {% endif %}
 </div>
 
 <div class="a4-page">
@@ -147,6 +251,12 @@
                     {% endif %}
                 </td>
             </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" class="text-center text-muted py-4">
+                    Nincs rögzített naplóbejegyzés ehhez a gyakorlathoz.
+                </td>
+            </tr>
             {% endfor %}
         </tbody>
         <tfoot class="border-dark">
@@ -161,14 +271,18 @@
     {% if application.coordinator_approved %}
     <h5 class="fw-bold mb-2 pt-3">Koordinátori / Tantárgyfelelősi Észrevétel (Határozat)</h5>
     <div class="p-3 border border-dark mb-5 bg-fcfcfc">
+        {% if application.closure_reason %}
+            <p class="mb-2"><strong>Lezárás típusa:</strong> {{ application.get_closure_reason_display }}</p>
+        {% endif %}
         {% if application.coordinator_comment %}
             <p class="mb-0 fw-bold">{{ application.coordinator_comment }}</p>
         {% else %}
-            <p class="mb-0 text-muted fst-italic">A gyakorlat hiánytalanul, problémák nélkül megvalósult. Megjegyzés nem tartozik hozzá.</p>
+            <p class="mb-0 text-muted fst-italic">A koordinátori lezárás megtörtént, külön szöveges megjegyzés nem került rögzítésre.</p>
         {% endif %}
     </div>
     {% endif %}
 
+    {% if total_hours > 0 %}
     <div class="row text-center mt-4 pt-4 pb-5">
         <div class="col-4 px-3">
             <div class="d-flex flex-column justify-content-end pb-2 h-60px">
@@ -178,7 +292,13 @@
             </div>
             <div class="doc-border-top pt-2">
                 <small class="text-muted d-block fw-bold">Gyakornok e-aláírásával</small>
-                <small class="text-muted fs-075">(hitelesítve a rendszerben)</small>
+                {% if all_student_signed %}
+                    <small class="text-muted fs-075">(minden naplóbejegyzés hitelesítve a rendszerben)</small>
+                {% elif has_logs %}
+                    <small class="text-muted fs-075">(részben hitelesített / folyamatban)</small>
+                {% else %}
+                    <small class="text-muted fs-075">(nincs hitelesíthető naplóbejegyzés)</small>
+                {% endif %}
             </div>
         </div>
         <div class="col-4 px-3">
@@ -189,7 +309,13 @@
             </div>
             <div class="doc-border-top pt-2">
                 <small class="text-muted d-block fw-bold">{{ application.job_offer.company.company_name }} mentoraként</small>
-                <small class="text-muted fs-075">(hitelesítve a rendszerben)</small>
+                {% if all_employer_signed %}
+                    <small class="text-muted fs-075">(minden naplóbejegyzés hitelesítve a rendszerben)</small>
+                {% elif has_logs %}
+                    <small class="text-muted fs-075">(részben hitelesített / folyamatban)</small>
+                {% else %}
+                    <small class="text-muted fs-075">(nincs hitelesíthető naplóbejegyzés)</small>
+                {% endif %}
             </div>
         </div>
         <div class="col-4 px-3">
@@ -209,6 +335,27 @@
             </div>
         </div>
     </div>
+    {% else %}
+    <div class="alert alert-warning border border-warning mt-4 mb-5">
+        <h6 class="fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i>0 órás lezárás</h6>
+        <p class="mb-0 small">Ez a gyakorlat 0 ledolgozott órával került lezárásra. A koordinátori határozat szerint nem valósult meg a gyakorlat, ezért diák és céges hitelesítés nem szükséges.</p>
+    </div>
+    <div class="text-center pt-4 pb-5">
+        <div class="d-inline-block">
+            <div class="d-flex flex-column justify-content-end pb-2">
+                <span class="fw-bold fs-6 mb-1">Tantárgyfelelős / Koordinátor</span>
+            </div>
+            <div class="doc-border-top pt-2 signature-min-width">
+                {% if application.coordinator_approved %}
+                    <small class="text-muted d-block fw-bold">Rendszerben jóváhagyva:</small>
+                    <small class="text-muted fs-075">{{ application.coordinator_approved_at|date:"Y. m. d. H:i" }}</small>
+                {% else %}
+                    <small class="text-muted d-block fw-bold">Intézményi jóváhagyás</small>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
     <div class="text-center mt-5 pt-3 doc-border-dashed">
         <p class="small text-muted mb-0">Biztonsági záradék: Ez a dokumentum az <strong>Edu_Jobs egyetemi elektronikus szakmai gyakorlat rendszerből</strong> (hitelesített naplómodul) lett biztonságosan generálva.</p>
@@ -216,5 +363,6 @@
     </div>
 </div>
 
+<script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
 </body>
 </html>

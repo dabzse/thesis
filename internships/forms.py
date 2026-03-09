@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Field
-from accounts.models import CoordinatorProfile
+from accounts.models import CoordinatorProfile, CompanyProfile
 from .models import JobOffer, Application, InternshipLog
 
 User = get_user_model()
@@ -133,6 +133,26 @@ class JobOfferTransferForm(forms.Form):
     def __init__(self, my_jobs_qs, current_user, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['job_offer'].queryset = my_jobs_qs
+        self.fields['new_coordinator'].queryset = User.objects.filter(
+            user_type__code='coordinator'
+        ).exclude(pk=current_user.pk)
+
+
+class CompanyTransferForm(forms.Form):
+    company = forms.ModelChoiceField(
+        queryset=CompanyProfile.objects.none(),
+        label="Átadni kívánt cég",
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    new_coordinator = forms.ModelChoiceField(
+        queryset=User.objects.filter(user_type__code='coordinator'),
+        label="Új (átvevő) koordinátor",
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+
+    def __init__(self, my_companies_qs, current_user, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['company'].queryset = my_companies_qs
         self.fields['new_coordinator'].queryset = User.objects.filter(
             user_type__code='coordinator'
         ).exclude(pk=current_user.pk)

@@ -27,6 +27,7 @@ urlpatterns = [
     # Moderáció
     path('coordinator/dashboard/', views.CoordinatorDashboardView.as_view(), name='coordinator_dashboard'),
     path('coordinator/delegation/', views.CoordinatorDelegationUpdateView.as_view(), name='coordinator_delegation'),
+    path('coordinator/transfer-company/', views.CompanyTransferView.as_view(), name='company_transfer'),
     path('coordinator/transfer-job/', views.JobOfferTransferView.as_view(), name='joboffer_transfer'),
     path('coordinator/applications/<int:application_id>/logs/', views.CoordinatorInternshipLogListView.as_view(), name='coordinator_internship_logs'),
     path('coordinator/applications/<int:application_id>/logs/finalize/', views.CoordinatorInternshipLogFinalizeView.as_view(), name='coordinator_internship_log_finalize'),
@@ -34,4 +35,10 @@ urlpatterns = [
     path('moderation/', views.JobOfferModerationListView.as_view(), name='moderation_list'),
     path('moderation/<int:pk>/', views.CoordinatorJobOfferDetailView.as_view(), name='moderation_detail'),
     path('moderation/<int:pk>/action/', views.JobOfferApproveView.as_view(), name='moderation_action'),
+
+    # Koordinátori kérelmek
+    path('coordinator/volunteer/<int:pk>/', views.VolunteerAsCoordinatorView.as_view(), name='volunteer_coordinator'),
+    path('coordinator/request/<int:pk>/accept/', views.AcceptCoordinatorRequestView.as_view(), name='accept_coordinator_request'),
+    path('coordinator/request/<int:pk>/reject/', views.RejectCoordinatorRequestView.as_view(), name='reject_coordinator_request'),
+    path('coordinator/request/<int:pk>/forward/', views.ForwardCoordinatorRequestView.as_view(), name='forward_coordinator_request'),
 ]

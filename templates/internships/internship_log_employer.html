@@ -58,7 +58,7 @@
                         <th>Óraszám</th>
                         <th class="w-50">Feladatok leírása</th>
                         <th>Státusz / Hitelesítés</th>
-                        <th class="text-end pe-4">Akció</th>
+                        <th class="text-end pe-4">Művelet</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -173,9 +173,18 @@
 
         let currentLogId = null;
         let countdownInterval = null;
+        let expireTimestamp = null;
+        const COUNTDOWN_DURATION = 20; // másodperc
 
         function startCountdown() {
-            let timeLeft = 20;
+            // Lejárati időpont tárolása timestamp formában
+            expireTimestamp = Date.now() + (COUNTDOWN_DURATION * 1000);
+            
+            // Cross-tab szinkronizáció: LocalStorage-ben is tároljuk
+            if (currentLogId) {
+                localStorage.setItem(`auth_expire_${currentLogId}`, expireTimestamp.toString());
+            }
+
             authCodeProgress.value = 100;
             confirmSignatureBtn.disabled = false;
             authCodeInput.value = '';
@@ -183,20 +192,52 @@
             authAlert.classList.add('d-none');
 
             clearInterval(countdownInterval);
-            countdownInterval = setInterval(() => {
-                timeLeft -= 1;
-                authCodeProgress.value = (timeLeft / 20) * 100;
-                authCodeTimer.textContent = `${timeLeft} másodperc maradt`;
-
-                if (timeLeft <= 0) {
-                    clearInterval(countdownInterval);
-                    authCodeTimer.textContent = "Lejárt!";
-                    authCodeDisplay.innerHTML = '<span class="text-danger">LEJÁRT</span>';
-                    confirmSignatureBtn.disabled = true;
-                    authCodeInput.disabled = true;
-                }
-            }, 1000);
+            countdownInterval = setInterval(updateCountdown, 100); // 100ms-enként frissítés a pontosságért
+            updateCountdown(); // Azonnal frissítjük első alkalommal
         }
+
+        function updateCountdown() {
+            if (!expireTimestamp) return;
+
+            const now = Date.now();
+            const remainingMs = expireTimestamp - now;
+            const timeLeft = Math.ceil(remainingMs / 1000);
+
+            if (timeLeft > 0) {
+                authCodeProgress.value = (timeLeft / COUNTDOWN_DURATION) * 100;
+                authCodeTimer.textContent = `${timeLeft} másodperc maradt`;
+            } else {
+                clearInterval(countdownInterval);
+                authCodeTimer.textContent = "Lejárt!";
+                authCodeDisplay.innerHTML = '<span class="text-danger">LEJÁRT</span>';
+                confirmSignatureBtn.disabled = true;
+                authCodeInput.disabled = true;
+                expireTimestamp = null;
+                
+                // LocalStorage-ből is töröljük
+                if (currentLogId) {
+                    localStorage.removeItem(`auth_expire_${currentLogId}`);
+                }
+            }
+        }
+
+        // Page Visibility API: ha a fül újra aktív lesz, frissítjük az időt
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden && expireTimestamp) {
+                updateCountdown();
+            }
+        });
+
+        // LocalStorage változásának figyelése (cross-tab szinkronizáció)
+        globalThis.addEventListener('storage', function(e) {
+            if (e.key === `auth_expire_${currentLogId}` && e.newValue) {
+                expireTimestamp = Number.parseInt(e.newValue);
+                if (!countdownInterval) {
+                    countdownInterval = setInterval(updateCountdown, 100);
+                }
+                updateCountdown();
+            }
+        });
 
         signatureModal.addEventListener('show.bs.modal', function (event) {
             const button = event.relatedTarget;
@@ -230,6 +271,13 @@
 
         signatureModal.addEventListener('hidden.bs.modal', function () {
             clearInterval(countdownInterval);
+            countdownInterval = null;
+            expireTimestamp = null;
+            
+            // LocalStorage-ből is töröljük
+            if (currentLogId) {
+                localStorage.removeItem(`auth_expire_${currentLogId}`);
+            }
             currentLogId = null;
         });
 

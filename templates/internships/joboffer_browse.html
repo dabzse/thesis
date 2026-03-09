@@ -75,13 +75,21 @@
 
                             {# Jelölés, ha már jelentkezett erre a hallgató #}
                             {% if job.user_application_status %}
-                                {% if job.user_application_status == 'accepted' %}
+                                {% if job.user_application_status == 'called' %}
+                                    <span class="badge bg-info text-dark rounded-pill shadow-sm">
+                                        <i class="bi bi-telephone-fill"></i> Behívva
+                                    </span>
+                                {% elif job.user_application_status == 'reserved' %}
+                                    <span class="badge bg-primary rounded-pill shadow-sm">
+                                        <i class="bi bi-bookmark-star-fill"></i> Tartalékolt
+                                    </span>
+                                {% elif job.user_application_status == 'accepted' %}
                                     <span class="badge bg-success rounded-pill shadow-sm">
-                                        <i class="bi bi-star-fill"></i> Felvéve
+                                        <i class="bi bi-star-fill"></i> Elfogadva
                                     </span>
                                 {% elif job.user_application_status == 'withdrawn_auto' %}
-                                    <span class="badge bg-info text-dark rounded-pill shadow-sm">
-                                        <i class="bi bi-info-circle-fill"></i> Máshova felvéve
+                                    <span class="badge bg-secondary rounded-pill shadow-sm">
+                                        <i class="bi bi-info-circle-fill"></i> Lejelentkeztetve
                                     </span>
                                 {% elif job.user_application_status == 'modified_offer' %}
                                     <span class="badge bg-secondary rounded-pill shadow-sm">
@@ -92,8 +100,8 @@
                                         <i class="bi bi-x-circle-fill"></i> Elutasítva
                                     </span>
                                 {% else %}
-                                    <span class="badge bg-primary bg-opacity-75 rounded-pill shadow-sm">
-                                        <i class="bi bi-check-circle"></i> Jelentkezve
+                                    <span class="badge bg-warning text-dark rounded-pill shadow-sm">
+                                        <i class="bi bi-check-circle"></i> Elbírálás alatt
                                     </span>
                                 {% endif %}
                             {% endif %}

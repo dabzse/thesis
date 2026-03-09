@@ -50,13 +50,37 @@
                         <div class="card-footer bg-white border-top-0">
                             {% if app.status == 'pending' %}
                                 <span class="badge bg-warning text-dark w-100 py-2">Bírálatra vár</span>
+                            {% elif app.status == 'called' %}
+                                <span class="badge bg-info text-dark w-100 py-2">Behívva / Elbírálás alatt</span>
+                                <div class="mt-2 text-muted small">
+                                    <i class="bi bi-info-circle"></i> A cég behívott, jelenleg elbírálás alatt vagy!
+                                </div>
+                            {% elif app.status == 'reserved' %}
+                                <span class="badge bg-primary w-100 py-2">Tartalékolt</span>
+                                <div class="mt-2 text-muted small">
+                                    <i class="bi bi-bookmark-star"></i> A cég tartalékolt téged, várj türelemmel!
+                                </div>
                             {% elif app.status == 'accepted' %}
-                                <span class="badge bg-success w-100 py-2 mb-2">Kiválasztva / Behívva</span>
+                                <span class="badge bg-success w-100 py-2 mb-2">Elfogadva (Elkelt)</span>
                                 <a href="{% url 'internships:student_internship_logs' app.id %}" class="btn btn-sm btn-outline-success w-100 shadow-sm fw-bold">
                                     <i class="bi bi-journal-text me-1"></i> Gyakorlati Napló
                                 </a>
                             {% elif app.status == 'rejected' %}
                                 <span class="badge bg-danger w-100 py-2">Elutasítva</span>
+                                {% if app.rejection_reason %}
+                                    <div class="mt-2 text-muted small">
+                                        <strong>Indoklás:</strong> {{ app.rejection_reason }}
+                                    </div>
+                                {% endif %}
+                            {% elif app.status == 'withdrawn_auto' %}
+                                <span class="badge bg-secondary w-100 py-2">Visszavonva (Másik pozícióban elfogadva)</span>
+                                {% if app.rejection_reason %}
+                                    <div class="mt-2 text-muted small">
+                                        <strong>Indoklás:</strong> {{ app.rejection_reason }}
+                                    </div>
+                                {% endif %}
+                            {% elif app.status == 'modified_offer' %}
+                                <span class="badge bg-secondary w-100 py-2">Módosult / Visszavont hirdetés</span>
                                 {% if app.rejection_reason %}
                                     <div class="mt-2 text-muted small">
                                         <strong>Indoklás:</strong> {{ app.rejection_reason }}

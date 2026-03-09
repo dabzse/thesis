@@ -64,6 +64,8 @@
                                 <li><a class="dropdown-item" href="{% url 'accounts:student_profile_edit' %}"><i class="bi bi-person-badge"></i> Profilom</a></li>
                             {% elif user.user_type.code == 'company' %}
                                 <li><a class="dropdown-item" href="{% url 'accounts:company_profile_edit' %}"><i class="bi bi-building"></i> Céges profil</a></li>
+                            {% elif user.user_type.code == 'coordinator' %}
+                                <li><a class="dropdown-item" href="{% url 'internships:coordinator_dashboard' %}"><i class="bi bi-speedometer2"></i> Vezérlőpult</a></li>
                             {% endif %}
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item text-danger fw-bold" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right"></i> KILÉPÉS</a></li>

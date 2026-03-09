@@ -5,6 +5,9 @@ from accounts.models import CompanyProfile, PostalCode, StudentProfile
 
 # Create your models here.
 
+STATUS_VERBOSE_NAME = "Státusz"
+REJECTED_DISPLAY_LABEL = "Elutasítva"
+
 class Semester(models.Model):
     """
     Szemeszter modell (pl. 2025/2026/2)
@@ -42,6 +45,9 @@ class JobOffer(models.Model):
     approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='approved_job_offers', verbose_name="Jóváhagyta")
     approved_at = models.DateTimeField(null=True, blank=True, verbose_name="Jóváhagyás ideje")
 
+    # Felelős koordinátor
+    coordinator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='coordinated_job_offers', verbose_name="Felelős koordinátor")
+
     available_positions = models.PositiveIntegerField(default=1, verbose_name="Helyek száma", help_text="Hány hallgatót várnak erre a pozícióra?")
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -57,9 +63,11 @@ class Application(models.Model):
     """
     class StatusChoices(models.TextChoices):
         PENDING = 'pending', 'Bírálatra vár'
-        ACCEPTED = 'accepted', 'Elfogadva / Behívva'
-        REJECTED = 'rejected', 'Elutasítva'
-        WITHDRAWN_AUTO = 'withdrawn_auto', 'Elkelt'
+        CALLED = 'called', 'Behívva / Elbírálás alatt'
+        RESERVED = 'reserved', 'Tartalékolt'
+        ACCEPTED = 'accepted', 'Elfogadva (Elkelt)'
+        REJECTED = 'rejected', REJECTED_DISPLAY_LABEL
+        WITHDRAWN_AUTO = 'withdrawn_auto', 'Visszavonva (Másik pozícióban elfogadva)'
         MODIFIED_OFFER = 'modified_offer', 'Módosult / Visszavont hirdetés'
 
     student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name='applications')
@@ -70,7 +78,7 @@ class Application(models.Model):
         max_length=20,
         choices=StatusChoices.choices,
         default=StatusChoices.PENDING,
-        verbose_name="Státusz"
+        verbose_name=STATUS_VERBOSE_NAME
     )
 
     rejection_reason = models.TextField(
@@ -79,9 +87,26 @@ class Application(models.Model):
     )
 
     # Szakmai gyakorlat lezárása és végleges koordinátori hitelesítés
+    class ClosureReasonChoices(models.TextChoices):
+        COMPLETED = 'completed', 'Teljesítve (normál lezárás)'
+        MUTUAL_MISMATCH = 'mutual_mismatch', 'Kölcsönös tévedés / Nem illeszkedtek össze'
+        STUDENT_ILLNESS = 'student_illness', 'Hallgató megbetegedése / Egészségügyi ok'
+        COMPANY_URGENT = 'company_urgent', 'Cég sürgős igénye miatt lemondás'
+        OFFER_MODIFIED = 'offer_modified', 'Pozíció feltételei módosultak'
+        STUDENT_WITHDRAWAL = 'student_withdrawal', 'Hallgató visszalépett'
+        COMPANY_WITHDRAWAL = 'company_withdrawal', 'Cég visszalépett'
+        OTHER = 'other', 'Egyéb (lásd megjegyzés)'
+
     coordinator_approved = models.BooleanField(default=False, verbose_name="Koordinátor által véglegesítve")
     coordinator_approved_at = models.DateTimeField(null=True, blank=True, verbose_name="Véglegesítés ideje")
     coordinator_comment = models.TextField(blank=True, verbose_name="Koordinátori záró megjegyzés")
+    closure_reason = models.CharField(
+        max_length=30,
+        choices=ClosureReasonChoices.choices,
+        blank=True,
+        verbose_name="Lezárás oka",
+        help_text="Választható kategória a koordinátori lezáráskor"
+    )
 
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Jelentkezés ideje")
     updated_at = models.DateTimeField(auto_now=True)
@@ -153,3 +178,79 @@ class InternshipLog(models.Model):
 
     def __str__(self):
         return f"Napló: {self.application.student.user.username} - {self.date} ({self.hours_worked} óra)"
+
+
+class JobOfferInvitation(models.Model):
+    """
+    Cég által küldött meghívó egy hallgatónak egy adott pozícióra.
+    A hallgató elfogadhatja vagy elutasíthatja.
+    """
+    class StatusChoices(models.TextChoices):
+        PENDING = 'pending', 'Válaszra vár'
+        ACCEPTED = 'accepted', 'Elfogadva'
+        REJECTED = 'rejected', REJECTED_DISPLAY_LABEL
+        CANCELLED = 'cancelled', 'Visszavonva'
+
+    job_offer = models.ForeignKey(JobOffer, on_delete=models.CASCADE, related_name='invitations', verbose_name="Pozíció")
+    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name='job_invitations', verbose_name="Hallgató")
+    invited_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='sent_job_invitations', verbose_name="Meghívást küldte")
+
+    status = models.CharField(
+        max_length=20,
+        choices=StatusChoices.choices,
+        default=StatusChoices.PENDING,
+        verbose_name=STATUS_VERBOSE_NAME
+    )
+    message = models.TextField(blank=True, verbose_name="Üzenet")
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Pozíció meghívó"
+        verbose_name_plural = "Pozíció meghívók"
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Meghívó: {self.job_offer.title} -> {self.student.user.username} ({self.get_status_display()})"
+
+
+class CoordinatorRequest(models.Model):
+    """
+    Koordinátori kérelmek kezelése.
+    Amikor valaki vállalni szeretné egy JobOffer koordinációját, létrejön egy kérelem.
+    """
+    class StatusChoices(models.TextChoices):
+        PENDING = 'pending', 'Értesítésre vár'
+        ACCEPTED = 'accepted', 'Elfogadva'
+        REJECTED = 'rejected', REJECTED_DISPLAY_LABEL
+        WITHDRAWN = 'withdrawn', 'Visszavonva'
+        FORWARDED = 'forwarded', 'Továbbítva'
+
+    job_offer = models.ForeignKey(JobOffer, on_delete=models.CASCADE, related_name='coordinator_requests', verbose_name="Pozíció")
+    requester = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='coordinator_requests_made', verbose_name="Kérelmező")
+
+    # Aki jelenleg dönthet a kérelemről (kezdetben a requester, de lehet továbbítani)
+    current_reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='coordinator_requests_to_review', verbose_name="Jelenlegi értékelő", null=True, blank=True)
+
+    status = models.CharField(
+        max_length=20,
+        choices=StatusChoices.choices,
+        default=StatusChoices.PENDING,
+        verbose_name=STATUS_VERBOSE_NAME
+    )
+
+    rejection_reason = models.TextField(blank=True, verbose_name="Elutasítás/Továbbítás indoklása")
+
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Kérelem ideje")
+    updated_at = models.DateTimeField(auto_now=True)
+    resolved_at = models.DateTimeField(null=True, blank=True, verbose_name="Megoldás ideje")
+
+    class Meta:
+        verbose_name = "Koordinátori kérelem"
+        verbose_name_plural = "Koordinátori kérelmek"
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Koordinátori kérelem: {self.requester.username} -> {self.job_offer.title} ({self.get_status_display()})"

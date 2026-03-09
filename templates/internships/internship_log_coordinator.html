@@ -108,13 +108,29 @@
     </div>
     <div class="card-body p-4">
         <p class="text-muted">Itt zárhatod le a hallgató gyakorlatát. Ez véglegesíti a digitális naplót, melyből utána egy nyomtatható (PDF) hivatalos verzió generálható.</p>
+        <p class="text-muted small"><strong>Fontos:</strong> 0 órás lezárás is lehetséges (pl. kölcsönös tévedés, egészségügyi ok, céges lemondás esetén). Ilyenkor a hallgató felszabadul és jelentkezhet másik pozícióra.</p>
         <form method="post" action="{% url 'internships:coordinator_internship_log_finalize' application.id %}">
             {% csrf_token %}
             <div class="mb-3">
-                <label for="coordinator_comment" class="form-label fw-bold">Záró megjegyzés (opcionális de ajánlott hiányosságok esetén)</label>
-                <textarea class="form-control" id="coordinator_comment" name="coordinator_comment" rows="3" placeholder="Ide írhatod be az órahiányt, a megjegyzéseket vagy a tanácsokat az egyetemi iroda számára..."></textarea>
+                <label for="closure_reason" class="form-label fw-bold">Lezárás típusa / oka</label>
+                <select class="form-select" id="closure_reason" name="closure_reason" required>
+                    <option value="">-- Válassz egy kategóriát --</option>
+                    <option value="completed">Teljesítve (normál lezárás)</option>
+                    <option value="mutual_mismatch">Kölcsönös tévedés / Nem illeszkedtek össze</option>
+                    <option value="student_illness">Hallgató megbetegedése / Egészségügyi ok</option>
+                    <option value="company_urgent">Cég sürgős igénye miatt lemondás</option>
+                    <option value="offer_modified">Pozíció feltételei módosultak</option>
+                    <option value="student_withdrawal">Hallgató visszalépett</option>
+                    <option value="company_withdrawal">Cég visszalépett</option>
+                    <option value="other">Egyéb (lásd megjegyzés)</option>
+                </select>
+                <small class="form-text text-muted">0 órás lezárás esetén is válassz indokot.</small>
             </div>
-            <button type="submit" class="btn btn-warning fw-bold px-4 shadow-sm" onclick="return confirm('Biztosan lezárod és véglegesíted ezt a gyakorlatot? Ez a művelet nem vonható vissza, és a hallgató/cég már nem tud módosítani rajta.')">
+            <div class="mb-3">
+                <label for="coordinator_comment" class="form-label fw-bold">Záró megjegyzés (opcionális, de ajánlott 0 órás vagy rendkívüli lezárásnál)</label>
+                <textarea class="form-control" id="coordinator_comment" name="coordinator_comment" rows="3" placeholder="Ide írhatod be az órahiányt, a részletes körülményeket, vagy a tanácsokat az egyetemi iroda számára..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-warning fw-bold px-4 shadow-sm" data-confirm="Biztosan lezárod és véglegesíted ezt a gyakorlatot? Ez a művelet nem vonható vissza, és a hallgató/cég már nem tud módosítani rajta.">
                 <i class="bi bi-pen-fill me-1"></i> Gyakorlat véglegesítése és lezárása
             </button>
         </form>

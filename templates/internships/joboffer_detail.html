@@ -83,7 +83,27 @@
 
                 <div class="card-footer bg-light p-4 text-center">
                     {% if has_applied %}
-                        {% if application_status == 'accepted' %}
+                        {% if application_status == 'called' %}
+                            <div class="alert alert-info d-inline-block px-5 py-3 mb-0 shadow-sm w-100">
+                                <i class="bi bi-telephone-fill fs-5"></i>
+                                <h5 class="alert-heading mt-2">Behívtak!</h5>
+                                <p class="mb-0">A cég behívott téged erre a pozícióra. Jelenleg elbírálás alatt vagy!</p>
+                                <hr>
+                                <a href="{% url 'internships:student_application_list' %}" class="btn btn-outline-info btn-sm mt-2 text-dark">
+                                    Tovább a jelentkezéseimhez
+                                </a>
+                            </div>
+                        {% elif application_status == 'reserved' %}
+                            <div class="alert alert-primary d-inline-block px-5 py-3 mb-0 shadow-sm w-100">
+                                <i class="bi bi-bookmark-star-fill fs-5"></i>
+                                <h5 class="alert-heading mt-2">Tartalékoltak!</h5>
+                                <p class="mb-0">A cég tartalékolt téged erre a pozícióra. Ha felszabadul hely, értesítenek!</p>
+                                <hr>
+                                <a href="{% url 'internships:student_application_list' %}" class="btn btn-outline-primary btn-sm mt-2">
+                                    Tovább a jelentkezéseimhez
+                                </a>
+                            </div>
+                        {% elif application_status == 'accepted' %}
                             <div class="alert alert-success d-inline-block px-5 py-3 mb-0 shadow-sm w-100">
                                 <i class="bi bi-star-fill fs-5"></i>
                                 <h5 class="alert-heading mt-2">Ide vettek fel!</h5>
@@ -152,9 +172,9 @@
 
                         <form method="post" action="{% url 'internships:apply_for_job' job.pk %}">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-primary btn-lg shadow fw-bold px-5 w-100 p-3"
+                                <button type="submit" class="btn btn-primary btn-lg shadow fw-bold px-5 w-100 p-3"
                                     {% if active_applications_count >= max_active_applications or user.student_profile.has_accepted_application %}disabled{% endif %}
-                                    onclick="return confirm('Biztosan jelentkezel erre az állásra? Ezt a műveletet később nem vonhatod vissza (a profilod automatikusan továbbításra kerül a cégnek).')">
+                                    data-confirm="Biztosan jelentkezel erre az állásra? Ezt a műveletet később nem vonhatod vissza (a profilod automatikusan továbbításra kerül a cégnek).">
                                 <i class="bi bi-send"></i> Jelentkezés leadása
                             </button>
                         </form>

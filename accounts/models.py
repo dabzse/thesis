@@ -297,6 +297,11 @@ class CompanyProfile(models.Model):
     description = models.TextField(blank=True)
     postal_code = models.ForeignKey(PostalCode, on_delete=models.PROTECT, null=True, blank=True)
 
+    # Cég jóváhagyása koordinátor által
+    is_approved = models.BooleanField(default=False, verbose_name="Koordinátor által jóváhagyva")
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='approved_companies', verbose_name="Jóváhagyta")
+    approved_at = models.DateTimeField(null=True, blank=True, verbose_name="Jóváhagyás ideje")
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

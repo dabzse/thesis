@@ -43,6 +43,81 @@
     <script src="{% static 'js/fontawesome.all.min.js' %}"></script>
     <script src="{% static 'js/at.js' %}"></script>
     <script src="{% static 'js/passwd.js' %}"></script>
-    {% block extra_js %}{% endblock extra_js %}
+        <!-- Global confirmation modal (replaces native confirm/alert for nicer UI) -->
+        <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Megerősítés</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Bezárás"></button>
+                    </div>
+                    <div class="modal-body"></div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Mégse</button>
+                        <button type="button" class="btn btn-primary" id="confirmModalConfirmBtn">Igen, folytatom</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+        (function() {
+            const confirmModalEl = document.getElementById('confirmModal');
+            if (!confirmModalEl) return;
+            const bsModal = new bootstrap.Modal(confirmModalEl);
+            let confirmTarget = null;
+
+            function showConfirm(message, target) {
+                confirmTarget = target;
+                confirmModalEl.querySelector('.modal-body').textContent = message;
+                bsModal.show();
+            }
+
+            // Delegate click for elements with data-confirm, but ignore clicks when the matched element is a FORM
+            // (forms are handled on submit to avoid triggering the modal when interacting with inputs/selects inside the form)
+            document.addEventListener('click', function(e) {
+                const el = e.target.closest('[data-confirm]');
+                if (!el) return;
+                if (el.tagName === 'FORM') return; // allow interacting with form controls without showing modal
+                e.preventDefault();
+                const msg = el.dataset.confirm;
+                showConfirm(msg, el);
+            });
+
+            // Intercept form submit when form has data-confirm
+            document.addEventListener('submit', function(e) {
+                const form = e.target;
+                if (form && form.dataset.confirm) {
+                    e.preventDefault();
+                    showConfirm(form.dataset.confirm, form);
+                }
+            }, true);
+
+            // Confirm button handler
+            document.getElementById('confirmModalConfirmBtn').addEventListener('click', function(){
+                if (!confirmTarget) { bsModal.hide(); return; }
+
+                // If the target is a form element, submit it
+                if (confirmTarget.tagName === 'FORM') {
+                    confirmTarget.submit();
+                } else if (confirmTarget.tagName === 'BUTTON' && confirmTarget.type === 'submit') {
+                    // If the target is a button inside a form, try to submit its form
+                    const frm = confirmTarget.closest('form');
+                    if (frm) { frm.submit(); }
+                    else { confirmTarget.click(); }
+                } else if (confirmTarget.tagName === 'A') {
+                    // follow link
+                    globalThis.location.href = confirmTarget.href;
+                } else {
+                    // fallback: trigger original action
+                    confirmTarget.click();
+                }
+
+                bsModal.hide();
+            });
+        })();
+        </script>
+
+        {% block extra_js %}{% endblock extra_js %}
 </body>
 </html>

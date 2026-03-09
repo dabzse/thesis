@@ -1,13 +1,22 @@
 {% extends "base.html" %}
 {% load crispy_forms_tags %}
 
-{% block title %}Koordinátori Dashboard - Saját cégeim{% endblock title %}
+{% block title %}Koordinátori vezérlőpult - Saját cégeim{% endblock title %}
+
+{% block extra_css %}
+<style>
+    .scrollable-list-group {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+</style>
+{% endblock extra_css %}
 
 {% block content %}
 <div class="container my-5 fade-in">
     <div class="row mb-4">
         <div class="col-md-8">
-            <h1 class="display-6 fw-bold text-primary">Koordinátori Dashboard</h1>
+            <h1 class="display-6 fw-bold text-primary">Koordinátori vezérlőpult</h1>
             <p class="lead text-muted">Áttekintés az általad és a helyetteseid által felügyelt cégekről, valamint a jogosultságok kezelése.</p>
         </div>
         <div class="col-md-4 text-md-end">
@@ -29,18 +38,18 @@
     </div>
 
     <!-- Tabs Nav -->
-    <ul class="nav nav-tabs mb-4 border-bottom-0" id="dashboardTabs" role="tablist">
-        <li class="nav-item" role="presentation">
+    <ul class="nav nav-tabs mb-4 border-bottom-0" id="dashboardTabs">
+        <li class="nav-item">
             <button class="nav-link active fw-bold text-primary fs-5 border-0 border-bottom border-3 border-primary" id="mycompanies-tab" data-bs-toggle="tab" data-bs-target="#mycompanies" type="button" role="tab" aria-controls="mycompanies" aria-selected="true" onclick="switchTab(this)">
                 <i class="fas fa-briefcase me-2"></i>Saját cégeim
             </button>
         </li>
-        <li class="nav-item" role="presentation">
+        <li class="nav-item">
             <button class="nav-link fw-bold text-muted fs-5 border-0" id="delegated-tab" data-bs-toggle="tab" data-bs-target="#delegated" type="button" role="tab" aria-controls="delegated" aria-selected="false" onclick="switchTab(this)">
                 <i class="fas fa-handshake me-2"></i>Delegált cégek
             </button>
         </li>
-        <li class="nav-item" role="presentation">
+        <li class="nav-item">
             <button class="nav-link fw-bold text-muted fs-5 border-0" id="settings-tab" data-bs-toggle="tab" data-bs-target="#settings" type="button" role="tab" aria-controls="settings" aria-selected="false" onclick="switchTab(this)">
                 <i class="fas fa-cog me-2"></i>Jogkörök és delegálás
             </button>
@@ -51,6 +60,113 @@
         
         <!-- SAJÁT CÉGEK -->
         <div class="tab-pane fade show active" id="mycompanies" role="tabpanel" aria-labelledby="mycompanies-tab">
+            
+            <!-- Értesítések (Coordinator Requests) -->
+            {% if pending_requests %}
+                <div class="alert alert-warning shadow-sm rounded-4 border-0 mb-4">
+                    <div class="d-flex align-items-start">
+                        <i class="fas fa-bell fs-3 me-3 text-warning"></i>
+                        <div class="flex-grow-1">
+                            <h5 class="mb-2 fw-bold">Koordinátori kérelmek értesítései ({{ pending_requests|length }})</h5>
+                            <p class="mb-3 small">Az alábbi kérelmeket még nem dolgoztad fel:</p>
+                            
+                            {% for request in pending_requests %}
+                                <div class="card mb-3 border-0 shadow-sm">
+                                    <div class="card-body">
+                                        <h6 class="card-title mb-2">
+                                            <strong>{{ request.requester.get_full_name|default:request.requester.username }}</strong> 
+                                            vállalná a(z) <a href="{% url 'companies:employer_profile_detail' request.job_offer.company.pk %}" class="text-decoration-none">{{ request.job_offer.company.company_name }}</a> 
+                                            cég <strong>{{ request.job_offer.title }}</strong> pozíciójának koordinálását.
+                                        </h6>
+                                        <p class="card-text small text-muted mb-2">
+                                            <i class="fas fa-clock"></i> {{ request.created_at|date:"Y.m.d H:i" }}
+                                        </p>
+                                        <div class="d-flex gap-2">
+                                            <!-- Elfogadás -->
+                                            <form method="post" action="{% url 'internships:accept_coordinator_request' request.pk %}" class="d-inline">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Biztosan elfogadod ezt a kérelmet?')">
+                                                    <i class="fas fa-check"></i> Elfogad
+                                                </button>
+                                            </form>
+                                            
+                                            <!-- Elutasítás (modal) -->
+                                            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal{{ request.pk }}">
+                                                <i class="fas fa-times"></i> Elutasít
+                                            </button>
+                                            
+                                            <!-- Továbbítás (modal) -->
+                                            <button type="button" class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#forwardModal{{ request.pk }}">
+                                                <i class="fas fa-share"></i> Továbbít
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Elutasítás Modal -->
+                                <div class="modal fade" id="rejectModal{{ request.pk }}" tabindex="-1" aria-labelledby="rejectModalLabel{{ request.pk }}" aria-hidden="true">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title" id="rejectModalLabel{{ request.pk }}">Kérelem elutasítása</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <form method="post" action="{% url 'internships:reject_coordinator_request' request.pk %}">
+                                                {% csrf_token %}
+                                                <div class="modal-body">
+                                                    <div class="mb-3">
+                                                        <label for="rejection_reason{{ request.pk }}" class="form-label">Elutasítás indoklása (kötelező):</label>
+                                                        <textarea class="form-control" id="rejection_reason{{ request.pk }}" name="rejection_reason" rows="3" required></textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Mégse</button>
+                                                    <button type="submit" class="btn btn-danger">Elutasít</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Továbbítás Modal -->
+                                <div class="modal fade" id="forwardModal{{ request.pk }}" tabindex="-1" aria-labelledby="forwardModalLabel{{ request.pk }}" aria-hidden="true">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title" id="forwardModalLabel{{ request.pk }}">Kérelem továbbítása</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <form method="post" action="{% url 'internships:forward_coordinator_request' request.pk %}">
+                                                {% csrf_token %}
+                                                <div class="modal-body">
+                                                    <div class="mb-3">
+                                                        <label for="new_reviewer{{ request.pk }}" class="form-label">Válaszd ki, kinek továbbítod:</label>
+                                                        <select class="form-select" id="new_reviewer{{ request.pk }}" name="new_reviewer" required>
+                                                            <option value="">-- Válassz koordinátort --</option>
+                                                            {% for coordinator in all_coordinators %}
+                                                                <option value="{{ coordinator.user.pk }}">{{ coordinator.user.get_full_name|default:coordinator.user.username }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div class="mb-3">
+                                                        <label for="forward_reason{{ request.pk }}" class="form-label">Indoklás (opcionális):</label>
+                                                        <textarea class="form-control" id="forward_reason{{ request.pk }}" name="forward_reason" rows="3"></textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Mégse</button>
+                                                    <button type="submit" class="btn btn-info">Továbbít</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+            
             {% if not dashboard_data %}
                 <div class="alert alert-info shadow-sm rounded-4 border-0 d-flex align-items-center p-4">
                     <i class="fas fa-info-circle fs-3 me-3 text-info"></i>
@@ -73,7 +189,11 @@
                                                 <i class="fas fa-building fs-6"></i>
                                             </div>
                                         {% endif %}
-                                        <span class="me-auto">{{ item.company.company_name }}</span>
+                                        <span class="me-auto">
+                                            <a href="{% url 'companies:employer_profile_detail' item.company.id %}" class="text-dark text-decoration-none" onclick="event.stopPropagation();">
+                                                {{ item.company.company_name }}
+                                            </a>
+                                        </span>
                                         <span class="badge bg-secondary rounded-pill fw-normal fs-6">
                                             {{ item.app_count }} jelentkezés
                                         </span>
@@ -87,7 +207,7 @@
                                             <table class="table table-hover mb-0 align-middle">
                                                 <thead class="table-light">
                                                     <tr>
-                                                        <th scope="col" class="ps-4">Hallgatói név</th>
+                                                        <th scope="col" class="ps-4">Hallgató neve</th>
                                                         <th scope="col">Pozíció címe</th>
                                                         <th scope="col">Jelentkezés ideje</th>
                                                         <th scope="col">Státusz</th>
@@ -97,22 +217,32 @@
                                                     {% for app in item.applications %}
                                                         <tr>
                                                             <td class="ps-4">
-                                                                <div class="fw-bold text-dark">{{ app.student.user.last_name }} {{ app.student.user.first_name }}</div>
-                                                                <div class="small text-muted">{{ app.student.user.username }}</div>
+                                                                <div>
+                                                                    <a href="{% url 'accounts:student_profile_detail' app.student.user.username %}" class="fw-bold text-dark text-decoration-none">{{ app.student.user.get_full_name|default:app.student.user.username }}</a>
+                                                                </div>
+                                                                <div class="small text-muted">
+                                                                    <a href="{% url 'accounts:student_profile_detail' app.student.user.username %}" class="text-muted text-decoration-none">{{ app.student.user.username }}</a>
+                                                                </div>
                                                             </td>
                                                             <td>
-                                                                <a href="{% url 'internships:moderation_detail' app.job_offer.id %}" class="text-decoration-none fw-semibold" target="_blank">{{ app.job_offer.title }}</a>
+                                                                <a href="{% url 'internships:moderation_detail' app.job_offer.id %}" class="text-decoration-none fw-semibold">{{ app.job_offer.title }}</a>
                                                             </td>
                                                             <td class="text-muted small">
                                                                 {{ app.created_at|date:"Y.m.d." }}
                                                             </td>
                                                             <td>
-                                                                {% if app.status == 'pending' %}
+                                                                {% if app.coordinator_approved %}
+                                                                    <span class="badge bg-info text-dark">Lezárva</span>
+                                                                {% elif app.status == 'pending' %}
                                                                     <span class="badge bg-warning text-dark">Bírálatra vár</span>
+                                                                {% elif app.status == 'called' %}
+                                                                    <span class="badge bg-info text-dark">Behívva / Elbírálás alatt</span>
+                                                                {% elif app.status == 'reserved' %}
+                                                                    <span class="badge bg-primary">Tartalékolt</span>
                                                                 {% elif app.status == 'accepted' %}
-                                                                    <span class="badge bg-success mb-2 d-block w-fit-content">Elfogadva</span>
-                                                                    <a href="{% url 'internships:coordinator_internship_logs' app.id %}" class="btn btn-sm btn-outline-primary" target="_blank">
-                                                                        <i class="bi bi-journal-text me-1"></i> Napló Info
+                                                                    <span class="badge bg-success mb-2 d-block w-fit-content">Elfogadva (Elkelt)</span>
+                                                                    <a href="{% url 'internships:coordinator_internship_logs' app.id %}" class="btn btn-sm btn-outline-primary">
+                                                                        <i class="bi bi-journal-text me-1"></i> Napló infó
                                                                     </a>
                                                                 {% else %}
                                                                     <span class="badge bg-secondary">{{ app.get_status_display }}</span>
@@ -130,6 +260,86 @@
                             </div>
                         </div>
                     {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- FÜGGŐBEN LÉVŐ CÉGEK -->
+            {% if pending_companies %}
+                <div class="mt-5">
+                    <h3 class="fw-bold text-danger mb-3"><i class="fas fa-hourglass-half me-2"></i>Függőben lévő cégek (jóváhagyásra vár)</h3>
+                    <div class="alert alert-info shadow-sm rounded-4 border-0 mb-3">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Ezek a cégek még nem lettek jóváhagyva egyetlen koordinátor által sem.
+                    </div>
+                    <div class="list-group shadow-sm rounded-4">
+                        {% for company in pending_companies %}
+                            <a href="{% url 'companies:employer_profile_detail' company.id %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                                <div>
+                                    {% if company.logo %}
+                                        <img src="{{ company.logo.url }}" alt="Logo" width="30" height="30" class="rounded-circle me-2">
+                                    {% else %}
+                                        <i class="fas fa-building text-muted me-2"></i>
+                                    {% endif %}
+                                    <strong>{{ company.company_name }}</strong>
+                                    <small class="text-muted ms-2">Létrehozva: {{ company.created_at|date:"Y.m.d H:i" }}</small>
+                                </div>
+                                <span class="badge bg-warning text-dark">Függőben</span>
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- FÜGGŐBEN LÉVŐ POZÍCIÓK -->
+            {% if pending_job_offers %}
+                <div class="mt-5">
+                    <h3 class="fw-bold text-danger mb-3"><i class="fas fa-briefcase me-2"></i>Függőben lévő pozíciók (jóváhagyásra vár)</h3>
+                    <div class="alert alert-info shadow-sm rounded-4 border-0 mb-3">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Ezek az álláshirdetések még nem lettek jóváhagyva koordinátor által.
+                    </div>
+                    <div class="table-responsive rounded-3 bg-white shadow-sm border">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col" class="ps-4">Cég neve</th>
+                                    <th scope="col">Pozíció címe</th>
+                                    <th scope="col">Helyszín</th>
+                                    <th scope="col">Létrehozva</th>
+                                    <th scope="col">Műveletek</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for job in pending_job_offers %}
+                                    <tr>
+                                        <td class="ps-4">
+                                            <a href="{% url 'companies:employer_profile_detail' job.company.id %}" class="text-decoration-none">
+                                                {{ job.company.company_name }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <strong>{{ job.title }}</strong>
+                                        </td>
+                                        <td class="text-muted small">
+                                            {% if job.postal_code %}
+                                                {{ job.postal_code.city.name }}
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-muted small">
+                                            {{ job.created_at|date:"Y.m.d H:i" }}
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'internships:moderation_detail' job.id %}" class="btn btn-sm btn-primary">
+                                                <i class="fas fa-eye me-1"></i>Részletek
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             {% endif %}
         </div>
@@ -153,7 +363,12 @@
                             <h2 class="accordion-header" id="deleg-heading-{{ item.company.id }}">
                                 <button class="accordion-button collapsed bg-white text-dark fw-bold fs-5 px-4 py-3" type="button" data-bs-toggle="collapse" data-bs-target="#deleg-collapse-{{ item.company.id }}" aria-expanded="false" aria-controls="deleg-collapse-{{ item.company.id }}">
                                     <div class="d-flex align-items-center w-100 pe-3">
-                                        <span class="me-auto">{{ item.company.company_name }} <span class="badge bg-info text-dark ms-2 fw-normal fs-6">Delegált</span></span>
+                                        <span class="me-auto">
+                                            <a href="{% url 'companies:employer_profile_detail' item.company.id %}" class="text-dark text-decoration-none" onclick="event.stopPropagation();">
+                                                {{ item.company.company_name }}
+                                            </a>
+                                            <span class="badge bg-info text-dark ms-2 fw-normal fs-6">Delegált</span>
+                                        </span>
                                         <span class="badge bg-secondary rounded-pill fw-normal fs-6">
                                             {{ item.app_count }} jelentkezés
                                         </span>
@@ -162,12 +377,12 @@
                             </h2>
                             <div id="deleg-collapse-{{ item.company.id }}" class="accordion-collapse collapse" aria-labelledby="deleg-heading-{{ item.company.id }}" data-bs-parent="#delegatedAccordion">
                                 <div class="accordion-body bg-light p-4">
-                                     {% if item.applications %}
+                                    {% if item.applications %}
                                         <div class="table-responsive rounded-3 bg-white shadow-sm border">
                                             <table class="table table-hover mb-0 align-middle">
                                                 <thead class="table-light">
                                                     <tr>
-                                                        <th scope="col" class="ps-4">Hallgatói név</th>
+                                                        <th scope="col" class="ps-4">Hallgató neve</th>
                                                         <th scope="col">Pozíció címe</th>
                                                         <th scope="col">Státusz</th>
                                                     </tr>
@@ -175,13 +390,24 @@
                                                 <tbody>
                                                     {% for app in item.applications %}
                                                         <tr>
-                                                            <td class="ps-4">{{ app.student.user.last_name }} {{ app.student.user.first_name }}</td>
+                                                            <td class="ps-4">
+                                                                <a href="{% url 'accounts:student_profile_detail' app.student.user.username %}" class="text-decoration-none">{{ app.student.user.get_full_name|default:app.student.user.username }}</a>
+                                                            </td>
                                                             <td><a href="{% url 'internships:moderation_detail' app.job_offer.id %}">{{ app.job_offer.title }}</a></td>
                                                             <td>
-                                                                {% if app.status == 'accepted' %}
-                                                                    <a href="{% url 'internships:coordinator_internship_logs' app.id %}" class="btn btn-sm btn-outline-primary" target="_blank">Napló Info</a>
+                                                                {% if app.coordinator_approved %}
+                                                                    <span class="badge bg-info text-dark">Lezárva</span>
+                                                                {% elif app.status == 'pending' %}
+                                                                    <span class="badge bg-warning text-dark">Bírálatra vár</span>
+                                                                {% elif app.status == 'called' %}
+                                                                    <span class="badge bg-info text-dark">Behívva / Elbírálás alatt</span>
+                                                                {% elif app.status == 'reserved' %}
+                                                                    <span class="badge bg-primary">Tartalékolt</span>
+                                                                {% elif app.status == 'accepted' %}
+                                                                    <span class="badge bg-success mb-2 d-block w-fit-content">Elfogadva (Elkelt)</span>
+                                                                    <a href="{% url 'internships:coordinator_internship_logs' app.id %}" class="btn btn-sm btn-outline-primary">Napló infó</a>
                                                                 {% else %}
-                                                                     <span class="badge bg-warning text-dark">{{ app.get_status_display }}</span>
+                                                                    <span class="badge bg-secondary">{{ app.get_status_display }}</span>
                                                                 {% endif %}
                                                             </td>
                                                         </tr>
@@ -221,20 +447,97 @@
                     </div>
                 </div>
 
-                <!-- Cég átadása -->
+                <!-- Cég/Pozíció átadása -->
                 <div class="col-md-6 mb-4">
                     <div class="card shadow-sm border-0 rounded-4 h-100">
                         <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
-                            <h4 class="fw-bold text-primary mb-0"><i class="fas fa-exchange-alt me-2"></i>Cég végleges átadása</h4>
+                            <h4 class="fw-bold text-primary mb-0"><i class="fas fa-exchange-alt me-2"></i>Cég és pozíció átadása</h4>
                         </div>
                         <div class="card-body p-4">
-                            <p class="text-muted small mb-4">Ha egy cég gondozását teljes egészében át szeretnéd adni egy másik koordinátornak (és vele együtt az összes folyamatban lévő hirdetést/hallgatót), itt megteheted.</p>
+                            <p class="text-muted small mb-3">Itt egy teljes cég koordinátori kezelését is átadhatod. Ilyenkor a hozzád tartozó pozíciók jóváhagyói/felelős koordinátori mezői átkerülnek az átvevőhöz.</p>
+
+                            <form method="post" action="{% url 'internships:company_transfer' %}" data-confirm="Biztosan átadod a kiválasztott céghez tartozó összes hozzád rendelt pozíció koordinátori kezelését?">
+                                {% csrf_token %}
+                                {{ company_transfer_form|crispy }}
+                                <button type="submit" class="btn btn-warning w-100 mt-3 rounded-pill fw-bold">Kijelölt cég átadása</button>
+                            </form>
+
+                            <hr class="my-4">
+
+                            <p class="text-muted small mb-4">Pozíciószintű átadásnál csak egy kiválasztott hirdetés kerül átadásra.</p>
                             
-                            <form method="post" action="{% url 'internships:company_transfer' %}" onsubmit="return confirm('Biztosan átadod a cég irányítását a kiválasztott koordinátornak?');">
+                            <form method="post" action="{% url 'internships:joboffer_transfer' %}" data-confirm="Biztosan átadod a kiválasztott pozíció kezelési jogát a kiválasztott koordinátornak?">
                                 {% csrf_token %}
                                 {{ transfer_form|crispy }}
-                                <button type="submit" class="btn btn-danger w-100 mt-3 rounded-pill fw-bold">Kijelölt cég átadása véglegesen</button>
+                                <button type="submit" class="btn btn-danger w-100 mt-3 rounded-pill fw-bold">Kijelölt pozíció átadása</button>
                             </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KOORDINÁTOROK ÉS ADMINOK LISTÁJA -->
+            <div class="row mt-4">
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow-sm border-0 rounded-4">
+                        <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                            <h4 class="fw-bold text-primary mb-0"><i class="fas fa-user-tie me-2"></i>Összes koordinátor ({{ all_coordinators.count }})</h4>
+                        </div>
+                        <div class="card-body p-4">
+                            <p class="text-muted small mb-3">A rendszerben regisztrált összes koordinátor listája:</p>
+                            <div class="list-group scrollable-list-group">
+                                {% for coordinator in all_coordinators %}
+                                    <div class="list-group-item border-0 border-bottom d-flex justify-content-between align-items-center px-2 py-3">
+                                        <div>
+                                            <strong>{{ coordinator.user.get_full_name|default:coordinator.user.username }}</strong>
+                                            <div class="small text-muted">
+                                                <i class="fas fa-envelope me-1"></i>{{ coordinator.user.email }}
+                                            </div>
+                                            {% if coordinator.organization %}
+                                                <div class="small text-muted">
+                                                    <i class="fas fa-building me-1"></i>{{ coordinator.organization }}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                        {% if coordinator.user == request.user %}
+                                            <span class="badge bg-success">Te</span>
+                                        {% endif %}
+                                    </div>
+                                {% empty %}
+                                    <div class="text-muted text-center py-3">Nincs más koordinátor a rendszerben.</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow-sm border-0 rounded-4">
+                        <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                            <h4 class="fw-bold text-primary mb-0"><i class="fas fa-user-shield me-2"></i>Adminisztrátorok ({{ all_admins.count }})</h4>
+                        </div>
+                        <div class="card-body p-4">
+                            <p class="text-muted small mb-3">A rendszer adminisztrátorainak listája:</p>
+                            <div class="list-group scrollable-list-group">
+                                {% for admin in all_admins %}
+                                    <div class="list-group-item border-0 border-bottom d-flex justify-content-between align-items-center px-2 py-3">
+                                        <div>
+                                            <strong>{{ admin.get_full_name|default:admin.username }}</strong>
+                                            <div class="small text-muted">
+                                                <i class="fas fa-envelope me-1"></i>{{ admin.email }}
+                                            </div>
+                                            {% if admin.is_superuser %}
+                                                <span class="badge bg-danger small mt-1">Superuser</span>
+                                            {% endif %}
+                                        </div>
+                                        {% if admin == request.user %}
+                                            <span class="badge bg-success">Te</span>
+                                        {% endif %}
+                                    </div>
+                                {% empty %}
+                                    <div class="text-muted text-center py-3">Nincs admin a rendszerben.</div>
+                                {% endfor %}
+                            </div>
                         </div>
                     </div>
                 </div>

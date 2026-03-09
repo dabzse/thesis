@@ -36,12 +36,16 @@
                             <h6 class="text-muted mb-2">Jelenlegi státusz:</h6>
                             {% if app.status == 'pending' %}
                                 <span class="badge bg-warning text-dark fs-6">Bírálatra vár</span>
+                            {% elif app.status == 'called' %}
+                                <span class="badge bg-info text-dark fs-6">Behívva / Elbírálás alatt</span>
+                            {% elif app.status == 'reserved' %}
+                                <span class="badge bg-primary fs-6">Tartalékolt</span>
                             {% elif app.status == 'accepted' %}
-                                <span class="badge bg-success fs-6">Elfogadva</span>
+                                <span class="badge bg-success fs-6">Elfogadva (Elkelt)</span>
                             {% elif app.status == 'rejected' %}
                                 <span class="badge bg-danger fs-6">Elutasítva</span>
                             {% elif app.status == 'withdrawn_auto' %}
-                                <span class="badge bg-secondary fs-6">Elkelt</span>
+                                <span class="badge bg-secondary fs-6">Visszavonva (Másik pozícióban elfogadva)</span>
                             {% elif app.status == 'modified_offer' %}
                                 <span class="badge bg-secondary fs-6">Módosult hirdetés</span>
                             {% endif %}
@@ -64,7 +68,7 @@
                                             <i class="bi bi-journal-check me-1"></i> Munkanapló megtekintése / Hitelesítés
                                         </a>
                                     {% elif app.status == 'withdrawn_auto' %}
-                                        <br><small class="text-muted">(A hallgatót egy másik pozícióra felvették)</small>
+                                        <br><small class="text-muted">(A hallgatót egy másik pozícióba felvették)</small>
                                     {% elif app.status == 'modified_offer' %}
                                         <br><small class="text-muted">(A hirdetés módosítva lett, érvénytelenítve)</small>
                                     {% endif %}
