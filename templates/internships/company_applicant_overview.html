@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Jelentkezők{% endblock title %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h2 class="mb-1"><i class="bi bi-people me-2 text-primary"></i>Jelentkezők</h2>
+            <p class="text-muted mb-0">Egy helyen látod, melyik jóváhagyott hirdetésedhez érkeztek új vagy még feldolgozandó jelentkezések.</p>
+        </div>
+        <a href="{% url 'internships:joboffer_list' %}" class="btn btn-outline-secondary align-self-start align-self-md-auto">
+            <i class="bi bi-briefcase me-1"></i> Hirdetéseim
+        </a>
+    </div>
+
+    {% if not job_offers %}
+        <div class="alert alert-info shadow-sm">
+            Jelenleg nincs jóváhagyott hirdetésed, amihez jelentkezőket lehetne áttekinteni.
+        </div>
+    {% else %}
+        <div class="row g-4">
+            {% for job in job_offers %}
+                <div class="col-12">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+                                <div>
+                                    <h4 class="mb-2">{{ job.title }}</h4>
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
+                                        {% if job.review_count %}
+                                            <span class="badge bg-warning text-dark fs-6">Feldolgozandó: {{ job.review_count }}</span>
+                                        {% else %}
+                                            <span class="badge bg-success fs-6">Nincs nyitott bírálat</span>
+                                        {% endif %}
+                                        <span class="badge bg-primary fs-6">Összes jelentkező: {{ job.application_count }}</span>
+                                        <span class="badge bg-secondary fs-6">Elfogadott: {{ job.accepted_count }}</span>
+                                    </div>
+                                    {% if job.latest_application_at %}
+                                        <p class="text-muted mb-0 small">
+                                            <i class="bi bi-clock-history me-1"></i>Utolsó jelentkezés: {{ job.latest_application_at|date:"Y.m.d. H:i" }}
+                                        </p>
+                                    {% else %}
+                                        <p class="text-muted mb-0 small">
+                                            <i class="bi bi-inbox me-1"></i>Még nem érkezett jelentkezés.
+                                        </p>
+                                    {% endif %}
+                                </div>
+                                <div class="d-flex align-items-start">
+                                    <a href="{% url 'internships:joboffer_applicants' job.id %}" class="btn btn-primary fw-bold">
+                                        <i class="bi bi-box-arrow-up-right me-1"></i> Jelentkezők megnyitása
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock content %}

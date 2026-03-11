@@ -36,7 +36,28 @@
                         {% endif %}
                     {% elif user.user_type.code == 'company' %}
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/jobs/' in request.path or '/applicants/' in request.path %}active{% endif %}" href="{% url 'internships:joboffer_list' %}"><i class="bi bi-briefcase me-1"></i>Hirdetéseim</a>
+                            <a class="nav-link fw-bold {% if '/jobs/' in request.path and '/applicants/' not in request.path %}active{% endif %}" href="{% url 'internships:joboffer_list' %}"><i class="bi bi-briefcase me-1"></i>Hirdetéseim</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link fw-bold {% if '/company/applicants/' in request.path or '/jobs/' in request.path and '/applicants/' in request.path %}active{% endif %}" href="{% url 'internships:company_applicant_overview' %}">
+                                <i class="bi bi-people me-1"></i>Jelentkezők
+                                {% if company_nav.review_applications_count %}
+                                    <span class="badge rounded-pill bg-warning text-dark ms-1">{{ company_nav.review_applications_count }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link fw-bold {% if '/company/worklogs/' in request.path and '/closed/' not in request.path or '/applicants/' in request.path and '/logs/' in request.path %}active{% endif %}" href="{% url 'internships:company_worklog_overview' %}">
+                                <i class="bi bi-journal-check me-1"></i>Munkanaplók
+                                {% if company_nav.pending_worklogs_count %}
+                                    <span class="badge rounded-pill bg-info text-dark ms-1">{{ company_nav.pending_worklogs_count }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link fw-bold {% if '/company/worklogs/closed/' in request.path %}active{% endif %}" href="{% url 'internships:company_closed_worklog_overview' %}">
+                                <i class="bi bi-archive me-1"></i>Lezárt naplók
+                            </a>
                         </li>
                     {% elif user.user_type.code == 'coordinator' %}
                         <li class="nav-item">

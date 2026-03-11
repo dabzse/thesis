@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load crispy_forms_tags %}
-
+{% block title %}{{ application.job_offer.title }}{% endblock title %}
 {% block content %}
 <div class="container mt-5">
     <div class="mb-4">
@@ -65,7 +65,11 @@
                                     {% if app.status == 'accepted' %}
                                         <br>
                                         <a href="{% url 'internships:employer_internship_logs' app.id %}" class="btn btn-primary btn-sm mt-2 w-100 fw-bold">
-                                            <i class="bi bi-journal-check me-1"></i> Munkanapló megtekintése / Hitelesítés
+                                            {% if app.coordinator_approved %}
+                                                <i class="bi bi-journal-check me-1"></i> Lezárt munkanapló megtekintése
+                                            {% else %}
+                                                <i class="bi bi-journal-check me-1"></i> Munkanapló megtekintése / Hitelesítés
+                                            {% endif %}
                                         </a>
                                     {% elif app.status == 'withdrawn_auto' %}
                                         <br><small class="text-muted">(A hallgatót egy másik pozícióba felvették)</small>

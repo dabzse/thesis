@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}{% if show_closed_only %}Lezárt munkanaplók{% else %}Munkanaplók{% endif %}{% endblock title %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            {% if show_closed_only %}
+                <h2 class="mb-1"><i class="bi bi-archive me-2 text-primary"></i>Lezárt munkanaplók</h2>
+                <p class="text-muted mb-0">Ebben a nézetben csak a koordinátor által lezárt gyakorlati naplók láthatók.</p>
+            {% else %}
+                <h2 class="mb-1"><i class="bi bi-journal-check me-2 text-primary"></i>Munkanaplók</h2>
+                <p class="text-muted mb-0">Itt gyorsan átnézheted, mely hallgatók naplóiban van új, céges jóváhagyásra váró bejegyzés.</p>
+            {% endif %}
+        </div>
+        <a href="{% url 'internships:joboffer_list' %}" class="btn btn-outline-secondary align-self-start align-self-md-auto">
+            <i class="bi bi-briefcase me-1"></i> Hirdetéseim
+        </a>
+    </div>
+
+    {% if not applications %}
+        <div class="alert alert-info shadow-sm">
+            {% if show_closed_only %}
+                Jelenleg nincs lezárt munkanapló.
+            {% else %}
+                Jelenleg nincs aktív munkanaplód, ami céges teendőt igényelne.
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="row g-4">
+            {% for app in applications %}
+                <div class="col-12">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+                                <div>
+                                    <h4 class="mb-1">{{ app.student.user.username|upper }}</h4>
+                                    <p class="text-muted mb-2">{{ app.student.user.get_full_name|default:"Név nincs megadva" }}</p>
+                                    <p class="text-muted mb-2">{{ app.job_offer.title }}</p>
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
+                                        {% if app.pending_log_count %}
+                                            <span class="badge bg-warning text-dark fs-6">Jóváhagyásra vár: {{ app.pending_log_count }}</span>
+                                        {% elif app.coordinator_approved %}
+                                            <span class="badge bg-success fs-6">Lezárt gyakorlat</span>
+                                        {% elif app.log_count %}
+                                            <span class="badge bg-success fs-6">Minden eddigi napló hitelesítve</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary fs-6">Még nincs naplóbejegyzés</span>
+                                        {% endif %}
+                                        <span class="badge bg-primary fs-6">Összes bejegyzés: {{ app.log_count }}</span>
+                                    </div>
+                                    {% if app.latest_pending_signature_at %}
+                                        <p class="text-muted mb-0 small">
+                                            <i class="bi bi-hourglass-split me-1"></i>Legutóbb jóváhagyásra váró bejegyzés: {{ app.latest_pending_signature_at|date:"Y.m.d. H:i" }}
+                                        </p>
+                                    {% elif app.coordinator_approved and app.coordinator_approved_at %}
+                                        <p class="text-muted mb-0 small">
+                                            <i class="bi bi-check2-circle me-1"></i>Lezárva: {{ app.coordinator_approved_at|date:"Y.m.d. H:i" }}
+                                        </p>
+                                    {% elif app.latest_log_at %}
+                                        <p class="text-muted mb-0 small">
+                                            <i class="bi bi-clock-history me-1"></i>Utolsó naplófrissítés: {{ app.latest_log_at|date:"Y.m.d. H:i" }}
+                                        </p>
+                                    {% else %}
+                                        <p class="text-muted mb-0 small">
+                                            <i class="bi bi-inbox me-1"></i>A hallgató még nem rögzített munkanapot.
+                                        </p>
+                                    {% endif %}
+                                </div>
+                                <div class="d-flex align-items-start">
+                                    <a href="{% url 'internships:employer_internship_logs' app.id %}" class="btn btn-primary fw-bold">
+                                        {% if show_closed_only %}
+                                            <i class="bi bi-box-arrow-up-right me-1"></i> Lezárt munkanapló megnyitása
+                                        {% else %}
+                                            <i class="bi bi-box-arrow-up-right me-1"></i> Munkanapló megnyitása
+                                        {% endif %}
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock content %}

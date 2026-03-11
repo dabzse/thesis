@@ -1,22 +1,43 @@
-import random
 import logging
+import random
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.cache import cache
+from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.db.models import Q, OuterRef, Subquery
-from django.http import JsonResponse, HttpResponseForbidden
-from django.urls import reverse_lazy, reverse
+from django.db.models import  Count, Max, OuterRef, Q, Subquery
+from django.http import HttpResponseForbidden, JsonResponse
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.safestring import mark_safe
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.generic import ListView, CreateView, UpdateView, View
+from django.views.generic import CreateView, ListView, UpdateView, View
 
-from accounts.models import CompanyProfile, CoordinatorProfile, Region
-from .models import JobOffer, Application, Semester, InternshipLog, CoordinatorRequest
-from .forms import JobOfferForm, ApplicationStatusUpdateForm, InternshipLogForm, CoordinatorDelegationForm, JobOfferTransferForm, CompanyTransferForm
+from accounts.models import (
+    CompanyProfile,
+    CoordinatorProfile,
+    Region
+)
+
+from .forms import (
+    ApplicationStatusUpdateForm,
+    CompanyTransferForm,
+    CoordinatorDelegationForm,
+    InternshipLogForm,
+    JobOfferForm,
+    JobOfferTransferForm
+)
+
+from .models import (
+    Application,
+    CoordinatorRequest,
+    InternshipLog,
+    JobOffer,
+    Semester
+)
 
 
 COORDINATOR_DASHBOARD_URL_NAME = 'internships:coordinator_dashboard'
@@ -25,6 +46,15 @@ COORDINATOR_REQUEST_NOT_PROCESSABLE_MSG = 'Ez a kérelem már nem feldolgozható
 EMPLOYER_PROFILE_DETAIL_URL_NAME = 'companies:employer_profile_detail'
 JOBOFFER_LIST_URL_NAME = 'internships:joboffer_list'
 STUDENT_INTERNSHIP_LOGS_URL_NAME = 'internships:student_internship_logs'
+COMPANY_APPLICANT_OVERVIEW_URL_NAME = 'internships:company_applicant_overview'
+COMPANY_WORKLOG_OVERVIEW_URL_NAME = 'internships:company_worklog_overview'
+COMPANY_CLOSED_WORKLOG_OVERVIEW_URL_NAME = 'internships:company_closed_worklog_overview'
+
+ACTIVE_REVIEW_APPLICATION_STATUSES = [
+    Application.StatusChoices.PENDING,
+    Application.StatusChoices.CALLED,
+    Application.StatusChoices.RESERVED,
+]
 
 
 class CompanyRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -43,6 +73,7 @@ class CoordinatorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
 
 
 # Céges hirdetéskezelés
+# Corporate internship management
 
 class JobOfferListView(CompanyRequiredMixin, ListView):
     model = JobOffer
@@ -51,6 +82,126 @@ class JobOfferListView(CompanyRequiredMixin, ListView):
 
     def get_queryset(self):
         return JobOffer.objects.filter(company=self.request.user.company_profile).order_by('-created_at')
+
+
+class CompanyApplicantOverviewView(CompanyRequiredMixin, ListView):
+    model = JobOffer
+    template_name = 'internships/company_applicant_overview.html'
+    context_object_name = 'job_offers'
+
+    def get_queryset(self):
+        return (
+            JobOffer.objects
+            .filter(company=self.request.user.company_profile, is_approved=True)
+            .annotate(
+                application_count=Count('applications', distinct=True),
+                review_count=Count(
+                    'applications',
+                    filter=Q(applications__status__in=ACTIVE_REVIEW_APPLICATION_STATUSES),
+                    distinct=True,
+                ),
+                accepted_count=Count(
+                    'applications',
+                    filter=Q(applications__status=Application.StatusChoices.ACCEPTED),
+                    distinct=True,
+                ),
+                latest_application_at=Max('applications__created_at'),
+            )
+            .order_by('-review_count', '-latest_application_at', '-created_at')
+        )
+
+
+class CompanyWorklogOverviewView(CompanyRequiredMixin, ListView):
+    model = Application
+    template_name = 'internships/company_worklog_overview.html'
+    context_object_name = 'applications'
+
+    def get_queryset(self):
+        return (
+            Application.objects
+            .filter(
+                job_offer__company=self.request.user.company_profile,
+                status=Application.StatusChoices.ACCEPTED,
+                coordinator_approved=False,
+            )
+            .select_related('student__user', 'job_offer')
+            .annotate(
+                log_count=Count('internship_logs', distinct=True),
+                pending_log_count=Count(
+                    'internship_logs',
+                    filter=Q(
+                        internship_logs__student_signed=True,
+                        internship_logs__employer_signed=False,
+                    ),
+                    distinct=True,
+                ),
+                latest_log_at=Max('internship_logs__updated_at'),
+                latest_pending_signature_at=Max(
+                    'internship_logs__student_signed_at',
+                    filter=Q(
+                        internship_logs__student_signed=True,
+                        internship_logs__employer_signed=False,
+                    ),
+                ),
+            )
+            .order_by(
+                '-pending_log_count',
+                '-latest_pending_signature_at',
+                '-latest_log_at',
+                'student__user__username',
+            )
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['show_closed_only'] = False
+        return context
+
+
+class CompanyClosedWorklogOverviewView(CompanyRequiredMixin, ListView):
+    model = Application
+    template_name = 'internships/company_worklog_overview.html'
+    context_object_name = 'applications'
+
+    def get_queryset(self):
+        return (
+            Application.objects
+            .filter(
+                job_offer__company=self.request.user.company_profile,
+                status=Application.StatusChoices.ACCEPTED,
+                coordinator_approved=True,
+            )
+            .select_related('student__user', 'job_offer')
+            .annotate(
+                log_count=Count('internship_logs', distinct=True),
+                pending_log_count=Count(
+                    'internship_logs',
+                    filter=Q(
+                        internship_logs__student_signed=True,
+                        internship_logs__employer_signed=False,
+                    ),
+                    distinct=True,
+                ),
+                latest_log_at=Max('internship_logs__updated_at'),
+                latest_pending_signature_at=Max(
+                    'internship_logs__student_signed_at',
+                    filter=Q(
+                        internship_logs__student_signed=True,
+                        internship_logs__employer_signed=False,
+                    ),
+                ),
+            )
+            .order_by(
+                '-coordinator_approved_at',
+                '-latest_log_at',
+                'student__user__username',
+            )
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['show_closed_only'] = True
+        return context
 
 
 class JobOfferCreateView(CompanyRequiredMixin, CreateView):
@@ -72,7 +223,8 @@ class JobOfferUpdateView(CompanyRequiredMixin, UpdateView):
     success_url = reverse_lazy(JOBOFFER_LIST_URL_NAME)
 
     def get_queryset(self):
-        # Csak a saját hirdetéseit szerkesztheti
+        # Csak a saját pozícióit szerkesztheti
+        # Can only edit own positions
         return JobOffer.objects.filter(company=self.request.user.company_profile)
 
     def form_valid(self, form):
@@ -80,27 +232,32 @@ class JobOfferUpdateView(CompanyRequiredMixin, UpdateView):
         has_applications = Application.objects.filter(job_offer=job_offer).exists()
 
         if has_applications:
-            # 1. Lekérjük a pending jelentkezéseket
+            # 1. Lekérjük a "függőben" jelentkezéseket
+            # 1. We request pending applications
             pending_apps = Application.objects.filter(job_offer=job_offer, status=Application.StatusChoices.PENDING)
 
             # Üzenet beállítása
+            # Message settings
             for app in pending_apps:
                 app.status = Application.StatusChoices.MODIFIED_OFFER
                 app.rejection_reason = "A hirdetés feltételei jelentősen módosultak, ezért a korábbi jelentkezésed automatikusan visszavonásra került. Kérjük, vizsgáld felül az új feltételeket, és ha még mindig aktuális, jelentkezz újra az új hirdetésre!"
                 app.save()
 
             # (Email küldése a diákoknak és a koordinátornak később beköthető ide a Django mail modullal)
+            # (Sending emails to students and the coordinator can be added later using the Django mail module)
 
             # 3. Eredeti modell visszaállítása memóriában az eredeti állapotra a form mentése előtt, hogy az adatbázisban is érintetlen maradjon az archiváláshoz.
+            # 3. Restore the original model in memory to its original state before saving the form so that it remains intact in the database for archiving.
             old_job_offer = JobOffer.objects.get(pk=job_offer.pk)
             old_job_offer.is_active = False
             old_job_offer.save()
 
-            # 4. Új hirdetés létrehozása a form adatai alapján
+            # 4. Új pozíció létrehozása az űrlap adatai alapján
+            # 4. Create a new position based on the form data
             new_job_offer = form.save(commit=False)
-            new_job_offer.pk = None  # Trigger egy új beszúrást az adatbázisban
+            new_job_offer.pk = None  # Új bejegyzés létrehozása az adatbázisban  # Trigger a new insertion in the database
             new_job_offer.is_active = True
-            new_job_offer.is_approved = False  # Újra jóvá kell hagyni
+            new_job_offer.is_approved = False  # Újra jóvá kell hagyni  # Must be approved again
             new_job_offer.approved_by = None
             new_job_offer.approved_at = None
             new_job_offer.save()
@@ -112,11 +269,13 @@ class JobOfferUpdateView(CompanyRequiredMixin, UpdateView):
         return super().form_valid(form)
 
 
-# Diák jelentkezés
+# Diák jelentkezése
+# Student application
 
 class ApplicationCreateView(StudentRequiredMixin, View):
     """
-    Diák egy kattintással jelentkezik egy meglévő, aktív hirdetésre.
+        hu: Diák egy kattintással jelentkezik egy meglévő, aktív hirdetésre.
+        en: Students apply for an existing, active job posting with a single click.
     """
     def post(self, request, pk):
         fallback_url = reverse('accounts:student_profile_edit')
@@ -131,6 +290,7 @@ class ApplicationCreateView(StudentRequiredMixin, View):
         student_profile = request.user.student_profile
 
         # Ellenőrizzük, hogy van-e már elfogadott jelentkezése az aktuális félévben
+        # Check whether a student already has an accepted application for the current semester.
         has_accepted = False
         if current_semester:
             has_accepted = Application.objects.filter(
@@ -145,7 +305,10 @@ class ApplicationCreateView(StudentRequiredMixin, View):
             return redirect(next_url)
 
         # Ellenőrizzük a határokat az aktuális félévre
-        # PENDING, CALLED és RESERVED státuszok mind "aktív" jelentkezésnek számítanak
+        # Check the limits for the current semester
+        # PENDING, CALLED, RESERVED
+            # státuszok mind "aktív" jelentkezésnek számítanak
+            # all statuses count as "active" applications
         active_apps = 0
         if current_semester:
             active_apps = Application.objects.filter(
@@ -175,13 +338,15 @@ class ApplicationCreateView(StudentRequiredMixin, View):
             messages.warning(request, "Erre az állásra már korábban leadtad a jelentkezésedet!")
 
         # Visszairányítunk oda, ahonnan a kérés jött (HTTP_REFERER), vagy a profilhoz
+        # We redirect back to where the request came from (HTTP_REFERER) or to the profile.
         next_url = request.META.get('HTTP_REFERER', fallback_url)
         return redirect(next_url)
 
 
 class StudentJobOfferListView(StudentRequiredMixin, ListView):
     """
-    A diák keresőoldala: Összes aktív álláshirdetés listázása keresési és szűrési lehetőséggel.
+        hu: A diák keresőoldala: Összes aktív álláshirdetés listázása keresési és szűrési lehetőséggel.
+        en: Student search page: List of all active job advertisements with search and filter options.
     """
     model = JobOffer
     template_name = 'internships/joboffer_browse.html'
@@ -189,33 +354,41 @@ class StudentJobOfferListView(StudentRequiredMixin, ListView):
     paginate_by = 12
 
     def get_queryset(self):
-        # Alapból csak az aktív (jelentkezhető) és jóváhagyott hirdetések
+        # Alapból csak az aktív (jelentkezhető) és jóváhagyott pozíciók
+        # Only active (available) and approved positions by default
         queryset = JobOffer.objects.filter(is_active=True, is_approved=True).select_related('company', 'postal_code', 'postal_code__city').order_by('-created_at')
 
         # IT képzések azonosítása a hallgató profiljából
+        # Identifying IT training courses based on student profiles
         if self.request.user.is_authenticated and hasattr(self.request.user, 'student_profile'):
             student_program = self.request.user.student_profile.study_program.name.lower()
 
             # Kulcsszavak, amik IT szakra utalnak
+            # Keywords related to IT
             it_program_keywords = ['informatikus', 'informatika', 'programtervező', 'szoftver', 'rendszergazda']
             is_it_student = any(kw in student_program for kw in it_program_keywords)
 
             # Kulcsszavak, amik IT munkára utalnak a dummy adatok (job_faker) alapján
+            # # Keywords that refer to IT jobs based on dummy data (job_faker)
             it_job_keywords = ['fejlesztő', 'developer', 'mérnök', 'engineer', 'tesztelő', 'adminisztrátor', 'cyber', 'data']
 
             # Q objektumok dinamikus építése az IT szűréshez
+            # Dynamic construction of Q objects for IT filtering
             it_filter = Q()
             for kw in it_job_keywords:
                 it_filter |= Q(title__icontains=kw)
 
             if is_it_student:
                 # IT szakos csak IT munkákat lát
+                # IT majors only see IT jobs
                 queryset = queryset.filter(it_filter)
             else:
-                # Nem IT szakos nem lát IT munkákat (pl. pedegógus a tanári állásokat látja)
+                # Nem IT szakos nem lát IT munkákat (pl. pedagógus a tanári állásokat látja)
+                # Non-IT specialists do not see IT jobs (e.g., teachers see teaching positions).
                 queryset = queryset.exclude(it_filter)
 
             # A hallgató jelentkezésének konkrét státuszának lekérése a gyakorlatra vonatkozóan
+            # Checking the specific status of the student's application for the internship
 
             student_app_status = Application.objects.filter(
                 student=self.request.user.student_profile,
@@ -223,14 +396,16 @@ class StudentJobOfferListView(StudentRequiredMixin, ListView):
             ).values('status')[:1]
             queryset = queryset.annotate(user_application_status=Subquery(student_app_status))
 
-        # Keresés kulcsszó alapján (Cím vagy Leírás)
+        # Keresés kulcsszó alapján (cím vagy leírás)
+        # Search by keyword (Title or Description)
         q = self.request.GET.get('q', '').strip()
         if q:
             queryset = queryset.filter(
                 Q(title__icontains=q) | Q(description__icontains=q)
             )
 
-        # Megye / régió alapú szűrés (region paraméter: Region id)
+        # Megye / régió alapú szűrés (region paraméter: `region_id`)
+        # County/region-based filtering (region parameter: `region_id`)
         region_id = self.request.GET.get('region')
         if region_id:
             queryset = queryset.filter(postal_code__city__region__id=region_id)
@@ -241,10 +416,13 @@ class StudentJobOfferListView(StudentRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         context['search_query'] = self.request.GET.get('q', '')
         # Elérhető régiók listája a szűrőhöz
+        # List of available regions for the filter
         context['regions'] = Region.objects.all().order_by('country__code', 'name')
         context['selected_region'] = self.request.GET.get('region')
         # A template könnyebb testreszabása érdekében beküldjük a már leadott jelentkezéseket
         # így a nézeten feltüntethető, hova lőtte el már a jelentkezését
+        # To make it easier to customize the template, we send in the applications that have already been submitted
+        # so that the view can show where the application has already been sent.
         if self.request.user.is_authenticated:
             current_semester = Semester.objects.filter(is_current=True).first()
 
@@ -275,13 +453,15 @@ class StudentJobOfferListView(StudentRequiredMixin, ListView):
 
 class StudentJobOfferDetailView(StudentRequiredMixin, View):
     """
-    Egy adott hirdetés részleteit mutatja a diáknak, jelentkezési gombbal.
+        hu: Egy adott hirdetés részleteit mutatja a diáknak, jelentkezési gombbal.
+        en: Shows the student the details of a given advertisement, with an application button.
     """
     def get(self, request, pk):
 
         job_offer = get_object_or_404(JobOffer.objects.select_related('company', 'postal_code', 'postal_code__city'), pk=pk, is_active=True)
 
-        # Ellenőrizzük, hogy a diák már jelentkezett-e erre a hirdetésre
+        # Ellenőrizzük, hogy a diák már jelentkezett-e erre az ajánlatra
+        # Check whether the student has already applied for this offer
         application = Application.objects.filter(
             student=request.user.student_profile,
             job_offer=job_offer
@@ -334,7 +514,8 @@ class StudentJobOfferDetailView(StudentRequiredMixin, View):
 
 class StudentApplicationListView(StudentRequiredMixin, ListView):
     """
-    A diák saját magának kilistázhatja a beadott jelentkezéseit.
+        hu: A diák saját magának kilistázhatja a beadott jelentkezéseit.
+        en: Students can list their submitted applications themselves.
     """
     model = Application
     template_name = 'internships/student_application_list.html'
@@ -350,10 +531,12 @@ class StudentApplicationListView(StudentRequiredMixin, ListView):
 
 
 # Cég megtekinti a jelentkezőket
+# Company reviews applicants
 
 class JobOfferApplicantListView(CompanyRequiredMixin, ListView):
     """
-    A cég kilistázza egy adott hirdetésének jelentkezőit.
+        hu: A cég kilistázza egy adott ajánlat jelentkezőit.
+        en: The company lists the applicants for a given offer.
     """
     model = Application
     template_name = 'internships/joboffer_applicants.html'
@@ -400,14 +583,16 @@ class JobOfferApplicantListView(CompanyRequiredMixin, ListView):
             company=self.request.user.company_profile,
             is_approved=True,
         )
-        # Egy üres form példányt is átadunk, amivel a POST kérésnél a státuszt lehet váltani modulárisan
+        # Egy üres űrlap példányt is átadunk, amivel a POST kérésnél a státuszt lehet váltani modulárisan
+        # We also provide an empty form template that can be used to change the status in a modular way in the POST request.
         context['status_form'] = ApplicationStatusUpdateForm()
         return context
 
 
 class UpdateApplicationStatusView(CompanyRequiredMixin, View):
     """
-    A cég frissíti egy hallgató jelentkezésének státuszát, esetleges indoklással.
+        hu: A cég frissíti egy hallgató jelentkezésének státuszát, esetleges indoklással.
+        en: The company updates the status of a student's application, providing a reason if necessary.
     """
     def post(self, request, pk, app_id):
         job_offer = get_object_or_404(JobOffer, pk=pk, company=request.user.company_profile)
@@ -427,9 +612,13 @@ class UpdateApplicationStatusView(CompanyRequiredMixin, View):
 
             # Automatikus lejelentkeztetés logikája - csak ACCEPTED esetén
             # CALLED és RESERVED esetén a diák megtarthatja más jelentkezéseit
+            # Automatic logout logic - only if ACCEPTED
+            # In the case of CALLED and RESERVED, the student may keep their other applications.
             if saved_app.status == Application.StatusChoices.ACCEPTED and saved_app.semester:
                 # Csak az azonos félévben lévő jelentkezéseket vonjuk vissza
                 # PENDING és CALLED státuszú jelentkezéseket is visszavonjuk
+                # We only withdraw applications for the same semester.
+                # We will also withdraw applications with PENDING and CALLED status.
                 other_applications = Application.objects.filter(
                     student=saved_app.student,
                     semester=saved_app.semester,
@@ -444,7 +633,8 @@ class UpdateApplicationStatusView(CompanyRequiredMixin, View):
 
             messages.success(request, "A jelentkezés státusza sikeresen frissítve!")
         else:
-            # Összegyűjtjük a hibaüzeneteket stringként (pl. kötelező indoklás hiánya)
+            # Karakterláncként összegyűjtjük a hibaüzeneteket (pl. kötelező indoklás hiánya)
+            # We collect error messages as strings (e.g., lack of mandatory justification).
             error_msg = " ".join([error for errors in form.errors.values() for error in errors])
             messages.error(request, f"Hiba a frissítés során: {error_msg}")
 
@@ -452,20 +642,30 @@ class UpdateApplicationStatusView(CompanyRequiredMixin, View):
 
 
 # Moderáció (Koordinátorok)
+# Moderation (Coordinators)
 
 class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
     """
-    Koordinátori áttekintő dashboard: 
-    - Saját cégek és pozíciók
-    - Delegált cégek
-    - Függőben lévő cégek és pozíciók
-    - Összes koordinátor és admin
-    - Saját diákok
+        HU:
+        Koordinátori áttekintő dashboard:
+            - Saját cégek és pozíciók
+            - Delegált cégek
+            - Függőben lévő cégek és pozíciók
+            - Összes koordinátor és admin
+            - Saját diákok
+        EN:
+        Coordinator overview dashboard:
+            - Own companies and positions
+            - Delegated companies
+            - Pending companies and positions
+            - All coordinators and admins
+            - Own students
     """
     def get(self, request):
         semester_list = Semester.objects.all().order_by('-name')
 
         # Az aktuális félév kiválasztása
+        # Selecting the current semester
         semester_id = request.GET.get('semester')
         if semester_id:
             try:
@@ -477,10 +677,13 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
 
         # Cégek kiválasztása, ahol a koordinátor jóváhagyó vagy felelős koordinátor.
         # Ez lefedi az "összes hozzám tartozó cég" elvárást.
+        # Selection of companies where the coordinator is an approving or responsible coordinator.
+        # This covers the "all companies belonging to me" requirement.
         my_scope_filter = Q(job_offers__approved_by=request.user) | Q(job_offers__coordinator=request.user)
         my_companies = CompanyProfile.objects.filter(my_scope_filter).distinct().order_by('company_name')
 
         # Delegált (akik engem helyettesnek jelöltek ki)
+        # Delegates (who nominated me as their substitute)
         delegators = request.user.coordinator_profile.delegated_from.all()
         delegator_users = [d.user for d in delegators]
 
@@ -494,9 +697,11 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
         )
 
         # Függőben lévő cégek (még nem jóváhagyott cégek)
+        # Pending companies (companies not yet approved)
         pending_companies = CompanyProfile.objects.filter(is_approved=False).order_by('-created_at')
 
-        # Függőben lévő pozíciók (még nem jóváhagyott álláshirdetések)
+        # Függőben lévő pozíciók (még nem jóváhagyott pozíciók)
+        # Pending positions (job postings that have not yet been approved)
         pending_job_offers = JobOffer.objects.filter(
             is_approved=False
         ).select_related('company', 'postal_code', 'postal_code__city').order_by('-created_at')
@@ -526,20 +731,25 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
             Q(job_offer__approved_by__in=delegator_users) | Q(job_offer__coordinator__in=delegator_users),
         )
 
-        # Koordinátori kérelmek, ahol én vagyok a current_reviewer és pending státuszban van
+        # Koordinátori kérelmek, ahol én vagyok a `current_reviewer` és függő státuszban van
+        # Coordinator requests where I am the `current_reviewer` and the status is pending
         pending_requests = CoordinatorRequest.objects.filter(
             current_reviewer=request.user,
             status=CoordinatorRequest.StatusChoices.PENDING
         ).select_related('job_offer__company', 'requester').order_by('-created_at')
 
         # Összes koordinátor és admin lista
+        # List of all coordinators and administrators
         user_model = get_user_model()
         all_coordinators = CoordinatorProfile.objects.select_related('user').order_by('user__username')
         all_admins = user_model.objects.filter(is_staff=True).order_by('username')
 
-        # Helyettesítő form
+        # Delegáló űrlap
+        # Delegation form
         delegation_form = CoordinatorDelegationForm(instance=request.user.coordinator_profile)
-        # Pozíció átadás form
+
+        # Pozíció átadás űrlap
+        # Position transfer form
         my_jobs = JobOffer.objects.filter(approved_by=request.user).select_related('company').order_by('company__company_name', 'title')
         transfer_form = JobOfferTransferForm(my_jobs, request.user)
         company_transfer_form = CompanyTransferForm(my_companies, request.user)
@@ -565,7 +775,8 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
 
 class CoordinatorDelegationUpdateView(CoordinatorRequiredMixin, UpdateView):
     """
-    Kiválasztott helyettesítők frissítése a koordinátor számára.
+        hu: Kiválasztott helyettesítők frissítése a koordinátor számára.
+        en: Update selected substitutes for the coordinator.
     """
     model = CoordinatorProfile
     form_class = CoordinatorDelegationForm
@@ -580,8 +791,12 @@ class CoordinatorDelegationUpdateView(CoordinatorRequiredMixin, UpdateView):
 
 class JobOfferTransferView(CoordinatorRequiredMixin, View):
     """
-    Egy kiválasztott pozíció koordinátori kezelésének átadása egy másik koordinátornak.
-    Ez pozíciószintű átadás: az adott hirdetés `approved_by` mezőjét írjuk át.
+        HU:
+            Egy kiválasztott pozíció koordinátori kezelésének átadása egy másik koordinátornak.
+            Ez pozíciószintű átadás: az adott ajánlat `approved_by` mezőjét írjuk át.
+        EN:
+            Transferring the management of a selected position coordinator to another coordinator.
+            This is a position-level transfer: we overwrite the `approved_by` field of the given offer.
     """
     def post(self, request):
         my_jobs = JobOffer.objects.filter(approved_by=request.user)
@@ -591,7 +806,8 @@ class JobOfferTransferView(CoordinatorRequiredMixin, View):
             job_offer = form.cleaned_data['job_offer']
             new_coordinator = form.cleaned_data['new_coordinator']
 
-            # Frissítjük a hirdetést amit ez a felhasználó hagyott jóvá
+            # Frissítjük az ajánlatot amit ez a felhasználó hagyott jóvá
+            # We are updating the offer that this user has approved
             job_offer.approved_by = new_coordinator
             job_offer.save()
 
@@ -604,9 +820,14 @@ class JobOfferTransferView(CoordinatorRequiredMixin, View):
 
 class CompanyTransferView(CoordinatorRequiredMixin, View):
     """
-    Teljes cégszintű koordinátori átadás.
-    A kiválasztott céghez tartozó, a jelenlegi koordinátorhoz kapcsolódó hirdetéseken
-    a jóváhagyói és felelős koordinátori mező átadásra kerül.
+        HU:
+            Teljes cégszintű koordinátori átadás.
+            A kiválasztott céghez tartozó, a jelenlegi koordinátorhoz kapcsolódó hirdetéseken
+            a jóváhagyói és felelős koordinátori mező átadásra kerül.
+        EN:
+            Company-wide coordinator transfer.
+            In advertisements associated with the selected company and linked to the current coordinator,
+            the approver and responsible coordinator fields will be transferred.
     """
     def post(self, request):
         my_companies = CompanyProfile.objects.filter(
@@ -621,7 +842,8 @@ class CompanyTransferView(CoordinatorRequiredMixin, View):
         company = form.cleaned_data['company']
         new_coordinator = form.cleaned_data['new_coordinator']
 
-        # Csak az aktuális koordinátor hatáskörébe tartozó hirdetéseken végzünk átadást.
+        # Csak az aktuális koordinátor hatáskörébe tartozó hirdetéseken végzünk átadást
+        # We only transfer advertisements that fall within the scope of the current coordinator's authority
         managed_jobs_qs = JobOffer.objects.filter(company=company).filter(
             Q(approved_by=request.user) | Q(coordinator=request.user)
         )
@@ -648,7 +870,8 @@ class CompanyTransferView(CoordinatorRequiredMixin, View):
 
 class JobOfferModerationListView(CoordinatorRequiredMixin, ListView):
     """
-    Koordinátorok listanézete a még jóváhagyásra váró álláshirdetésekről.
+        hu: Koordinátorok listanézete a még jóváhagyásra váró lehetőségekről.
+        en: List of coordinators for offers awaiting approval.
     """
     model = JobOffer
     template_name = 'internships/joboffer_moderation_list.html'
@@ -666,18 +889,21 @@ class JobOfferModerationListView(CoordinatorRequiredMixin, ListView):
 
 class CoordinatorJobOfferDetailView(CoordinatorRequiredMixin, View):
     """
-    Részletes nézet a koordinátorok számára a moderálandó hirdetésekről.
+        hu: Részletes nézet a koordinátorok számára a moderálandó kínálatról.
+        en: Detailed view for coordinators about offers to be moderated.
     """
     def get(self, request, pk):
         job_offer = get_object_or_404(JobOffer.objects.select_related('company', 'postal_code', 'postal_code__city', 'company__user'), pk=pk)
 
         # Cég összes koordinátorának listázása
+        # List all coordinators in the company
         company_coordinators = JobOffer.objects.filter(
             company=job_offer.company,
             coordinator__isnull=False
         ).select_related('coordinator', 'coordinator__coordinator_profile').values_list('coordinator', 'coordinator__first_name', 'coordinator__last_name', 'coordinator__email').distinct()
 
         # Formázott koordinátor lista
+        # Formatted coordinator list
         coordinators_list = [
             {
                 'full_name': f"{first_name} {last_name}".strip() or email.split('@')[0],
@@ -687,6 +913,7 @@ class CoordinatorJobOfferDetailView(CoordinatorRequiredMixin, View):
         ]
 
         # Foglalt helyek számítása
+        # Calculation of reserved seats
         filled_positions = Application.objects.filter(
             job_offer=job_offer,
             status=Application.StatusChoices.ACCEPTED
@@ -701,7 +928,8 @@ class CoordinatorJobOfferDetailView(CoordinatorRequiredMixin, View):
 
 class JobOfferApproveView(CoordinatorRequiredMixin, View):
     """
-    Kiválasztott álláshirdetés jóváhagyása vagy elutasítása.
+        hu: Kiválasztott pozíció jóváhagyása vagy elutasítása.
+        en: Approval or rejection of selected position.
     """
     def post(self, request, pk):
         job_offer = get_object_or_404(JobOffer, pk=pk)
@@ -721,12 +949,16 @@ class JobOfferApproveView(CoordinatorRequiredMixin, View):
         return redirect('internships:moderation_list')
 
 
-# GYAKORLATI NAPLÓ
-
+# GYAKORLATI MUNKANAPLÓ
+# PRACTICAL WORK DIARY
 class InternshipLogListView(StudentRequiredMixin, ListView):
     """
-    Diák: Saját naplóbejegyzéseinek listázása egy adott jelentkezéshez (ami ACCEPTED).
-    Az aktuális óraszámot is kiszámolja a sablon számára.
+        HU:
+            Diák: Saját naplóbejegyzéseinek listázása egy adott jelentkezéshez (ami ACCEPTED).
+            Az aktuális óraszámot is kiszámolja a sablon számára.
+        EN:
+            Student: Listing your own diary entries for a specific application (which is ACCEPTED).
+            It also calculates the current number of hours for the template.
     """
     model = InternshipLog
     template_name = 'internships/internship_log_student.html'
@@ -750,10 +982,12 @@ class InternshipLogListView(StudentRequiredMixin, ListView):
         context['application'] = self.application
 
         # Összes ledolgozott óra számítása
+        # Calculation of total hours worked
         total_hours = sum(log.hours_worked for log in context['logs'])
         context['total_hours'] = total_hours
 
         # A kötelező óraszámot a hallgató képzési szintje határozza meg
+        # The number of compulsory hours is determined by the student's level of education
         context['required_hours'] = self.application.student.required_internship_hours
 
         return context
@@ -761,7 +995,8 @@ class InternshipLogListView(StudentRequiredMixin, ListView):
 
 class InternshipLogCreateView(StudentRequiredMixin, CreateView):
     """
-    Diák: Új napló bejegyzés rögzítése.
+        hu: Diák: Új napló bejegyzés rögzítése.
+        en: Student: Recording a new diary entry.
     """
     model = InternshipLog
     form_class = InternshipLogForm
@@ -804,14 +1039,18 @@ class InternshipLogCreateView(StudentRequiredMixin, CreateView):
 
 class InternshipLogUpdateView(StudentRequiredMixin, UpdateView):
     """
-    Diák: Meglévő, MÉG NEM HITELESÍTETT napló bejegyzés módosítása.
+        hu: Diák: Meglévő, MÉG NEM HITELESÍTETT napló bejegyzés módosítása.
+        en: Student: Modification of an existing, NOT YET VERIFIED diary (log) entry.
     """
     model = InternshipLog
     form_class = InternshipLogForm
     template_name = 'internships/internship_log_student_form.html'
 
     def get_queryset(self):
-        """Csak a saját és még alá nem írt bejegyzéseket szerkesztheti."""
+        """
+            hu: Csak a saját és még alá nem írt bejegyzéseket szerkesztheti.
+            en: Can only edit own posts (diary notes) and posts (diary notes) that have not yet been signed.
+        """
         return InternshipLog.objects.filter(
             application__student=self.request.user.student_profile,
             employer_signed=False,
@@ -833,25 +1072,57 @@ class InternshipLogUpdateView(StudentRequiredMixin, UpdateView):
 
 class SignatureGenerateVerifyView(LoginRequiredMixin, View):
     """
-    API végpont a 6 jegyű hitelesítési kód generálásához és ellenőrzéséhez.
-    Mind a diák, mind a mentor ezt használja az 'InternshipLog' véglegesítéséhez.
+        HU:
+            API végpont a 6 jegyű hitelesítési kód generálásához és ellenőrzéséhez.
+            Mind a diák, mind a mentor ezt használja az 'InternshipLog' véglegesítéséhez.
+        EN:
+            API endpoint for generating and verifying the 6-digit authentication code.
+            Both the student and mentor use this to finalize the 'InternshipLog'.
     """
+
+    def _get_lockout_keys(self, request, log_id):
+        base = f"signature_auth_{request.user.id}_{log_id}"
+        return f"{base}_attempts", f"{base}_lockout"
+
+    def _get_lockout_seconds_left(self, request, log_id):
+        _, lockout_key = self._get_lockout_keys(request, log_id)
+        unlock_at = cache.get(lockout_key)
+        if not unlock_at:
+            return 0
+        return max(1, int(unlock_at - timezone.now().timestamp()))
 
     def get(self, request, log_id):
         # 1. Kód generálása (megnyitotta a modalt)
+        # 1. Generate code (opened the modal)
         log = get_object_or_404(InternshipLog, id=log_id)
 
         # Jogosultság ellenőrzése
+        # Authorization check
         is_student = hasattr(request.user, 'student_profile') and log.application.student == request.user.student_profile
         is_employer = hasattr(request.user, 'company_profile') and log.application.job_offer.company == request.user.company_profile
 
         if not (is_student or is_employer):
             return JsonResponse({'error': 'Nincs jogosultságod ehhez a bejegyzéshez.'}, status=403)
 
+        # Brute-force kizárás esetén új kód sem kérhető
+        # In the event of a brute-force lockout, a new code cannot be requested.
+        retry_after = self._get_lockout_seconds_left(request, log_id)
+        if retry_after > 0:
+            return JsonResponse(
+                {
+                    'error': 'Túl sok hibás hitelesítési próbálkozás.',
+                    'locked': True,
+                    'retry_after': retry_after,
+                },
+                status=429,
+            )
+
         # Generálunk egy 6 jegyű kódot
+        # We generate a 6-digit code
         auth_code = str(random.randint(100000, 999999))
 
         # Eltároljuk a session-ben a kódhoz tartozó log ID-t és a lejárati időt (20 másodperc = kb. 25-öt hagyunk hálózati késéssel)
+        # We store the log ID associated with the code and the expiration time (20 seconds = approx. 25 seconds for network delay) in the session
         expire_at = timezone.now() + timezone.timedelta(seconds=25)
 
         request.session[f'auth_code_{log_id}'] = {
@@ -863,6 +1134,7 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
 
     def post(self, request, log_id):
         # 2. Kód ellenőrzése és lementése (rányomott a hitelesítésre)
+        # 2. Verify and save the code (pressed for authentication)
         log = get_object_or_404(InternshipLog, id=log_id)
         submitted_code = request.POST.get('code')
 
@@ -872,20 +1144,61 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
         if not (is_student or is_employer):
             return JsonResponse({'success': False, 'message': 'Nincs jogosultságod ehhez a bejegyzéshez.'}, status=403)
 
+        max_attempts = getattr(settings, 'SIGNATURE_MAX_ATTEMPTS', 5)
+        lockout_seconds = getattr(settings, 'SIGNATURE_LOCKOUT_SECONDS', 300)
+        attempts_key, lockout_key = self._get_lockout_keys(request, log_id)
+
+        retry_after = self._get_lockout_seconds_left(request, log_id)
+        if retry_after > 0:
+            return JsonResponse(
+                {
+                    'success': False,
+                    'message': 'Túl sok hibás hitelesítési próbálkozás. Próbáld újra később.',
+                    'locked': True,
+                    'retry_after': retry_after,
+                },
+                status=429,
+            )
+
         session_data = request.session.get(f'auth_code_{log_id}')
 
         if not session_data:
             return JsonResponse({'success': False, 'message': 'Nem található érvényes kód. Kérj újat!'})
 
         # Lejárt-e az idő?
+        # Is the time up?
         if timezone.now().timestamp() > session_data['expire_at']:
             del request.session[f'auth_code_{log_id}']
             return JsonResponse({'success': False, 'message': 'A kód érvényessége lejárt (20 másodperc).'})
 
         if session_data['code'] != submitted_code:
-            return JsonResponse({'success': False, 'message': 'Hibás biztonsági kód!'})
+            attempts = cache.get(attempts_key, 0) + 1
+            if attempts >= max_attempts:
+                unlock_at = timezone.now().timestamp() + lockout_seconds
+                cache.set(lockout_key, unlock_at, lockout_seconds)
+                cache.delete(attempts_key)
+                return JsonResponse(
+                    {
+                        'success': False,
+                        'message': 'Túl sok hibás kód. A hitelesítés ideiglenesen zárolva lett.',
+                        'locked': True,
+                        'retry_after': lockout_seconds,
+                    },
+                    status=429,
+                )
+
+            cache.set(attempts_key, attempts, lockout_seconds)
+            return JsonResponse(
+                {
+                    'success': False,
+                    'message': f'Hibás biztonsági kód! Még {max_attempts - attempts} próbálkozásod maradt.',
+                    'locked': False,
+                    'attempts_left': max_attempts - attempts,
+                }
+            )
 
         # Ha minden jó, rögzítjük az aláírást
+        # If everything is OK, we will record the signature.
         if is_student:
             log.student_signed = True
             log.student_signed_at = timezone.now()
@@ -895,7 +1208,11 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
 
         log.save()
 
-        # Töröljük a session-ből a biztonság kedvéért
+        cache.delete(attempts_key)
+        cache.delete(lockout_key)
+
+        # Töröljük a munkamenetből a biztonság kedvéért
+        # Delete from session for security reasons
         del request.session[f'auth_code_{log_id}']
 
         return JsonResponse({'success': True, 'message': 'Sikeres hitelesítés!'})
@@ -903,7 +1220,8 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
 
 class EmployerInternshipLogListView(CompanyRequiredMixin, ListView):
     """
-    Munkáltató: Egy kiválasztott diák (Application) gyakorlati naplójának megtekintése és jóváhagyása.
+        hu: Munkáltató: Egy kiválasztott diák (Application) gyakorlati naplójának megtekintése és jóváhagyása.
+        en: Employer: Review and approve the practical training log of a selected student (Application).
     """
     model = InternshipLog
     template_name = 'internships/internship_log_employer.html'
@@ -927,6 +1245,7 @@ class EmployerInternshipLogListView(CompanyRequiredMixin, ListView):
         context['application'] = self.application
 
         # Összesített óraszám kiszámítása a cégnek is
+        # Calculation of total hours for the company as well
         total_hours = sum(log.hours_worked for log in context['logs'])
         context['total_hours'] = total_hours
 
@@ -937,7 +1256,8 @@ class EmployerInternshipLogListView(CompanyRequiredMixin, ListView):
 
 class CoordinatorInternshipLogListView(CoordinatorRequiredMixin, ListView):
     """
-    Koordinátor: Egy kiválasztott diák (Application) gyakorlati naplójának megtekintése (Csak olvasható).
+        hu: Koordinátor: Egy kiválasztott diák (Application) gyakorlati naplójának megtekintése (csak olvasható).
+        en: Coordinator: Viewing the practical diary of a selected student (Application) (read-only).
     """
     model = InternshipLog
     template_name = 'internships/internship_log_coordinator.html'
@@ -953,6 +1273,35 @@ class CoordinatorInternshipLogListView(CoordinatorRequiredMixin, ListView):
             pk=self.kwargs['application_id'],
             status=Application.StatusChoices.ACCEPTED
         )
+
+        # Jogosultság ellenőrzése: láthatja a jóváhagyó, a felelős koordinátor, illetve ezek delegált helyettesítője
+        # Authorization check: visible to the approver, the responsible coordinator, and their delegated substitutes
+        approver = getattr(self.application.job_offer, 'approved_by', None)
+        responsible_coordinator = getattr(self.application.job_offer, 'coordinator', None)
+        allowed = False
+
+        for authority_user in [approver, responsible_coordinator]:
+            if not authority_user:
+                continue
+            if self.request.user == authority_user:
+                allowed = True
+                break
+
+            authority_profile = getattr(authority_user, 'coordinator_profile', None)
+            if authority_profile and self.request.user.coordinator_profile in authority_profile.delegates.all():
+                allowed = True
+                break
+
+        if approver is None and responsible_coordinator is None:
+            # Ha sem jóváhagyó, sem felelős koordinátor nincs rendelve,
+            # marad az általános koordinátori jogosultság.
+            # If neither an approver nor a responsible coordinator has been assigned,
+            # the general coordinator's rights remain in effect.
+            allowed = True
+
+        if not allowed:
+            raise PermissionDenied("Nincs jogosultságod ennek a gyakorlati naplónak a megtekintéséhez.")
+
         return InternshipLog.objects.filter(application=self.application).order_by('-date', '-created_at')
 
     def get_context_data(self, **kwargs):
@@ -969,7 +1318,8 @@ class CoordinatorInternshipLogListView(CoordinatorRequiredMixin, ListView):
 
 class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
     """
-    Koordinátor hitelesíti és lezárja a hallgató gyakorlatát, megjegyzést is fűzve hozzá.
+        hu: Koordinátor hitelesíti és lezárja a hallgató gyakorlatát, megjegyzést is fűzve hozzá.
+        en: The coordinator validates and closes the student's internship, adding comments.
     """
     def post(self, request, application_id):
         application = get_object_or_404(
@@ -978,8 +1328,8 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
             status=Application.StatusChoices.ACCEPTED
         )
 
-        # Jogosultság ellenőrzése: lezárhatja a jóváhagyó, a felelős koordinátor,
-        # illetve ezek delegált helyettesítője.
+        # Jogosultság ellenőrzése: lezárhatja a jóváhagyó, a felelős koordinátor, illetve ezek delegált helyettesítője.
+        # Authorization check: can be closed by the approver, the responsible coordinator, or their delegated substitute.
         if not hasattr(request.user, 'coordinator_profile'):
             return HttpResponseForbidden("Nincs jogosultságod lezárni ezt a gyakorlatot.")
 
@@ -1002,6 +1352,8 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
         if approver is None and responsible_coordinator is None:
             # Ha sem jóváhagyó, sem felelős koordinátor nincs rendelve (ritka eset),
             # marad az általános koordinátori jogosultság.
+            # If neither an approver nor a responsible coordinator has been assigned (rare case),
+            # the general coordinator's rights remain.
             allowed = True
 
         if not allowed:
@@ -1017,7 +1369,8 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
         application.closure_reason = closure_reason
         application.save()
 
-        # Értesítjük a hallgatót és a cég kapcsolattartóját e-mailben (ha van beállítva cím).
+        # Értesítjük a hallgatót és a cég kapcsolattartóját e-mailben (ha van beállítva cím)
+        # We will notify the student and the company contact person by email (if an address has been set up)
         student_email = getattr(application.student.user, 'email', None)
         employer_user = getattr(application.job_offer.company, 'user', None)
         employer_email = getattr(employer_user, 'email', None) if employer_user else None
@@ -1039,7 +1392,9 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
         )
 
         # Nem küldünk tényleges e-mailt a fejlesztői/próba környezetben.
-        # Helyette naplózzuk, hogy milyen értesítések történnének (simulált).
+        # Helyette naplózzuk, hogy milyen értesítések történnének (szimulált).
+        # We do not send actual emails in the developer/test environment.
+        # Instead, we log what notifications would be sent (simulated).
         logger = logging.getLogger(__name__)
         if student_email:
             logger.info('Simulated notification to student %s: %s', student_email, subject)
@@ -1054,12 +1409,18 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
 
 class InternshipLogPDFPrintView(LoginRequiredMixin, View):
     """
-    "PDF generáló" / Nyomtatható nézet a szakmai gyakorlati naplóhoz.
-    CSS Media Print segítségével tiszta A4-es dokumentum formázással.
-    Biztonsági validációt végez: ellenőrzi a session aktívitását és a felhasználó jogosultságait.
+        HU:
+            "PDF generáló" / Nyomtatható nézet a szakmai gyakorlati naplóhoz.
+            CSS Media Print segítségével tiszta A4-es dokumentum formázással.
+            Biztonsági validációt végez: ellenőrzi a session aktívitását és a felhasználó jogosultságait.
+        EN:
+            "PDF generator" / Printable view for the professional practice log.
+            With CSS Media Print, you get clean A4 document formatting.
+            Performs security validation: checks session activity and user permissions.
     """
     def get(self, request, application_id):
-        # Explicit session ellenőrzés: ha lejárt, hitelesítés nélkül nem nyomtathat
+        # Explicit munkamenet ellenőrzés: ha lejárt, hitelesítés nélkül nem nyomtathat
+        # Explicit session check: if expired, cannot print without authentication
         if not request.user.is_authenticated:
             return HttpResponseForbidden("Hitelesítésed lejárt! Kérjük, jelentkezz be újra a nyomtatáshoz.")
 
@@ -1070,6 +1431,7 @@ class InternshipLogPDFPrintView(LoginRequiredMixin, View):
         )
 
         # Jogosultság ellenőrzése
+        # Authorization check
         is_student = hasattr(request.user, 'student_profile') and application.student == request.user.student_profile
         is_employer = hasattr(request.user, 'company_profile') and application.job_offer.company == request.user.company_profile
         is_coordinator = hasattr(request.user, 'coordinator_profile')
@@ -1090,7 +1452,7 @@ class InternshipLogPDFPrintView(LoginRequiredMixin, View):
         all_student_signed = has_logs and not logs.filter(student_signed=False).exists()
         all_employer_signed = has_logs and not logs.filter(employer_signed=False).exists()
 
-        # PDF fájlnév: neptunkód__Edu_Jobs__datetime.pdf
+        # PDF fájlnév/file name: neptun__Edu_Jobs__datetime.pdf
         neptun_code = application.student.user.username.upper()
         pdf_timestamp = timezone.now().strftime('%Y%m%d_%H%M%S')
         pdf_filename = f"{neptun_code}__Edu_Jobs__{pdf_timestamp}.pdf"
@@ -1109,26 +1471,34 @@ class InternshipLogPDFPrintView(LoginRequiredMixin, View):
 
         response = render(request, 'internships/internship_log_print.html', context)
         # PDF letöltési nevet állítunk be: a böngésző "Mentés PDF-ként" opción ezt használja
+        # Set PDF download name: the browser's "Save as PDF" option uses this
         response['Content-Disposition'] = f'inline; filename="{pdf_filename}"'
         return response
 
 
 # Koordinátori kérelmek kezelése
+# Handling coordinator requests
 
 class VolunteerAsCoordinatorView(CoordinatorRequiredMixin, View):
     """
-    Koordinátor vállalhatja egy JobOffer koordinálását.
-    Létrejön egy pending státuszú CoordinatorRequest, amely értesítésre vár.
+        HU:
+            Koordinátor vállalhatja egy JobOffer koordinálását.
+            Létrejön egy függő állapotú CoordinatorRequest, amely értesítésre vár.
+        EN:
+            A coordinator can take on the coordination of a JobOffer.
+            A CoordinatorRequest with pending status is created, awaiting notification.
     """
     def post(self, request, pk):
         job_offer = get_object_or_404(JobOffer, pk=pk)
 
         # Ellenőrzés: van-e már koordinátora?
+        # Check: Does it already have a coordinator?
         if job_offer.coordinator:
             messages.error(request, "Ennek a pozíciónak már van koordinátora.")
             return redirect(EMPLOYER_PROFILE_DETAIL_URL_NAME, pk=job_offer.company.pk)
 
-        # Ellenőrzés: van-e már pending kérelme ennek a koordinátornak?
+        # Ellenőrzés: van-e már függő kérelme ennek a koordinátornak?
+        # Check: Does this coordinator already have a pending request?
         existing_request = CoordinatorRequest.objects.filter(
             job_offer=job_offer,
             requester=request.user,
@@ -1140,10 +1510,11 @@ class VolunteerAsCoordinatorView(CoordinatorRequiredMixin, View):
             return redirect(EMPLOYER_PROFILE_DETAIL_URL_NAME, pk=job_offer.company.pk)
 
         # Létrehozzuk a kérelmet
+        # We create the application
         CoordinatorRequest.objects.create(
             job_offer=job_offer,
             requester=request.user,
-            current_reviewer=request.user,  # Kezdetben saját magát értesíti, de ez lehet más is
+            current_reviewer=request.user,  # Kezdetben saját magát értesíti, de ez lehet más is  # Initially, it notifies itself, but it could be someone else
             status=CoordinatorRequest.StatusChoices.PENDING
         )
 
@@ -1153,34 +1524,44 @@ class VolunteerAsCoordinatorView(CoordinatorRequiredMixin, View):
 
 class AcceptCoordinatorRequestView(CoordinatorRequiredMixin, View):
     """
-    A koordinátor elfogadja a saját kérelmét vagy egy továbbított kérelmet.
-    A job_offer.coordinator mező beállításra kerül, a kérelem státusza ACCEPTED lesz.
-    Minden egyéb pending kérelem erre a pozícióra automatikusan WITHDRAWN-né válik ("elkelt").
+        HU:
+            A koordinátor elfogadja a saját kérelmét vagy egy továbbított kérelmet.
+            A job_offer.coordinator mező beállításra kerül, a kérelem státusza ACCEPTED lesz.
+            Minden egyéb pending kérelem erre a pozícióra automatikusan WITHDRAWN-né válik ("elkelt").
+        EN:
+            The coordinator accepts their own application or a forwarded application.
+            The job_offer.coordinator field is set, and the application status becomes ACCEPTED.
+            All other pending applications for this position automatically become WITHDRAWN ("filled").
     """
     def post(self, request, pk):
         coord_request = get_object_or_404(CoordinatorRequest, pk=pk)
 
-        # Ellenőrzés: csak a current_reviewer fogadhatja el
+        # Ellenőrzés: csak a `current_reviewer` fogadhatja el
+        # Review: only `current_reviewer` can accept
         if coord_request.current_reviewer != request.user:
             messages.error(request, "Nincs jogosultságod elfogadni ezt a kérelmet.")
             return redirect(COORDINATOR_DASHBOARD_URL_NAME)
 
-        # Ellenőrzés: a kérelem pending állapotban van-e?
+        # Ellenőrzés: a kérelem függő állapotban van-e?
+        # Check: Is the request pending?
         if coord_request.status != CoordinatorRequest.StatusChoices.PENDING:
             messages.error(request, COORDINATOR_REQUEST_NOT_PROCESSABLE_MSG)
             return redirect(COORDINATOR_DASHBOARD_URL_NAME)
 
         # Elfogadás: beállítjuk a koordinátort
+        # Acceptance: we set the coordinator
         job_offer = coord_request.job_offer
         job_offer.coordinator = coord_request.requester
         job_offer.save()
 
         # Státusz frissítése
+        # Status update
         coord_request.status = CoordinatorRequest.StatusChoices.ACCEPTED
         coord_request.resolved_at = timezone.now()
         coord_request.save()
 
         # Minden egyéb pending kérelem erre a pozícióra "elkelt" státuszt kap
+        # All other pending applications for this position will be given "filled" status
         CoordinatorRequest.objects.filter(
             job_offer=job_offer,
             status=CoordinatorRequest.StatusChoices.PENDING
@@ -1195,28 +1576,33 @@ class AcceptCoordinatorRequestView(CoordinatorRequiredMixin, View):
 
 class RejectCoordinatorRequestView(CoordinatorRequiredMixin, View):
     """
-    A koordinátor elutasítja a kérelmet indoklással.
+        hu: A koordinátor elutasítja a kérelmet indoklással.
+        en: The coordinator rejects the request with justification.
     """
     def post(self, request, pk):
         coord_request = get_object_or_404(CoordinatorRequest, pk=pk)
 
-        # Ellenőrzés: csak a current_reviewer utasíthatja el
+        # Ellenőrzés: csak a `current_reviewer` utasíthatja el
+        # Review: only `current_reviewer` can reject
         if coord_request.current_reviewer != request.user:
             messages.error(request, "Nincs jogosultságod elutasítani ezt a kérelmet.")
             return redirect(COORDINATOR_DASHBOARD_URL_NAME)
 
-        # Ellenőrzés: a kérelem pending állapotban van-e?
+        # Ellenőrzés: a kérelem függő állapotban van-e?
+        # Check: Is the request pending?
         if coord_request.status != CoordinatorRequest.StatusChoices.PENDING:
             messages.error(request, COORDINATOR_REQUEST_NOT_PROCESSABLE_MSG)
             return redirect(COORDINATOR_DASHBOARD_URL_NAME)
 
         # Indoklás kötelező
+        # Justification required
         rejection_reason = request.POST.get('rejection_reason', '').strip()
         if not rejection_reason:
             messages.error(request, "Az elutasításhoz kötelező indoklást megadni.")
             return redirect(COORDINATOR_DASHBOARD_URL_NAME)
 
         # Elutasítás
+        # Rejection
         coord_request.status = CoordinatorRequest.StatusChoices.REJECTED
         coord_request.rejection_reason = rejection_reason
         coord_request.resolved_at = timezone.now()
@@ -1228,24 +1614,32 @@ class RejectCoordinatorRequestView(CoordinatorRequiredMixin, View):
 
 class ForwardCoordinatorRequestView(CoordinatorRequiredMixin, View):
     """
-    A koordinátor továbbítja a kérelmet egy másik koordinátornak.
-    A current_reviewer mező frissítésre kerül, a státusz FORWARDED lesz egy pillanatra,
-    majd újra PENDING, hogy az új reviewer dönthessen róla.
+        HU:
+            A koordinátor továbbítja a kérelmet egy másik koordinátornak.
+            A current_reviewer mező frissítésre kerül, a státusz FORWARDED lesz egy pillanatra,
+            majd újra PENDING, hogy az új reviewer dönthessen róla.
+        EN:
+            The coordinator forwards the request to another coordinator.
+            The current_reviewer field is updated, the status becomes FORWARDED for a moment,
+            then PENDING again so that the new reviewer can decide on it.
     """
     def post(self, request, pk):
         coord_request = get_object_or_404(CoordinatorRequest, pk=pk)
 
-        # Ellenőrzés: csak a current_reviewer továbbíthatja
+        # Ellenőrzés: csak a `current_reviewer` továbbíthatja
+        # Review: only `current_reviewer` can forward
         if coord_request.current_reviewer != request.user:
             messages.error(request, "Nincs jogosultságod továbbítani ezt a kérelmet.")
             return redirect(COORDINATOR_DASHBOARD_URL_NAME)
 
-        # Ellenőrzés: a kérelem pending állapotban van-e?
+        # Ellenőrzés: a kérelem függő állapotban van-e?
+        # Check: Is the request pending?
         if coord_request.status != CoordinatorRequest.StatusChoices.PENDING:
             messages.error(request, COORDINATOR_REQUEST_NOT_PROCESSABLE_MSG)
             return redirect(COORDINATOR_DASHBOARD_URL_NAME)
 
         # Új reviewer kiválasztása (user_id)
+        # Selecting a new reviewer (user_id)
         new_reviewer_id = request.POST.get('new_reviewer')
         forward_reason = request.POST.get('forward_reason', '').strip()
 
@@ -1258,6 +1652,7 @@ class ForwardCoordinatorRequestView(CoordinatorRequiredMixin, View):
             new_reviewer = user_model.objects.get(pk=new_reviewer_id)
 
             # Ellenőrzés: az új reviewer koordinátor-e?
+            # Check: Is the new reviewer a coordinator?
             if not hasattr(new_reviewer, 'coordinator_profile'):
                 messages.error(request, "A kiválasztott felhasználó nem koordinátor.")
                 return redirect(COORDINATOR_DASHBOARD_URL_NAME)
@@ -1269,7 +1664,7 @@ class ForwardCoordinatorRequestView(CoordinatorRequiredMixin, View):
         # Továbbítás
         coord_request.current_reviewer = new_reviewer
         coord_request.rejection_reason = f"Továbbítva: {forward_reason}" if forward_reason else "Továbbítva"
-        coord_request.status = CoordinatorRequest.StatusChoices.PENDING  # Marad pending, csak új reviewer
+        coord_request.status = CoordinatorRequest.StatusChoices.PENDING  # Marad pending, csak új reviewer  # Remains pending, only new reviewer
         coord_request.save()
 
         messages.success(request, f"Kérelmet sikeresen továbbítottad {new_reviewer.get_full_name() or new_reviewer.username} koordinátornak.")

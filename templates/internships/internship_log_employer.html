@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}Gyakornoki napló jóváhagyása - {{ application.student.user.get_full_name }} | EduJobs{% endblock title %}
+{% block title %}Gyakornoki napló jóváhagyása - {{ application.student.user.username|upper }}{% endblock title %}
 
 {% block content %}
 <div class="row mb-4">
     <div class="col-md-8">
         <h2 class="mb-1"><i class="bi bi-person-workspace me-2 text-primary"></i>Gyakornoki napló</h2>
-        <p class="text-muted mb-0"><strong>{{ application.student.user.get_full_name }}</strong> hallgató ({{ application.job_offer.title }}) munkanaplója.</p>
+        <p class="text-muted mb-0"><strong>{{ application.student.user.get_full_name }}</strong> (<span class="fw-bold">{{ application.student.user.username|upper }}</span>) ({{ application.job_offer.title }}) munkanaplója.</p>
     </div>
     <div class="col-md-4 text-md-end mt-3 mt-md-0 d-flex align-items-center justify-content-md-end">
         <a href="{% url 'internships:joboffer_applicants' application.job_offer.id %}" class="btn btn-outline-secondary me-2">
@@ -99,7 +99,18 @@
                     <tr>
                         <td colspan="5" class="text-center py-5 text-muted">
                             <i class="bi bi-inbox fs-1 d-block mb-3"></i>
-                            A diák még nem rögzített munkanapokat.
+                            {% if application.coordinator_approved %}
+                                <div class="fw-bold mb-2">A gyakorlat naplóbejegyzés nélkül került lezárásra.</div>
+                                {% if application.coordinator_comment %}
+                                    <div><strong>Lezárás indoklása:</strong> {{ application.coordinator_comment }}</div>
+                                {% elif application.closure_reason %}
+                                    <div><strong>Lezárás oka:</strong> {{ application.get_closure_reason_display }}</div>
+                                {% else %}
+                                    <div><strong>Lezárás oka:</strong> Koordinátor által rögzített lezárás.</div>
+                                {% endif %}
+                            {% else %}
+                                A diák még nem rögzített munkanapokat.
+                            {% endif %}
                         </td>
                     </tr>
                     {% endfor %}
@@ -135,6 +146,7 @@
                 <span class="text-muted small" id="authCodeTimer">Betöltés...</span>
                 <div>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Mégse</button>
+                    <button type="button" class="btn btn-outline-success" id="requestNewCodeBtn" disabled>Új kód kérése</button>
                     <button type="button" class="btn btn-success fw-bold px-4" id="confirmSignatureBtn" disabled>Jóváhagyás</button>
                 </div>
             </div>
@@ -146,6 +158,10 @@
 
 {% block extra_js %}
 <script>
+    function lockoutStorageKey(logId) {
+        return `signature_lockout_until_${logId}`;
+    }
+
     document.addEventListener('DOMContentLoaded', function() {
         const signatureModal = document.getElementById('signatureModal');
         const authCodeDisplay = document.getElementById('authCodeDisplay');
@@ -153,6 +169,7 @@
         const authCodeProgress = document.getElementById('authCodeProgress');
         const authCodeTimer = document.getElementById('authCodeTimer');
         const confirmSignatureBtn = document.getElementById('confirmSignatureBtn');
+        const requestNewCodeBtn = document.getElementById('requestNewCodeBtn');
         const authAlert = document.getElementById('authAlert');
 
         // Django CSRF token kinyerése cookie-ból
@@ -174,7 +191,116 @@
         let currentLogId = null;
         let countdownInterval = null;
         let expireTimestamp = null;
+        let lockoutInterval = null;
         const COUNTDOWN_DURATION = 20; // másodperc
+
+        function setLockedUi(locked) {
+            authCodeInput.disabled = locked;
+            confirmSignatureBtn.disabled = locked;
+        }
+
+        function setRequestButtonState(disabled, label = 'Új kód kérése') {
+            requestNewCodeBtn.disabled = disabled;
+            requestNewCodeBtn.textContent = label;
+        }
+
+        function parseSignatureApiResponse(response) {
+            // Session lejáratkor a Django login oldalra irányít (HTML), ezt külön kezeljük.
+            if (response.redirected && response.url) {
+                globalThis.location.href = response.url;
+                throw new Error('AUTH_REDIRECT');
+            }
+
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                if (response.status === 401 || response.status === 403) {
+                    globalThis.location.href = `/accounts/login/?next=${encodeURIComponent(globalThis.location.pathname)}`;
+                    throw new Error('AUTH_REQUIRED');
+                }
+                throw new Error('NON_JSON_RESPONSE');
+            }
+
+            return response.json().then(data => ({ status: response.status, data }));
+        }
+
+        function requestNewAuthCode() {
+            if (!currentLogId) return;
+
+            clearInterval(lockoutInterval);
+            lockoutInterval = null;
+
+            authCodeDisplay.innerHTML = '<div class="spinner-border text-success" role="status"><span class="visually-hidden">Loading...</span></div>';
+            authCodeInput.disabled = true;
+            confirmSignatureBtn.disabled = true;
+            authCodeTimer.textContent = 'Kód generálása...';
+            authAlert.classList.add('d-none');
+            setRequestButtonState(true, 'Generálás...');
+
+            fetch(`/internships/logs/${currentLogId}/signature/`)
+                .then(parseSignatureApiResponse)
+                .then(({ status, data }) => {
+                    if (data.code) {
+                        authCodeDisplay.textContent = data.code.substring(0,3) + ' ' + data.code.substring(3);
+                        authCodeInput.disabled = false;
+                        setRequestButtonState(false);
+                        startCountdown();
+                    } else if (status === 429 && data.locked && data.retry_after) {
+                        const unlockAt = Date.now() + (data.retry_after * 1000);
+                        localStorage.setItem(lockoutStorageKey(currentLogId), String(unlockAt));
+                        authCodeDisplay.textContent = 'ZÁROLVA';
+                        startLockoutCountdown(unlockAt);
+                    } else if (data.error) {
+                        authCodeDisplay.textContent = 'HIBA';
+                        authCodeTimer.textContent = data.error;
+                        setRequestButtonState(false);
+                    }
+                })
+                .catch(error => {
+                    if (error.message === 'AUTH_REDIRECT' || error.message === 'AUTH_REQUIRED') {
+                        return;
+                    }
+                    console.error('Error fetching code:', error);
+                    authCodeDisplay.textContent = 'HIBA';
+                    authCodeTimer.textContent = 'Nem sikerült új kódot kérni.';
+                    setRequestButtonState(false);
+                });
+        }
+
+        function startLockoutCountdown(unlockAtMs) {
+            clearInterval(lockoutInterval);
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+            expireTimestamp = null;
+            authCodeProgress.value = 0;
+            if (currentLogId) {
+                localStorage.removeItem(`auth_expire_${currentLogId}`);
+            }
+            setLockedUi(true);
+            setRequestButtonState(true);
+
+            lockoutInterval = setInterval(function () {
+                const secondsLeft = Math.ceil((unlockAtMs - Date.now()) / 1000);
+                if (secondsLeft <= 0) {
+                    clearInterval(lockoutInterval);
+                    lockoutInterval = null;
+                    if (currentLogId) {
+                        localStorage.removeItem(lockoutStorageKey(currentLogId));
+                    }
+                    authAlert.className = 'alert d-none small';
+                    authCodeTimer.textContent = 'Új kód kérhető';
+                    authCodeDisplay.textContent = '--- ---';
+                    setRequestButtonState(false);
+                    return;
+                }
+
+                const minutes = Math.floor(secondsLeft / 60);
+                const seconds = secondsLeft % 60;
+                const timeText = `${minutes}:${String(seconds).padStart(2, '0')}`;
+                authCodeTimer.textContent = `Hitelesítés zárolva: ${timeText}`;
+                authAlert.textContent = `Túl sok hibás kód. Próbáld újra ${timeText} múlva.`;
+                authAlert.className = 'alert alert-danger small';
+            }, 1000);
+        }
 
         function startCountdown() {
             // Lejárati időpont tárolása timestamp formában
@@ -190,6 +316,7 @@
             authCodeInput.value = '';
             authCodeInput.focus();
             authAlert.classList.add('d-none');
+            setRequestButtonState(false);
 
             clearInterval(countdownInterval);
             countdownInterval = setInterval(updateCountdown, 100); // 100ms-enként frissítés a pontosságért
@@ -213,6 +340,7 @@
                 confirmSignatureBtn.disabled = true;
                 authCodeInput.disabled = true;
                 expireTimestamp = null;
+                setRequestButtonState(false);
                 
                 // LocalStorage-ből is töröljük
                 if (currentLogId) {
@@ -249,36 +377,27 @@
             confirmSignatureBtn.disabled = true;
             authCodeTimer.textContent = "Kód generálása...";
             authAlert.classList.add('d-none');
-
-            // Fetch auth code
-            fetch(`/internships/logs/${currentLogId}/signature/`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.code) {
-                        authCodeDisplay.textContent = data.code.substring(0,3) + " " + data.code.substring(3);
-                        authCodeInput.disabled = false;
-                        startCountdown();
-                    } else if (data.error) {
-                        authCodeDisplay.textContent = "HIBA";
-                        authCodeTimer.textContent = data.error;
-                    }
-                })
-                .catch(error => {
-                    console.error('Error fetching code:', error);
-                    authCodeDisplay.textContent = "HIBA";
-                });
+            setRequestButtonState(true, 'Generálás...');
+            requestNewAuthCode();
         });
 
         signatureModal.addEventListener('hidden.bs.modal', function () {
             clearInterval(countdownInterval);
             countdownInterval = null;
+            clearInterval(lockoutInterval);
+            lockoutInterval = null;
             expireTimestamp = null;
             
             // LocalStorage-ből is töröljük
             if (currentLogId) {
                 localStorage.removeItem(`auth_expire_${currentLogId}`);
             }
+            setRequestButtonState(true, 'Új kód kérése');
             currentLogId = null;
+        });
+
+        requestNewCodeBtn.addEventListener('click', function() {
+            requestNewAuthCode();
         });
 
         confirmSignatureBtn.addEventListener('click', function() {
@@ -302,8 +421,8 @@
                 },
                 body: formData
             })
-            .then(response => response.json())
-            .then(data => {
+            .then(parseSignatureApiResponse)
+            .then(({ status, data }) => {
                 if (data.success) {
                     authAlert.textContent = data.message;
                     authAlert.className = "alert alert-success small";
@@ -313,11 +432,20 @@
                 } else {
                     authAlert.textContent = data.message;
                     authAlert.className = "alert alert-danger small";
-                    confirmSignatureBtn.disabled = false;
+                    if (status === 429 && data.locked && data.retry_after) {
+                        const unlockAt = Date.now() + (data.retry_after * 1000);
+                        localStorage.setItem(lockoutStorageKey(currentLogId), String(unlockAt));
+                        startLockoutCountdown(unlockAt);
+                    } else {
+                        confirmSignatureBtn.disabled = false;
+                    }
                     confirmSignatureBtn.textContent = 'Jóváhagyás';
                 }
             })
             .catch(error => {
+                if (error.message === 'AUTH_REDIRECT' || error.message === 'AUTH_REQUIRED') {
+                    return;
+                }
                 console.error('Error verifying code:', error);
                 authAlert.textContent = "Hálózati hiba történt.";
                 authAlert.className = "alert alert-danger small";

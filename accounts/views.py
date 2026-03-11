@@ -1,53 +1,145 @@
+import time
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.models import User
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.db.models import Q, OuterRef, Subquery
-from django.shortcuts import redirect, get_object_or_404
+from django.core.cache import cache
+from django.db.models import OuterRef, Q, Subquery
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
-from django.views.generic import ListView, UpdateView, DetailView
+from django.views.generic import DetailView, ListView, UpdateView
 
-from .models import City, PostalCode, StudentProfile, CompanyProfile
-from .forms import StudentProfileForm, CompanyProfileForm
+from .forms import CompanyProfileForm, StudentProfileForm
+from .models import City, CompanyProfile, PostalCode, StudentProfile, User
 
 CORE_HOME = "core:home"
 
-# Create your views here.
+
+def _get_client_ip(request):
+    """
+        hu: Lekéri a kliens valódi IP-jét (proxy mögött is).
+        en: Retrieves the client's real IP address (even behind a proxy).
+    """
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.META.get("REMOTE_ADDR", "")
+
+
+def _handle_lockout(request, is_ajax, retry_after):
+    """
+        hu: Zárt fiók kezelése.
+        en: Handle locked account response.
+    """
+    minutes = retry_after // 60
+    seconds = retry_after % 60
+    msg = (
+        f"Túl sok sikertelen bejelentkezési kísérlet. "
+        f"Próbáljon újra {minutes}:{seconds:02d} perc múlva."
+    )
+    if is_ajax:
+        return JsonResponse(
+            {"success": False, "error": msg, "locked": True, "retry_after": retry_after},
+            status=429,
+        )
+    messages.error(request, msg)
+    return redirect(CORE_HOME)
+
+
+def _authenticate_user(request, identifier, password):
+    """
+        hu: A felhasználó hitelesítése felhasználónév vagy e-mail cím alapján.
+        en: Authenticate user by username or email.
+    """
+    if "@" in identifier:
+        try:
+            user_obj = User.objects.get(email__iexact=identifier)
+            return authenticate(
+                request,
+                username=user_obj.username,
+                password=password,
+            )
+        except User.DoesNotExist:
+            return None
+    return authenticate(request, username=identifier, password=password)
+
+
+def _handle_successful_login(request, is_ajax, user, next_url, lockout_key, attempts_key):
+    """
+        hu: Sikeres bejelentkezés kezelése.
+        en: Handle successful login response.
+    """
+    cache.delete(lockout_key)
+    cache.delete(attempts_key)
+    login(request, user)
+    safe_next = next_url if (next_url and next_url.startswith("/") and not next_url.startswith("//")) else None
+    redirect_url = safe_next or str(reverse_lazy(CORE_HOME))
+    if is_ajax:
+        return JsonResponse({"success": True, "redirect": redirect_url})
+    return redirect(redirect_url)
+
+
+def _handle_failed_login(request, is_ajax, attempts, max_attempts, lockout_key, attempts_key, lockout_seconds):
+    """
+        hu: Sikertelen bejelentkezés kezelése.
+        en: Handle failed login response.
+    """
+    if attempts >= max_attempts:
+        unlock_at = time.time() + lockout_seconds
+        cache.set(lockout_key, unlock_at, lockout_seconds)
+        cache.delete(attempts_key)
+        minutes = lockout_seconds // 60
+        msg = f"Túl sok sikertelen kísérlet. Fiókja {minutes} percre zárolva."
+        if is_ajax:
+            return JsonResponse(
+                {"success": False, "error": msg, "locked": True, "retry_after": lockout_seconds},
+                status=429,
+            )
+        messages.error(request, msg)
+    else:
+        cache.set(attempts_key, attempts, lockout_seconds)
+        remaining = max_attempts - attempts
+        msg = (
+            f"Hibás felhasználónév/e-mail vagy jelszó. "
+            f"Még {remaining} próbálkozása maradt."
+        )
+        if is_ajax:
+            return JsonResponse(
+                {"success": False, "error": msg, "locked": False, "attempts_left": remaining}
+            )
+        messages.error(request, msg)
+    return redirect(CORE_HOME)
+
 
 def login_view(request):
     if request.method != "POST":
         return redirect(CORE_HOME)
 
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+    ip = _get_client_ip(request)
+    max_attempts = getattr(settings, "LOGIN_MAX_ATTEMPTS", 5)
+    lockout_seconds = getattr(settings, "LOGIN_LOCKOUT_SECONDS", 900)
+    lockout_key = f"login_lockout_{ip}"
+    attempts_key = f"login_attempts_{ip}"
+
+    unlock_at = cache.get(lockout_key)
+    if unlock_at:
+        retry_after = max(1, int(unlock_at - time.time()))
+        return _handle_lockout(request, is_ajax, retry_after)
+
     identifier = request.POST.get("identifier", "").strip()
     password = request.POST.get("password")
     next_url = request.POST.get("next")
 
-    user = None
-
-    # e-mail formátum?
-    if "@" in identifier:
-        try:
-            user_obj = User.objects.get(email__iexact=identifier)
-            user = authenticate(
-                request,
-                username=user_obj.username,
-                password=password
-            )
-        except User.DoesNotExist:
-            pass
-    else:
-        user = authenticate(
-            request,
-            username=identifier,
-            password=password
-        )
+    user = _authenticate_user(request, identifier, password)
 
     if user:
-        login(request, user)
-        return redirect(next_url or CORE_HOME)
+        return _handle_successful_login(request, is_ajax, user, next_url, lockout_key, attempts_key)
 
-    messages.error(request, "Hibás felhasználónév/e-mail vagy jelszó.")
-    return redirect(CORE_HOME)
+    attempts = cache.get(attempts_key, 0) + 1
+    return _handle_failed_login(request, is_ajax, attempts, max_attempts, lockout_key, attempts_key, lockout_seconds)
 
 
 def logout_view(request):
@@ -64,7 +156,8 @@ class CityListView(ListView):
     def get_queryset(self):
         query = self.request.GET.get("q", "").strip()
 
-        # Subquery a legkisebb irányítószámra
+        # Allekérdezés a legkisebb irányítószámra
+        # Subquery for the smallest postal code
         min_postal_subquery = (
             PostalCode.objects
             .filter(city=OuterRef("pk"))
