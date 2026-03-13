@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Kapcsolat{% endblock title %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container px-5 my-5">
+        <div class="row gx-5 justify-content-center">
+            <div class="col-lg-8">
+                <div class="text-center mb-5">
+                    <h1 class="fw-bolder">Lépjen velünk kapcsolatba</h1>
+                    <p class="lead fw-normal text-muted mb-0">
+                        Észrevétele van? Segítségre van szüksége? Írjon nekünk!<br>
+                        Amint elkészül a felhasználói kézikönyv, linkkel együtt itt is meg fogja találni.
+                    </p>
+                </div>
+
+                <div class="row gx-5 mb-5">
+                    <div class="col-md-6 mb-4">
+                        <div class="glossy-card p-4 text-center h-100">
+                            <div class="feature bg-primary bg-gradient text-white rounded-3 mb-3 p-2 d-inline-flex align-items-center justify-content-center feature-icon">
+                                <i class="bi bi-envelope fs-4"></i>
+                            </div>
+                            <h5 class="fw-bold">E-mail</h5>
+                            <p class="mb-0 text-primary">support@edujobs.uni</p>
+                            <p class="small text-muted">Általában 1 munkanapon belül válaszolunk</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-4">
+                        <div class="glossy-card p-4 text-center h-100">
+                            <div class="feature bg-success bg-gradient text-white rounded-3 mb-3 p-2 d-inline-flex align-items-center justify-content-center feature-icon">
+                                <i class="bi bi-telephone fs-4"></i>
+                            </div>
+                            <h5 class="fw-bold">Telefon</h5>
+                            <p class="mb-0 text-success">+36 - XX / xx - xx - xxx</p>
+                            <p class="small text-muted">H-P: 08:00 - 16:00</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glossy-card p-5">
+                    <form id="contactForm">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="name" class="form-label fw-bold">Név <small class="text-muted">(min. 3, max. 85 karakter)</small></label>
+                                <input type="text" class="form-control rounded-pill px-3" id="name" placeholder="Az Ön neve" minlength="3" maxlength="85" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="email" class="form-label fw-bold">E-mail <small class="text-muted">(min. 5, max. 85 karakter)</small></label>
+                                <input type="email" class="form-control rounded-pill px-3" id="email" placeholder="Az Ön e-mail-címe" minlength="5" maxlength="85" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="message" class="form-label fw-bold">Üzenet <small class="text-muted">(min. 85, max. 2020 karakter)</small></label>
+                            <textarea class="form-control rounded-4 px-3" id="message" rows="4" placeholder="Hogyan segíthetünk?" minlength="85" maxlength="2020" required></textarea>
+                            <div class="text-end small text-muted mt-1">
+                                <span id="charCount" class="text-muted fw-bold">0</span> / 2020 karakter | minimum <strong>85</strong> karaktert kell írni!
+                            </div>
+                        </div>
+                        <div class="text-center">
+                            <button id="submitBtn" class="btn btn-primary btn-lg px-5 rounded-pill shadow-sm" type="submit" disabled>Üzenet küldése</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const contactForm = document.getElementById('contactForm');
+        const messageArea = document.getElementById('message');
+        const charCount = document.getElementById('charCount');
+        const submitBtn = document.getElementById('submitBtn');
+
+        function validateForm() {
+            const isValid = contactForm.checkValidity();
+            submitBtn.disabled = !isValid;
+
+            // Visual feedback for character count
+            const len = messageArea.value.length;
+            charCount.textContent = len;
+
+            if (len > 0 && len < 85) {
+                charCount.classList.add('text-warning');
+                charCount.classList.remove('text-success', 'text-danger');
+            } else if (len >= 85 && len < 2000) {
+                charCount.classList.add('text-success');
+                charCount.classList.remove('text-warning', 'text-danger');
+            } else if (len >= 2000) {
+                charCount.classList.add('text-danger', 'fw-bold');
+                charCount.classList.remove('text-warning', 'text-success');
+            } else {
+                charCount.classList.remove('text-warning', 'text-success', 'text-danger', 'fw-bold');
+            }
+        }
+
+        // Validate on every input
+        contactForm.addEventListener('input', validateForm);
+
+        // Form submission
+        contactForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Repurpose the global confirm modal for a success message
+            const modalEl = document.getElementById('confirmModal');
+            if (modalEl) {
+                const modalBody = modalEl.querySelector('.modal-body');
+                const modalTitle = modalEl.querySelector('.modal-title');
+                const confirmBtn = document.getElementById('confirmModalConfirmBtn');
+                const cancelBtn = modalEl.querySelector('.btn-secondary');
+
+                modalTitle.textContent = 'Üzenet elküldve!';
+                modalBody.innerHTML = '<div class="text-center py-3"><i class="bi bi-check-circle text-success fs-1"></i><p class="mt-3">Köszönjük! Üzenetét megkaptuk, hamarosan jelentkezünk.</p></div>';
+
+                // Temporarily adjust modal buttons for "Success" state
+                confirmBtn.textContent = 'Rendben';
+                if (cancelBtn) cancelBtn.classList.add('d-none');
+
+                const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                bsModal.show();
+
+                // Reset modal when hidden
+                modalEl.addEventListener('hidden.bs.modal', function resetModal() {
+                    modalTitle.textContent = 'Megerősítés';
+                    confirmBtn.textContent = 'Igen, folytatom';
+                    if (cancelBtn) cancelBtn.classList.remove('d-none');
+                    modalEl.removeEventListener('hidden.bs.modal', resetModal);
+                });
+
+                contactForm.reset();
+                charCount.textContent = '0';
+            } else {
+                alert('Köszönjük! Üzenetét megkaptuk.');
+                contactForm.reset();
+                charCount.textContent = '0';
+            }
+        });
+    });
+</script>
+{% endblock content %}
