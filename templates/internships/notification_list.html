@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Értesítések{% endblock title %}
+
+{% block content %}
+<section class="py-5 bg-light min-vh-100">
+    <div class="container px-5">
+        <div class="row gx-5 justify-content-center">
+            <div class="col-lg-10">
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <h2 class="fw-bolder mb-0"><i class="bi bi-bell me-2"></i>Értesítések</h2>
+                        <span class="badge bg-primary rounded-pill unread-total">{{ unread_notifications_count }} olvasatlan</span>
+                    </div>
+                    {% if unread_notifications_count > 0 %}
+                        <button id="mark-all-read-btn" class="btn btn-sm btn-outline-secondary rounded-pill fw-semibold">
+                            <i class="bi bi-check2-all me-1"></i> Összes megjelölése olvasottként
+                        </button>
+                    {% endif %}
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                    <div class="list-group list-group-flush" id="notification-list">
+                        {% for notification in notifications %}
+                            <div class="list-group-item list-group-item-action p-4 border-start border-4 {% if not notification.is_read %}border-primary bg-white{% else %}border-transparent text-secondary bg-light{% endif %} notification-item"
+                                data-id="{{ notification.id }}"
+                                id="notification-{{ notification.id }}">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="d-flex gap-3">
+                                        <div class="flex-shrink-0">
+                                            <span class="badge rounded-circle p-3 bg-{{ notification.category }}-subtle text-{{ notification.category }}">
+                                                {% if notification.category == 'success' %}
+                                                    <i class="bi bi-check-circle fs-4"></i>
+                                                {% elif notification.category == 'danger' %}
+                                                    <i class="bi bi-exclamation-octagon fs-4"></i>
+                                                {% elif notification.category == 'warning' %}
+                                                    <i class="bi bi-exclamation-triangle fs-4"></i>
+                                                {% else %}
+                                                    <i class="bi bi-info-circle fs-4"></i>
+                                                {% endif %}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <h5 class="mb-1 fw-bold {% if not notification.is_read %}text-dark{% endif %}">
+                                                {{ notification.title }}
+                                                {% if not notification.is_read %}<span class="badge bg-primary ms-2 small">ÚJ</span>{% endif %}
+                                            </h5>
+                                            <p class="mb-2">{{ notification.message }}</p>
+                                            <div class="d-flex align-items-center gap-3">
+                                                <small class="text-muted"><i class="bi bi-clock me-1"></i> {{ notification.created_at|date:"Y.m.d. H:i" }}</small>
+                                                {% if notification.link %}
+                                                    <a href="{{ notification.link }}" class="btn btn-sm btn-outline-primary py-0 px-2 fw-semibold mark-as-read-link">Megtekintés <i class="bi bi-arrow-right ms-1"></i></a>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% if not notification.is_read %}
+                                        <button class="btn btn-link link-secondary p-0 mark-read-btn" title="Megjelölés olvasottként">
+                                            <i class="bi bi-check2-all fs-4"></i>
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="p-5 text-center">
+                                <i class="bi bi-bell-slash fs-1 text-muted d-block mb-3"></i>
+                                <p class="text-muted">Nincsenek értesítéseid.</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {% if is_paginated %}
+                    <nav class="mt-4">
+                        <ul class="pagination justify-content-center">
+                            {% if page_obj.has_previous %}
+                                <li class="page-item"><a class="page-link shadow-sm border-0 rounded-start-3" href="?page={{ page_obj.previous_page_number }}">Előző</a></li>
+                            {% else %}
+                                <li class="page-item disabled"><span class="page-link shadow-sm border-0 rounded-start-3">Előző</span></li>
+                            {% endif %}
+
+                            <li class="page-item active"><span class="page-link shadow-sm border-0">{{ page_obj.number }}</span></li>
+
+                            {% if page_obj.has_next %}
+                                <li class="page-item"><a class="page-link shadow-sm border-0 rounded-end-3" href="?page={{ page_obj.next_page_number }}">Következő</a></li>
+                            {% else %}
+                                <li class="page-item disabled"><span class="page-link shadow-sm border-0 rounded-end-3">Következő</span></li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const markReadBtns = document.querySelectorAll('.mark-read-btn');
+        const markLinks = document.querySelectorAll('.mark-as-read-link');
+        const markAllBtn = document.getElementById('mark-all-read-btn');
+
+        if (markAllBtn) {
+            markAllBtn.addEventListener('click', function() {
+                fetch('{% url "internships:mark_all_notifications_read" %}', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update UI for all unread items on current page
+                        document.querySelectorAll('.notification-item.border-primary').forEach(item => {
+                            updateUI(item, true); // true = skip individual counter update
+                        });
+                        // Reset totals
+                        const totalBadge = document.querySelector('.unread-total');
+                        if (totalBadge) totalBadge.textContent = "0 olvasatlan";
+
+                        const navBadge = document.querySelector('.navbar .badge.bg-danger');
+                        if (navBadge) navBadge.remove();
+
+                        markAllBtn.remove();
+                    }
+                });
+            });
+        }
+
+        function updateUI(item, skipCounter = false) {
+            if (!item.classList.contains('border-primary')) return;
+
+            item.classList.remove('border-primary', 'bg-white');
+            item.classList.add('border-transparent', 'text-secondary', 'bg-light');
+            item.querySelector('h5').classList.remove('text-dark');
+            const newBadge = item.querySelector('.badge.bg-primary.small');
+            if (newBadge) newBadge.remove();
+            const btn = item.querySelector('.mark-read-btn');
+            if (btn) btn.remove();
+
+            if (!skipCounter) updateCounters();
+        }
+
+        function updateCounters() {
+            const totalBadge = document.querySelector('.unread-total');
+            if (totalBadge) {
+                let count = Number.parseInt(totalBadge.textContent, 10);
+                if (count > 0) {
+                    totalBadge.textContent = (count - 1) + " olvasatlan";
+                }
+            }
+            const navBadge = document.querySelector('.navbar .badge.bg-danger');
+            if (navBadge) {
+                let navCount = Number.parseInt(navBadge.textContent, 10);
+                if (navCount > 1) {
+                    navBadge.textContent = navCount - 1;
+                } else {
+                    navBadge.remove();
+                }
+            }
+        }
+
+        function markAsRead(id, item) {
+            fetch(`/notifications/${id}/read/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+            })
+            .then(response => response.json())
+            .then(data => { if (data.success) updateUI(item); });
+        }
+
+        markReadBtns.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const item = btn.closest('.notification-item');
+                markAsRead(item.dataset.id, item);
+            });
+        });
+
+        markLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                const item = link.closest('.notification-item');
+                if (item.classList.contains('border-primary')) {
+                    e.preventDefault();
+                    const targetHref = link.href;
+                    fetch(`/notifications/${item.dataset.id}/read/`, {
+                        method: 'POST',
+                        headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+                    })
+                    .then(() => {
+                        globalThis.location.href = targetHref;
+                    })
+                    .catch(() => {
+                        globalThis.location.href = targetHref;
+                    });
+                }
+            });
+        });
+    });
+</script>
+{% endblock extra_js %}

@@ -1,4 +1,4 @@
-from .models import Application, InternshipLog
+from .models import Application, InternshipLog, Notification
 
 
 ACTIVE_REVIEW_APPLICATION_STATUSES = [
@@ -31,4 +31,15 @@ def company_navigation_context(request):
                 employer_signed=False,
             ).count(),
         }
+    }
+
+
+def notification_context(request):
+    user = getattr(request, 'user', None)
+
+    if not getattr(user, 'is_authenticated', False):
+        return {}
+
+    return {
+        'unread_notifications_count': Notification.objects.filter(recipient=user, is_read=False).count()
     }

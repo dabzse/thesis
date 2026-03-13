@@ -4,7 +4,7 @@ from . import views
 app_name = 'internships'
 
 urlpatterns = [
-    # Céges oldal
+    # Céges oldal  # Company side
     path('jobs/', views.JobOfferListView.as_view(), name='joboffer_list'),
     path('company/applicants/', views.CompanyApplicantOverviewView.as_view(), name='company_applicant_overview'),
     path('company/worklogs/', views.CompanyWorklogOverviewView.as_view(), name='company_worklog_overview'),
@@ -15,10 +15,10 @@ urlpatterns = [
     path('jobs/<int:pk>/applicants/<int:app_id>/update-status/', views.UpdateApplicationStatusView.as_view(), name='update_application_status'),
     path('applicants/<int:application_id>/logs/', views.EmployerInternshipLogListView.as_view(), name='employer_internship_logs'),
 
-    # Hitelesítés API (Közös diák-céges)
+    # Hitelesítés API (Közös diák-céges)  # Authentication API (Common student-company)
     path('logs/<int:log_id>/signature/', views.SignatureGenerateVerifyView.as_view(), name='signature_api'),
 
-    # Hallgatói oldal
+    # Hallgatói oldal  # Student side
     path('browse/', views.StudentJobOfferListView.as_view(), name='joboffer_browse'),
     path('browse/<int:pk>/', views.StudentJobOfferDetailView.as_view(), name='joboffer_detail'),
     path('jobs/<int:pk>/apply/', views.ApplicationCreateView.as_view(), name='apply_for_job'),
@@ -27,7 +27,7 @@ urlpatterns = [
     path('my-applications/<int:application_id>/logs/new/', views.InternshipLogCreateView.as_view(), name='student_internship_log_create'),
     path('logs/<int:pk>/edit/', views.InternshipLogUpdateView.as_view(), name='student_internship_log_update'),
 
-    # Moderáció
+    # Moderáció  # Moderation
     path('coordinator/dashboard/', views.CoordinatorDashboardView.as_view(), name='coordinator_dashboard'),
     path('coordinator/delegation/', views.CoordinatorDelegationUpdateView.as_view(), name='coordinator_delegation'),
     path('coordinator/transfer-company/', views.CompanyTransferView.as_view(), name='company_transfer'),
@@ -39,9 +39,14 @@ urlpatterns = [
     path('moderation/<int:pk>/', views.CoordinatorJobOfferDetailView.as_view(), name='moderation_detail'),
     path('moderation/<int:pk>/action/', views.JobOfferApproveView.as_view(), name='moderation_action'),
 
-    # Koordinátori kérelmek
+    # Koordinátori kérelmek  # Coordinator requests
     path('coordinator/volunteer/<int:pk>/', views.VolunteerAsCoordinatorView.as_view(), name='volunteer_coordinator'),
     path('coordinator/request/<int:pk>/accept/', views.AcceptCoordinatorRequestView.as_view(), name='accept_coordinator_request'),
     path('coordinator/request/<int:pk>/reject/', views.RejectCoordinatorRequestView.as_view(), name='reject_coordinator_request'),
     path('coordinator/request/<int:pk>/forward/', views.ForwardCoordinatorRequestView.as_view(), name='forward_coordinator_request'),
+
+    # Értesítések  # Notifications
+    path('notifications/', views.NotificationListView.as_view(), name='notification_list'),
+    path('notifications/read-all/', views.MarkAllNotificationsReadView.as_view(), name='mark_all_notifications_read'),
+    path('notifications/<int:pk>/read/', views.MarkNotificationReadView.as_view(), name='mark_notification_read'),
 ]

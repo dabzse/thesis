@@ -10,8 +10,12 @@ REJECTED_DISPLAY_LABEL = "Elutasítva"
 
 class Semester(models.Model):
     """
-    Szemeszter modell (pl. 2025/2026/2)
-    Egyszerre csak egy lehet aktív (is_current=True).
+        HU:
+            Szemeszter modell (pl. 2025/2026/2)
+            Egyszerre csak egy lehet aktív (is_current=True).
+        EN:
+            Semester model (e.g. 2025/2026/2)
+            Only one can be active at a time (is_current=True).
     """
     name = models.CharField(max_length=50, unique=True, verbose_name="Név", help_text="Pl.: 2025/2026/2")
     is_current = models.BooleanField(default=False, verbose_name="Jelenlegi aktív félév")
@@ -19,6 +23,7 @@ class Semester(models.Model):
     def save(self, *args, **kwargs):
         if self.is_current:
             # Csak egy aktív lehet a rendszerben
+            # Only one active can be in the system
             Semester.objects.filter(is_current=True).exclude(pk=self.pk).update(is_current=False)
         super().save(*args, **kwargs)
 
@@ -28,24 +33,31 @@ class Semester(models.Model):
 
 class JobOffer(models.Model):
     """
-    Szakmai gyakorlat modellje.
-    Jelenleg csak a 'company' profilok hozhatnak létre ilyet.
+        HU:
+            Szakmai gyakorlat modellje.
+            Jelenleg csak a 'company' profilok hozhatnak létre ilyet.
+        EN:
+            Professional practice model.
+            Currently only 'company' profiles can create these.
     """
     company = models.ForeignKey(CompanyProfile, on_delete=models.CASCADE, related_name='job_offers')
     title = models.CharField(max_length=200, verbose_name="Cím")
     description = models.TextField(verbose_name="Leírás")
 
     # A helyszínt itt is ugyanúgy oldjuk meg, mint a profiloknál, hogy precíz lehessen
+    # The location is solved here in the same way as in the profiles, so that it can be precise
     postal_code = models.ForeignKey(PostalCode, on_delete=models.PROTECT, null=True, blank=True, verbose_name="Helyszín / Irányítószám")
 
     is_active = models.BooleanField(default=True, verbose_name="Aktív (jelentkezhető)")
 
     # Moderációs mezők
+    # Moderation fields
     is_approved = models.BooleanField(default=False, verbose_name="Koordinátor által jóváhagyva")
     approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='approved_job_offers', verbose_name="Jóváhagyta")
     approved_at = models.DateTimeField(null=True, blank=True, verbose_name="Jóváhagyás ideje")
 
     # Felelős koordinátor
+    # Responsible coordinator
     coordinator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='coordinated_job_offers', verbose_name="Felelős koordinátor")
 
     available_positions = models.PositiveIntegerField(default=1, verbose_name="Helyek száma", help_text="Hány hallgatót várnak erre a pozícióra?")
@@ -87,6 +99,7 @@ class Application(models.Model):
     )
 
     # Szakmai gyakorlat lezárása és végleges koordinátori hitelesítés
+    # Professional practice closure and final coordinator authentication
     class ClosureReasonChoices(models.TextChoices):
         COMPLETED = 'completed', 'Teljesítve (normál lezárás)'
         MUTUAL_MISMATCH = 'mutual_mismatch', 'Kölcsönös tévedés / Nem illeszkedtek össze'
@@ -113,6 +126,8 @@ class Application(models.Model):
 
     class Meta:
         # Egy hallgató csak egyszer jelentkezhet egy adott hirdetésre az adott félévben
+        # A student_id, job_offer_id és semester_id hármas kombináció egyedi kell legyen
+        # The combination of student_id, job_offer_id and semester_id must be unique
         constraints = [
             models.UniqueConstraint(fields=['student', 'job_offer', 'semester'], name='unique_application_per_semester')
         ]
@@ -134,8 +149,12 @@ class Application(models.Model):
 
 class InternshipLog(models.Model):
     """
-    Szakmai gyakorlat napi napló bejegyzése.
-    Csak ACCEPTED státuszú Application-höz rögzíthető.
+        HU:
+            Szakmai gyakorlat napi napló bejegyzése.
+            Csak ACCEPTED státuszú Application-höz rögzíthető.
+        EN:
+            Professional practice daily log entry.
+            Can only be recorded for ACCEPTED status Application.
     """
     application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name='internship_logs', verbose_name="Jelentkezés (Gyakorlat)")
     date = models.DateField(verbose_name="Munkavégzés napja")
@@ -143,10 +162,12 @@ class InternshipLog(models.Model):
     description = models.TextField(verbose_name="Beszámoló az aznapi tevékenységekről")
 
     # Hitelesítési mezők (Student)
+    # Authentication fields (Student)
     student_signed = models.BooleanField(default=False, verbose_name="Diák által hitelesítve")
     student_signed_at = models.DateTimeField(null=True, blank=True, verbose_name="Diák hitelesítésének ideje")
 
     # Hitelesítési mezők (Employer)
+    # Authentication fields (Employer)
     employer_signed = models.BooleanField(default=False, verbose_name="Cég által hitelesítve")
     employer_signed_at = models.DateTimeField(null=True, blank=True, verbose_name="Cég hitelesítésének ideje")
 
@@ -182,8 +203,12 @@ class InternshipLog(models.Model):
 
 class JobOfferInvitation(models.Model):
     """
-    Cég által küldött meghívó egy hallgatónak egy adott pozícióra.
-    A hallgató elfogadhatja vagy elutasíthatja.
+        HU:
+            Cég által küldött meghívó egy hallgatónak egy adott pozícióra.
+            A hallgató elfogadhatja vagy elutasíthatja.
+        EN:
+            Invitation sent by a company to a student for a specific position.
+            The student can accept or reject it.
     """
     class StatusChoices(models.TextChoices):
         PENDING = 'pending', 'Válaszra vár'
@@ -218,8 +243,12 @@ class JobOfferInvitation(models.Model):
 
 class CoordinatorRequest(models.Model):
     """
-    Koordinátori kérelmek kezelése.
-    Amikor valaki vállalni szeretné egy JobOffer koordinációját, létrejön egy kérelem.
+        HU:
+            Koordinátori kérelmek kezelése.
+            Amikor valaki vállalni szeretné egy JobOffer koordinációját, létrejön egy kérelem.
+        EN:
+            Handling coordinator requests.
+            When someone wants to take on the coordination of a JobOffer, a request is created.
     """
     class StatusChoices(models.TextChoices):
         PENDING = 'pending', 'Értesítésre vár'
@@ -254,3 +283,31 @@ class CoordinatorRequest(models.Model):
 
     def __str__(self):
         return f"Koordinátori kérelem: {self.requester.username} -> {self.job_offer.title} ({self.get_status_display()})"
+
+class Notification(models.Model):
+    """
+        hu: Rendszerértesítések a felhasználók számára.
+        en: System notifications for users.
+    """
+    class CategoryChoices(models.TextChoices):
+        INFO = 'info', 'Információ'
+        SUCCESS = 'success', 'Siker'
+        WARNING = 'warning', 'Figyelmeztetés'
+        DANGER = 'danger', 'Fontos'
+
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications', verbose_name="Címzett")
+    title = models.CharField(max_length=200, verbose_name="Cím")
+    message = models.TextField(verbose_name="Üzenet")
+    link = models.CharField(max_length=500, blank=True, default='', verbose_name="Hivatkozás")
+    category = models.CharField(max_length=20, choices=CategoryChoices.choices, default=CategoryChoices.INFO, verbose_name="Kategória")
+
+    is_read = models.BooleanField(default=False, verbose_name="Olvasott")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Létrehozva")
+
+    class Meta:
+        verbose_name = "Értesítés"
+        verbose_name_plural = "Értesítések"
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Értesítés: {self.recipient.username} - {self.title}"

@@ -1,4 +1,5 @@
 {% load static %}
+
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container px-5">
         <a class="navbar-brand" href="{% url 'core:home' %}"><img src="{% static 'images/Edu_Jobs_logo.png' %}" height="48" width="48" alt="Edu_Jobs Logo"></a>
@@ -20,27 +21,27 @@
                 {% if user.is_authenticated %}
                     {% if user.user_type.code == 'student' %}
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/browse/' in request.path or '/jobs/' in request.path %}active{% endif %}" href="{% url 'internships:joboffer_browse' %}"><i class="bi bi-search me-1"></i>Pozíciók böngészése</a>
+                            <a class="nav-link fw-bold {% if '/browse/' in request.path or '/jobs/' in request.path %}active{% endif %}" href="{% url 'internships:joboffer_browse' %}"><i class="bi bi-search me-1"></i> Pozíciók böngészése</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/my-applications/' in request.path and '/logs/' not in request.path %}active{% endif %}" href="{% url 'internships:student_application_list' %}"><i class="bi bi-card-checklist me-1"></i>Jelentkezéseim</a>
+                            <a class="nav-link fw-bold {% if '/my-applications/' in request.path and '/logs/' not in request.path %}active{% endif %}" href="{% url 'internships:student_application_list' %}"><i class="bi bi-card-checklist me-1"></i> Jelentkezéseim</a>
                         </li>
                         {% if user.student_profile.has_accepted_application %}
                             <li class="nav-item">
-                                <a class="nav-link fw-bold {% if '/logs/' in request.path %}active{% endif %}" href="{% url 'internships:student_internship_logs' user.student_profile.accepted_application_id %}"><i class="bi bi-journal-check me-1"></i>Naplóm</a>
+                                <a class="nav-link fw-bold {% if '/logs/' in request.path %}active{% endif %}" href="{% url 'internships:student_internship_logs' user.student_profile.accepted_application_id %}"><i class="bi bi-journal-check me-1"></i> Naplóm</a>
                             </li>
                         {% else %}
                             <li class="nav-item">
-                                <a class="nav-link fw-bold disabled" href="#" tabindex="-1" aria-disabled="true" title="Csak elfogadott jelentkezés után aktív"><i class="bi bi-journal-x me-1"></i>Naplóm</a>
+                                <a class="nav-link fw-bold disabled" href="#" tabindex="-1" aria-disabled="true" title="Csak elfogadott jelentkezés után aktív"><i class="bi bi-journal-x me-1"></i> Naplóm</a>
                             </li>
                         {% endif %}
                     {% elif user.user_type.code == 'company' %}
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/jobs/' in request.path and '/applicants/' not in request.path %}active{% endif %}" href="{% url 'internships:joboffer_list' %}"><i class="bi bi-briefcase me-1"></i>Hirdetéseim</a>
+                            <a class="nav-link fw-bold {% if '/jobs/' in request.path and '/applicants/' not in request.path %}active{% endif %}" href="{% url 'internships:joboffer_list' %}"><i class="bi bi-briefcase me-1"></i> Hirdetéseim</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link fw-bold {% if '/company/applicants/' in request.path or '/jobs/' in request.path and '/applicants/' in request.path %}active{% endif %}" href="{% url 'internships:company_applicant_overview' %}">
-                                <i class="bi bi-people me-1"></i>Jelentkezők
+                                <i class="bi bi-people me-1"></i> Jelentkezők
                                 {% if company_nav.review_applications_count %}
                                     <span class="badge rounded-pill bg-warning text-dark ms-1">{{ company_nav.review_applications_count }}</span>
                                 {% endif %}
@@ -48,7 +49,7 @@
                         </li>
                         <li class="nav-item">
                             <a class="nav-link fw-bold {% if '/company/worklogs/' in request.path and '/closed/' not in request.path or '/applicants/' in request.path and '/logs/' in request.path %}active{% endif %}" href="{% url 'internships:company_worklog_overview' %}">
-                                <i class="bi bi-journal-check me-1"></i>Munkanaplók
+                                <i class="bi bi-journal-check me-1"></i> Munkanaplók
                                 {% if company_nav.pending_worklogs_count %}
                                     <span class="badge rounded-pill bg-info text-dark ms-1">{{ company_nav.pending_worklogs_count }}</span>
                                 {% endif %}
@@ -56,21 +57,31 @@
                         </li>
                         <li class="nav-item">
                             <a class="nav-link fw-bold {% if '/company/worklogs/closed/' in request.path %}active{% endif %}" href="{% url 'internships:company_closed_worklog_overview' %}">
-                                <i class="bi bi-archive me-1"></i>Lezárt naplók
+                                <i class="bi bi-archive me-1"></i> Lezárt naplók
                             </a>
                         </li>
                     {% elif user.user_type.code == 'coordinator' %}
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/coordinator/dashboard/' in request.path %}active{% endif %}" href="{% url 'internships:coordinator_dashboard' %}"><i class="bi bi-people me-1"></i>Cégek és diákok</a>
+                            <a class="nav-link fw-bold {% if '/coordinator/dashboard/' in request.path %}active{% endif %}" href="{% url 'internships:coordinator_dashboard' %}"><i class="bi bi-people me-1"></i> Cégek és diákok</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/moderation/' in request.path %}active{% endif %}" href="{% url 'internships:moderation_list' %}"><i class="bi bi-shield-check me-1"></i>Hirdetések moderálása</a>
+                            <a class="nav-link fw-bold {% if '/moderation/' in request.path %}active{% endif %}" href="{% url 'internships:moderation_list' %}"><i class="bi bi-shield-check me-1"></i> Hirdetések moderálása</a>
                         </li>
                     {% endif %}
                 {% endif %}
             </ul>
             <ul class="navbar-nav mb-2 mb-lg-0 align-items-center">
                 {% if user.is_authenticated %}
+                    <li class="nav-item d-flex align-items-center me-3">
+                        <a href="{% url 'internships:notification_list' %}" class="nav-link bell-nav-link" title="Értesítéseim">
+                            <i class="bi bi-bell fs-5"></i>
+                            {% if unread_notifications_count %}
+                                <span class="badge bg-danger nav-badge-small">
+                                    {{ unread_notifications_count }}
+                                </span>
+                            {% endif %}
+                        </a>
+                    </li>
                     <li class="nav-item d-flex align-items-center me-3">
                         <span class="badge bg-light text-dark border py-2 px-3 fw-bold font-monospace" id="globalSessionTimer" title="Automatikus kiléptetésig hátralévő idő">
                             <i class="bi bi-stopwatch text-secondary me-1"></i><span id="sessionCountdown">--:--</span>

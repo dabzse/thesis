@@ -39,6 +39,7 @@
     text-decoration: none;
     padding: 5px;
 }
+
 .link-light {
     text-decoration: none !important;
 }
@@ -46,7 +47,6 @@
 .link-light:hover {
     border-bottom: 2px solid lightblue;
 }
-
 
 .modal {
     position: fixed;
@@ -120,7 +120,7 @@
     font-weight: 600;
 }
 
-/* Card Animations & Company Logos */
+/* card animations & company logos */
 .company-logo {
     max-height: 120px;
     object-fit: contain;
@@ -161,4 +161,27 @@
 .moderation-logo-placeholder {
     width: 40px;
     height: 40px;
+}
+
+.nav-badge-small {
+    font-size: 0.6rem;
+    position: absolute;
+    top: 0;
+    left: 100%;
+    transform: translate(-50%, -50%);
+}
+
+.bell-nav-link {
+    padding: 0 !important;
+    position: relative;
+}
+
+.header-decoration {
+    background-image: radial-gradient(#fff 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+.feature-icon {
+    width: 3rem;
+    height: 3rem;
 }
