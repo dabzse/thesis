@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Adatvédelmi tájékoztató{% endblock title %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container px-5 my-5">
+        <div class="row gx-5 justify-content-center">
+            <div class="col-lg-10">
+                <div class="glossy-card p-5">
+                    <h1 class="fw-bolder mb-4">Adatvédelmi tájékoztató</h1>
+                    <p class="text-muted">Utoljára frissítve: 2026. március 13.</p>
+
+                    <hr class="my-4">
+
+                    <h2 class="h4 fw-bold">1. Adatkezelő megnevezése</h2>
+                    <p>Az Edu_Jobs rendszert üzemeltető szervezet (továbbiakban: Adatkezelő) elkötelezett a felhasználók személyes adatainak védelme mellett.</p>
+
+                    <h2 class="h4 fw-bold mt-4">2. Kezelt adatok köre</h2>
+                    <ul>
+                        <li>Regisztrációs adatok (név, e-mail-cím, jelszó)</li>
+                        <li>Profil adatok (hallgatói jogviszony adatai, önéletrajz, cégadatok)</li>
+                        <li>Használati adatok (belépések ideje, megtekintett pozíciók)</li>
+                    </ul>
+
+                    <h2 class="h4 fw-bold mt-4">3. Az adatkezelés célja</h2>
+                    <p>Az adatok kezelésének elsődleges célja a szakmai gyakorlati helyek keresésének és adminisztrációjának biztosítása, valamint a felhasználók közötti kapcsolattartás elősegítése.</p>
+
+                    <h2 class="h4 fw-bold mt-4">4. Jogalap</h2>
+                    <p>Az adatkezelés jogalapja a felhasználó önkéntes hozzájárulása, valamint az egyetemi tanulmányokhoz kapcsolódó szerződéses kötelezettségek teljesítése.</p>
+
+                    <div class="alert alert-info mt-5">
+                        <i class="bi bi-info-circle me-2"></i> Részletesebb információért kérjük, keresse fel ügyfélszolgálatunkat.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock content %}
