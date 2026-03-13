@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Történet{% endblock title %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container px-5 my-5">
+        <div class="row gx-5 justify-content-center">
+            <div class="col-lg-10">
+                <div class="text-center mb-5">
+                    <h1 class="fw-bolder">Az Edu_Jobs története</h1>
+                    <p class="lead fw-normal text-muted mb-0">Hogyan vált egy egyetemi diplomamunka projekt országos-világos lehetőséggé?</p>
+                </div>
+                <div class="glossy-card p-5 mb-5">
+                    <h2 class="h4 fw-bolder mb-3">Vízió</h2>
+                    <p>Az Edu_Jobs célja, hogy áthidalja a szakadékot az akadémiai tudás és a piaci tapasztalat között.<br>Hiszek abban is, hogy a szakmai gyakorlat nem csak egy kötelezően leigazolandó kör (sajnos akár teljesítés nélkül),<br>hanem a karrier első valódi állomása!</p>
+
+                    <h2 class="h4 fw-bolder mb-3 mt-4">Küldetés</h2>
+                    <p>Ebben a projektben digitalizáltam és egyszerűsítettem a szakmai gyakorlatok közel teljes folyamatát. A hallgatóknak könnyű keresést, a cégeknek (lehetőleg) minőségi jelölteket, az&nbsp;egyetemeknek pedig egyszerűsített, letisztult adminisztrációt biztosítok.</p>
+                    <p>A platformot úgy alakítottam ki, hogy mindhárom szereplő –&nbsp;a&nbsp;hallgató, a cég és az oktatási intézmény&nbsp;– számára egyaránt átlátható, egyszerű és hatékony legyen a folyamat.<br>
+                    Igen, van még rajta mit javítani, fejleszteni. Általánosságban erre is igaz, ami sok egyéb platformra:<br>"sosem készül el, csak van egy jól használható változat".
+                    </p>
+
+                    <h2 class="h4 fw-bolder mb-3 mt-4">A megvalósítás "miért?-je"</h2>
+                    <p>Nem szeretném minősíteni azt a szakmai gyakorlat-követő rendszert, amit használnunk kellett a&nbsp;tanulmányaink során! (körülbelül elhánytam magam a megoldástól, de ezzel mások is így voltak)
+                        <ul>
+                            <li>logikátlan</li>
+                            <li>hiányos</li>
+                            <li>több helyen duplikált, de szintén hiányos adatokkal</li>
+                            <li>nehezen használható</li>
+                            <li>nehezen áttekinthető</li>
+                            <li>pocsék keresési/szűrési megoldásokkal</li>
+                            <li>cserébe könnyen elakadt benne a folyamat...</li>
+                        </ul>
+                        <p>Főleg, ha több telephely között kellett személyesen megjelenni (papírral)..., az maga volt a horror- és thriller-kategória egyben!</p>
+                        <hr>
+                        <p>Ezért is döntöttem úgy, hogy megalkotom ezt a saját ötletű, nyílt forráskódú rendszert, ami remélhetőleg sokkal jobb lesz, mint a korábbi. Többen fogják előszeretettel használni, segíteni a&nbsp;nyílt forráskód közösségét, segítik a fejlesztését, és még sorolhatnám a valóban jó és hasznos dolgokat, tulajdonságokat!</p>
+                        <p>Azt is remélem, hogy a&nbsp;rendszer nem csak a&nbsp;hallgatók, hanem a&nbsp;cégek és az&nbsp;egyetemek számára is hasznos lesz,  hogy mindannyian elégedettek lesznek vele! (bár ez a verzió még hiányos)</p>
+                    </p>
+
+                    <h2 class="h4 fw-bolder mb-3 mt-4">"Zárásként"</h2>
+                    <p>Az előző tanulmányaim során voltak olyan tantárgyak, amiket csak nekem sikerült elsőre teljesítenem. Később már voltak olyanok is, amiket csak én teljesítettem időben, még akkor is, ha nem elsőre sikerült! Végtelenül egyszerű az oka: eddig nem tudtam fejleszőként elhelyezkedni, meg a&nbsp; munkáltatóm sem nézte jó szemmel, hogy tanulok. A főnökség/főnököm/vezetőm veszélyeztetve érezte magát és a pozícióját, mert így magasabb lesz a végzettségem és féltette a&nbsp;helyét. Alaptalanul!</p>
+                    <hr>
+                    <p>Az egyik tanáromnál csapatmunka volt a feladat. Rajtam kívül nem fejlesztettek... és így nem is lett kész, meg csapatmunka sem lett belőle, ráadásul még a szóbelire sem sikerült felkészülnöm. Próbáltam tanulni, de a főnököm ... úgyhogy az utolsó napot választottam a vizsgaidőszakban, az utolsó lehetőséget. Nem sikerült. A tanárom látta az igyekezetet és adott még egy esélyt. Még egyszer köszönöm neki! Azzal a lehetőséggel sikerült teljesítenem a tárgyat. 2-est ígért, 3-ast írt be. Szóvá is tettem. Sokan nem jelzik, ha jobb érdemegyet kapnak, de nekem nem engedte meg a becsületem, hogy ne jelezzek...<br>Annyit válaszolt:
+                        <span class="fw-bold">Majd hálálja meg, de ne nekem, hanem a szakmának!</span><br>
+                        Remélem, hogy ez jó út a&nbsp;hála felé, Tanár Úr!
+                    </p>
+                </div>
+
+                <div class="text-center">
+                    <a class="btn btn-primary btn-lg px-4 rounded-pill" href="{% url 'core:contact' %}">Lépj velünk kapcsolatba!</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock content %}
