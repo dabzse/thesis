@@ -7,16 +7,40 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
-from django.db import IntegrityError, transaction
-from django.db.models import Count, Max, OuterRef, Q, Subquery
-from django.http import HttpResponseForbidden, JsonResponse
-from django.urls import reverse, reverse_lazy
+from django.db import (
+    IntegrityError,
+    transaction,
+)
+from django.db.models import (
+    Count,
+    Max,
+    OuterRef,
+    Q,
+    Subquery,
+)
+from django.http import (
+    HttpResponseForbidden,
+    JsonResponse,
+)
+from django.shortcuts import (
+    get_object_or_404,
+    redirect,
+    render,
+)
+from django.urls import (
+    reverse,
+    reverse_lazy,
+)
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.safestring import mark_safe
-from django.shortcuts import get_object_or_404, redirect, render
-from django.views.generic import CreateView, ListView, UpdateView, View
+from django.views.generic import (
+    CreateView,
+    ListView,
+    UpdateView,
+    View,
+)
 
 from accounts.models import (
     CompanyProfile,
@@ -59,6 +83,7 @@ JOBOFFER_APPLICANTS_URL_NAME = 'internships:joboffer_applicants'
 STUDENT_APPLICATION_LIST_URL_NAME = 'internships:student_application_list'
 MODERATION_DETAIL_URL_NAME = 'internships:moderation_detail'
 MODERATION_LIST_URL_NAME = 'internships:moderation_list'
+JOB_OFFER_MODERATION_REDIRECT_URL = MODERATION_LIST_URL_NAME
 
 ACTIVE_REVIEW_APPLICATION_STATUSES = [
     Application.StatusChoices.PENDING,
@@ -68,16 +93,31 @@ ACTIVE_REVIEW_APPLICATION_STATUSES = [
 
 
 class CompanyRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    """
+        hu: Csak cégek számára engedélyezett hozzáférés.
+        en: Access allowed only for companies.
+    """
+
     def test_func(self):
         return self.request.user.is_authenticated and self.request.user.user_type.code == 'company'
 
 
 class StudentRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    """
+        hu: Csak hallgatók számára engedélyezett hozzáférés.
+        en: Access allowed only for students.
+    """
+
     def test_func(self):
         return self.request.user.is_authenticated and self.request.user.user_type.code == 'student'
 
 
 class CoordinatorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    """
+        hu: Csak koordinátorok számára engedélyezett hozzáférés.
+        en: Access allowed only for coordinators.
+    """
+
     def test_func(self):
         return self.request.user.is_authenticated and self.request.user.user_type.code == 'coordinator'
 
@@ -968,12 +1008,18 @@ class JobOfferModerationListView(CoordinatorRequiredMixin, ListView):
         hu: Koordinátorok listanézete a még jóváhagyásra váró lehetőségekről.
         en: List of coordinators for offers awaiting approval.
     """
+
     model = JobOffer
     template_name = 'internships/joboffer_moderation_list.html'
     context_object_name = 'job_offers'
     paginate_by = 15
 
+
     def get_queryset(self):
+        """
+            hu: Csak a jóvá nem hagyott hirdetéseket kérdezzük le.
+            en: Fetch only unapproved job offers.
+        """
         return (
             JobOffer.objects
             .filter(is_approved=False)
@@ -987,8 +1033,22 @@ class CoordinatorJobOfferDetailView(CoordinatorRequiredMixin, View):
         hu: Részletes nézet a koordinátorok számára a moderálandó kínálatról.
         en: Detailed view for coordinators about offers to be moderated.
     """
+
+
     def get(self, request, pk):
-        job_offer = get_object_or_404(JobOffer.objects.select_related('company', 'postal_code', 'postal_code__city', 'company__user'), pk=pk)
+        """
+            hu: Részletes adatok lekérése a moderációhoz.
+            en: Fetch detailed data for moderation.
+        """
+        job_offer = get_object_or_404(
+            JobOffer.objects.select_related(
+                'company',
+                'postal_code',
+                'postal_code__city',
+                'company__user'
+            ),
+            pk=pk
+        )
 
         # Cég összes koordinátorának listázása
         # List all coordinators in the company
@@ -1026,11 +1086,21 @@ class JobOfferApproveView(CoordinatorRequiredMixin, View):
         hu: Kiválasztott pozíció jóváhagyása vagy elutasítása.
         en: Approval or rejection of selected position.
     """
+
+
     def post(self, request, pk):
+        """
+            hu: Jóváhagyási akció feldolgozása POST kérés alapján.
+            en: Process approval action based on POST request.
+        """
         job_offer = get_object_or_404(JobOffer, pk=pk)
         action = request.POST.get('action')
 
         if action == 'approve':
+            if job_offer.is_approved:
+                messages.warning(request, f"A(z) '{job_offer.title}' hirdetés már jóvá van hagyva.")
+                return redirect(JOB_OFFER_MODERATION_REDIRECT_URL)
+
             job_offer.is_approved = True
             job_offer.approved_by = request.user
             job_offer.approved_at = timezone.now()
@@ -1063,7 +1133,7 @@ class JobOfferApproveView(CoordinatorRequiredMixin, View):
 
             messages.success(request, f"A(z) '{job_offer.title}' hirdetés elutasítva.")
 
-        return redirect(MODERATION_LIST_URL_NAME)
+        return redirect(JOB_OFFER_MODERATION_REDIRECT_URL)
 
 
 # GYAKORLATI MUNKANAPLÓ  # PRACTICAL WORK DIARY
