@@ -4,7 +4,8 @@
         const modalInput = document.getElementById('modal_password');
         const toggle_btn = document.getElementById('modal_password_toggle');
         if (toggle_btn && modalInput) {
-            toggle_btn.addEventListener('click', function () {
+            toggle_btn.addEventListener('click', function (e) {
+                e.preventDefault();
                 const icon = toggle_btn.querySelector('i');
                 if (modalInput.type === 'password') {
                     modalInput.type = 'text';
@@ -125,6 +126,12 @@
         .then(function (result) {
             const data = result.data;
             if (data.success) {
+                // Defensive: check for backdrop and hide modal if bootstrap exists
+                const modalEl = document.getElementById('LoginModal');
+                if (modalEl && typeof bootstrap !== 'undefined') {
+                    const bsModal = bootstrap.Modal.getInstance(modalEl);
+                    if (bsModal) { bsModal.hide(); }
+                }
                 globalThis.location.href = data.redirect;
                 return;
             }
@@ -135,7 +142,8 @@
                 setFormLocked(false);
             }
         })
-        .catch(function () {
+        .catch(function (error) {
+            console.error('Login error:', error);
             showError('Hálózati hiba - kérjük próbálja újra.');
             setFormLocked(false);
         });
