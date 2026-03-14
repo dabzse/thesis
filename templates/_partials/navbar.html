@@ -75,11 +75,9 @@
                     <li class="nav-item d-flex align-items-center me-3">
                         <a href="{% url 'internships:notification_list' %}" class="nav-link bell-nav-link" title="Értesítéseim">
                             <i class="bi bi-bell fs-5"></i>
-                            {% if unread_notifications_count %}
-                                <span class="badge bg-danger nav-badge-small">
-                                    {{ unread_notifications_count }}
-                                </span>
-                            {% endif %}
+                            <span id="unread-notifications-badge" class="badge bg-danger nav-badge-small {% if not unread_notifications_count %}d-none{% endif %}">
+                                {{ unread_notifications_count|default:0 }}
+                            </span>
                         </a>
                     </li>
                     <li class="nav-item d-flex align-items-center me-3">
@@ -156,6 +154,30 @@
                     }
                 }
             }, 1000);
+        }
+
+        // Élő értesítés számláló
+        // Live notification counter
+        const notificationBadge = document.getElementById('unread-notifications-badge');
+        if (notificationBadge) {
+            function updateNotificationCount() {
+                fetch('{% url "internships:notification_unread_count" %}')
+                    .then(response => response.json())
+                    .then(data => {
+                        const count = data.count;
+                        notificationBadge.textContent = count;
+                        if (count > 0) {
+                            notificationBadge.classList.remove('d-none');
+                        } else {
+                            notificationBadge.classList.add('d-none');
+                        }
+                    })
+                    .catch(err => console.error('Error fetching notifications:', err));
+            }
+
+            // Frissítés 30 másodpercenként
+            // Update every 30 seconds
+            setInterval(updateNotificationCount, 30000);
         }
     });
 </script>

@@ -55,11 +55,16 @@
                                             </div>
                                         </div>
                                     </div>
-                                    {% if not notification.is_read %}
-                                        <button class="btn btn-link link-secondary p-0 mark-read-btn" title="Megjelölés olvasottként">
-                                            <i class="bi bi-check2-all fs-4"></i>
+                                    <div class="d-flex gap-2">
+                                        {% if not notification.is_read %}
+                                            <button class="btn btn-link link-secondary p-0 mark-read-btn" title="Megjelölés olvasottként">
+                                                <i class="bi bi-check2-all fs-4"></i>
+                                            </button>
+                                        {% endif %}
+                                        <button class="btn btn-link link-danger p-0 delete-btn" title="Értesítés törlése">
+                                            <i class="bi bi-trash fs-4"></i>
                                         </button>
-                                    {% endif %}
+                                    </div>
                                 </div>
                             </div>
                         {% empty %}
@@ -171,11 +176,52 @@
             .then(data => { if (data.success) updateUI(item); });
         }
 
+        const deleteBtns = document.querySelectorAll('.delete-btn');
+
         markReadBtns.forEach(btn => {
             btn.addEventListener('click', function(e) {
                 e.preventDefault();
                 const item = btn.closest('.notification-item');
                 markAsRead(item.dataset.id, item);
+            });
+        });
+
+        function deleteNotification(id, item) {
+            if (confirm('Biztosan törölni szeretnéd ezt az értesítést?')) {
+                fetch(`/notifications/${id}/delete/`, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const isUnread = item.classList.contains('border-primary');
+                        item.remove();
+                        if (isUnread) updateCounters();
+
+                        // Ha elfogytak az értesítések
+                        // If there are no more notifications
+                        const list = document.getElementById('notification-list');
+                        if (list && list.children.length === 0) {
+                            list.innerHTML = `
+                                <div class="p-5 text-center">
+                                    <i class="bi bi-bell-slash fs-1 text-muted d-block mb-3"></i>
+                                    <p class="text-muted">Nincsenek értesítéseid.</p>
+                                </div>
+                            `;
+                            const markAllBtn = document.getElementById('mark-all-read-btn');
+                            if (markAllBtn) markAllBtn.remove();
+                        }
+                    }
+                });
+            }
+        }
+
+        deleteBtns.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const item = btn.closest('.notification-item');
+                deleteNotification(item.dataset.id, item);
             });
         });
 

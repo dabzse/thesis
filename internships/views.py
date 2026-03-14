@@ -2022,6 +2022,27 @@ class MarkNotificationReadView(LoginRequiredMixin, View):
         return JsonResponse({'success': True})
 
 
+class NotificationUnreadCountView(LoginRequiredMixin, View):
+    """
+        hu: Visszaadja az olvasatlan értesítések számát JSON formátumban (API).
+        en: Returns the number of unread notifications in JSON format (API).
+    """
+    def get(self, request):
+        count = Notification.objects.filter(recipient=request.user, is_read=False).count()
+        return JsonResponse({'count': count})
+
+
+class DeleteNotificationView(LoginRequiredMixin, View):
+    """
+        hu: Értesítés törlése (API).
+        en: Delete notification (API).
+    """
+    def post(self, request, pk):
+        notification = get_object_or_404(Notification, pk=pk, recipient=request.user)
+        notification.delete()
+        return JsonResponse({'success': True})
+
+
 # Hallgatói cég-regisztráció (Onboarding) nézetek
 # Student company registration (Onboarding) views
 
