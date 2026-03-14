@@ -47,6 +47,8 @@ CREATED_AT_LABEL = "Létrehozva"
 UPDATED_AT_LABEL = "Módosítva"
 DESCRIPTION_LABEL = "Leírás"
 REJECTION_REASON_LABEL = "Elutasítás indoklása"
+POSITION_LABEL = "Pozíció"
+MESSAGE_LABEL = "Üzenet"
 
 class Semester(models.Model):
     """
@@ -260,7 +262,7 @@ class JobOfferInvitation(models.Model):
         REJECTED = 'rejected', REJECTED_DISPLAY_LABEL
         CANCELLED = 'cancelled', CANCELLED_DISPLAY_LABEL
 
-    job_offer = models.ForeignKey(JobOffer, on_delete=models.RESTRICT, related_name='invitations', verbose_name="Pozíció")
+    job_offer = models.ForeignKey(JobOffer, on_delete=models.RESTRICT, related_name='invitations', verbose_name=POSITION_LABEL)
     student = models.ForeignKey(StudentProfile, on_delete=models.RESTRICT, related_name='job_invitations', verbose_name="Hallgató")
     invited_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='sent_job_invitations', verbose_name="Meghívást küldte")
 
@@ -270,7 +272,7 @@ class JobOfferInvitation(models.Model):
         default=StatusChoices.PENDING,
         verbose_name=STATUS_VERBOSE_NAME
     )
-    message = models.TextField(blank=True, verbose_name="Üzenet")
+    message = models.TextField(blank=True, verbose_name=MESSAGE_LABEL)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -301,7 +303,7 @@ class CoordinatorRequest(models.Model):
         WITHDRAWN = 'withdrawn', WITHDRAWN_DISPLAY_LABEL
         FORWARDED = 'forwarded', FORWARDED_DISPLAY_LABEL
 
-    job_offer = models.ForeignKey(JobOffer, on_delete=models.RESTRICT, related_name='coordinator_requests', verbose_name="Pozíció")
+    job_offer = models.ForeignKey(JobOffer, on_delete=models.RESTRICT, related_name='coordinator_requests', verbose_name=POSITION_LABEL)
     requester = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT, related_name='coordinator_requests_made', verbose_name="Kérelmező")
 
     # Aki jelenleg dönthet a kérelemről (kezdetben a requester, de lehet továbbítani)
@@ -341,11 +343,12 @@ class Notification(models.Model):
 
     recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT, related_name='notifications', verbose_name="Címzett")
     title = models.CharField(max_length=200, verbose_name="Cím")
-    message = models.TextField(verbose_name="Üzenet")
+    message = models.TextField(verbose_name=MESSAGE_LABEL)
     link = models.CharField(max_length=500, blank=True, default='', verbose_name="Hivatkozás")
     category = models.CharField(max_length=20, choices=CategoryChoices.choices, default=CategoryChoices.INFO, verbose_name="Kategória")
 
     is_read = models.BooleanField(default=False, verbose_name="Olvasott")
+    is_deleted = models.BooleanField(default=False, verbose_name="Törölt")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=CREATED_AT_LABEL)
 
     class Meta:

@@ -21,6 +21,7 @@ urlpatterns = [
     # Hallgatói oldal  # Student side
     path('browse/', views.StudentJobOfferListView.as_view(), name='joboffer_browse'),
     path('browse/<int:pk>/', views.StudentJobOfferDetailView.as_view(), name='joboffer_detail'),
+    path('browse/<int:pk>/recommend/', views.RecommendJobView.as_view(), name='recommend_job'),
     path('jobs/<int:pk>/apply/', views.ApplicationCreateView.as_view(), name='apply_for_job'),
     path('my-applications/', views.StudentApplicationListView.as_view(), name='student_application_list'),
     path('my-applications/<int:application_id>/logs/', views.InternshipLogListView.as_view(), name='student_internship_logs'),

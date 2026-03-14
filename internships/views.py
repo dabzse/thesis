@@ -13,6 +13,7 @@ from django.db import (
 )
 from django.db.models import (
     Count,
+    Exists,
     Max,
     OuterRef,
     Q,
@@ -46,7 +47,8 @@ from django.views.generic import (
 from accounts.models import (
     CompanyProfile,
     CoordinatorProfile,
-    Region
+    Region,
+    StudentProfile
 )
 
 from .forms import (
@@ -65,6 +67,7 @@ from .models import (
     CoordinatorRequest,
     InternshipLog,
     JobOffer,
+    JobOfferInvitation,
     Notification,
     Semester,
 )
@@ -87,6 +90,7 @@ JOBOFFER_APPLICANTS_URL_NAME = 'internships:joboffer_applicants'
 STUDENT_APPLICATION_LIST_URL_NAME = 'internships:student_application_list'
 MODERATION_DETAIL_URL_NAME = 'internships:moderation_detail'
 MODERATION_LIST_URL_NAME = 'internships:moderation_list'
+JOBOFFER_DETAIL_URL_NAME = 'internships:joboffer_detail'
 JOB_OFFER_MODERATION_REDIRECT_URL = MODERATION_LIST_URL_NAME
 
 ACTIVE_REVIEW_APPLICATION_STATUSES = [
@@ -132,6 +136,20 @@ class CoordinatorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
 
     def test_func(self):
         return self.request.user.is_authenticated and self.request.user.user_type.code == 'coordinator'
+
+
+class CanBrowseInternshipsMixin(LoginRequiredMixin, UserPassesTestMixin):
+    """
+        hu: Megengedi a böngészést diákoknak, koordinátoroknak és adminoknak.
+        en: Allows browsing for students, coordinators and admins.
+    """
+    def test_func(self):
+        if not self.request.user.is_authenticated:
+            return False
+        return (
+            self.request.user.user_type.code in ['student', 'coordinator']
+            or self.request.user.is_superuser
+        )
 
 
 # Céges hirdetéskezelés  # Corporate internship management
@@ -325,7 +343,7 @@ class JobOfferUpdateView(CompanyRequiredMixin, UpdateView):
                     title="Jelentkezés visszavonva (Hirdetés módosult)",
                     message=f"A(z) '{job_offer.title}' hirdetés jelentősen módosult, ezért jelentkezésedet a rendszer visszavonta. Kérjük, nézd meg az új feltételeket!",
                     category='warning',
-                    link=reverse('internships:joboffer_detail', kwargs={'pk': job_offer.pk})
+                    link=reverse(JOBOFFER_DETAIL_URL_NAME, kwargs={'pk': job_offer.pk})
                 )
 
             # (Email küldése a diákoknak és a koordinátornak később beköthető ide a Django mail modullal)
@@ -538,7 +556,7 @@ class StudentJobOfferListView(StudentRequiredMixin, ListView):
         return context
 
 
-class StudentJobOfferDetailView(StudentRequiredMixin, View):
+class StudentJobOfferDetailView(CanBrowseInternshipsMixin, View):
     """
         hu: Egy adott hirdetés részleteit mutatja a diáknak, jelentkezési gombbal.
         en: Shows the student the details of a given advertisement, with an application button.
@@ -596,19 +614,89 @@ class StudentJobOfferDetailView(StudentRequiredMixin, View):
         is_full = filled_positions >= job_offer.available_positions
         current_semester = Semester.objects.filter(is_current=True).first()
 
+        eligible_students = None
+        if is_coordinator:
+            # hu: Csak azokat a hallgatókat listázzuk, akiknek még nincs aktív vagy elfogadott jelentkezésük a félévben
+            # en: We only list students who do not yet have an active or accepted application in the semester
+            accepted_apps = Application.objects.filter(
+                student=OuterRef('pk'),
+                semester=current_semester,
+                status=Application.StatusChoices.ACCEPTED
+            )
+
+            # Matchmaking: IT hirdetéshez IT hallgatókat (IT matching logic)
+            # Identifying IT-related job topics
+            is_it_job = any(kw.lower() in job_offer.title.lower() for kw in IT_JOB_KEYWORDS)
+
+            # hu: Q objektumok az IT szakos hallgatók szűréséhez
+            it_program_filter = Q()
+            for kw in IT_PROGRAM_KEYWORDS:
+                it_program_filter |= Q(study_program__name__icontains=kw)
+
+            students_qs = StudentProfile.objects.annotate(
+                has_accepted=Exists(accepted_apps)
+            ).filter(has_accepted=False)
+
+            if is_it_job:
+                # hu: Ha IT munka, csak IT-s hallgatókat ajánlunk fel
+                eligible_students = students_qs.filter(it_program_filter)
+            else:
+                # hu: Ha nem IT munka, akkor az IT-s hallgatókat kizárjuk
+                eligible_students = students_qs.exclude(it_program_filter)
+
+            eligible_students = eligible_students.select_related('user', 'study_program').order_by('user__last_name', 'user__first_name')
+
         context = {
             'job': job_offer,
-            'current_semester': current_semester,
             'has_applied': has_applied,
             'application_status': application_status,
-            'filled_positions': filled_positions,
+            'application': application,
             'is_full': is_full,
-            'max_active_applications': settings.MAX_ACTIVE_APPLICATIONS,
-            'active_applications_count': active_applications_count,
+            'max_apps_reached': active_applications_count >= settings.MAX_ACTIVE_APPLICATIONS,
             'has_accepted_application': has_accepted_application,
             'is_coordinator': is_coordinator,
+            'eligible_students': eligible_students,
         }
         return render(request, 'internships/joboffer_detail.html', context)
+
+
+class RecommendJobView(CoordinatorRequiredMixin, View):
+    """
+        hu: Koordinátor kiajánlhat egy pozíciót egy diáknak.
+        en: Coordinator can recommend a position to a student.
+    """
+    def post(self, request, pk):
+        job_offer = get_object_or_404(JobOffer, pk=pk, is_approved=True)
+        student_id = request.POST.get('student_id')
+        if not student_id:
+            messages.warning(request, "Nincs kiválasztva hallgató.")
+            return redirect(JOBOFFER_DETAIL_URL_NAME, pk=pk)
+
+        student = get_object_or_404(StudentProfile, pk=student_id)
+
+        # hu: Kiajánlás (Meghívás és Értesítés)
+        # en: Job Recommendation (Invitation and Notification)
+        JobOfferInvitation.objects.get_or_create(
+            job_offer=job_offer,
+            student=student,
+            defaults={
+                'invited_by': request.user,
+                'message': f"A(z) {request.user.get_full_name() or request.user.username} koordinátor javasolja Önnek ezt a pozíciót."
+            }
+        )
+
+        # Értesítés létrehozása
+        # Create notification
+        create_notification(
+            recipient=student.user,
+            title="Pozíció kiajánlás",
+            message=f"{request.user.get_full_name() or request.user.username} koordinátor kiajánlotta neked a(z) {job_offer.company.company_name} - {job_offer.title} pozíciót!",
+            link=reverse(JOBOFFER_DETAIL_URL_NAME, kwargs={'pk': job_offer.pk}),
+            category='info'
+        )
+
+        messages.success(request, f"A pozíciót sikeresen kiajánlottad {student.user.get_full_name() or student.user.username} részére!")
+        return redirect(JOBOFFER_DETAIL_URL_NAME, pk=job_offer.pk)
 
 
 class StudentApplicationListView(StudentRequiredMixin, ListView):
@@ -1295,6 +1383,116 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
             return 0
         return max(1, int(unlock_at - timezone.now().timestamp()))
 
+    def _send_notifications(self, request, log, is_student, is_employer):
+        """
+            hu: Értesítések küldése a feleknek és a koordinátornak.
+            en: Sending notifications to parties and the coordinator.
+        """
+        user_name = request.user.get_full_name() or request.user.username
+        job_offer = log.application.job_offer
+
+        # Koordinátor(ok) meghatározása
+        # Determine coordinator(s)
+        coordinators = set()
+
+        # 1. Kijelölt felelős koordinátor
+        if job_offer.coordinator:
+            coordinators.add(job_offer.coordinator)
+
+        # 2. Aki jóváhagyta a hirdetést
+        if job_offer.approved_by:
+            coordinators.add(job_offer.approved_by)
+
+        # 3. Aki jóváhagyta a céget (fallback, ha nincs konkrét gazdája a hirdetésnek)
+        if not coordinators and job_offer.company.approved_by:
+            coordinators.add(job_offer.company.approved_by)
+
+        if is_student:
+            # Értesítés a munkáltatónak
+            # Notification to employer
+            create_notification(
+                recipient=job_offer.company.user,
+                title="Napló hitelesítve (Hallgató)",
+                message=f"{user_name} hallgató hitelesítette a(z) {log.date} napi naplóbejegyzését. Kérjük, írd alá te is!",
+                category='info',
+                link=reverse(EMPLOYER_INTERNSHIP_LOGS_URL_NAME, kwargs={'application_id': log.application.id})
+            )
+            # Értesítés a koordinátornak / koordinátoroknak
+            # Notification to coordinator(s)
+            for coord in coordinators:
+                create_notification(
+                    recipient=coord,
+                    title="Napló aláírva (Hallgató)",
+                    message=f"{log.application.student.user.get_full_name() or log.application.student.user.username} hallgató aláírt egy naplóbejegyzést ({log.date}).",
+                    category='info',
+                    link=reverse(COORDINATOR_INTERNSHIP_LOGS_URL_NAME, kwargs={'application_id': log.application.id})
+                )
+        elif is_employer:
+            # Értesítés a hallgatónak
+            # Notification to student
+            create_notification(
+                recipient=log.application.student.user,
+                title="Napló hitelesítve (Munkáltató)",
+                message=f"A munkáltató hitelesítette a {log.date} napi naplóbejegyzésedet!",
+                category='success',
+                link=reverse(STUDENT_INTERNSHIP_LOGS_URL_NAME, kwargs={'application_id': log.application.id})
+            )
+            # Értesítés a koordinátornak / koordinátoroknak
+            # Notification to coordinator(s)
+            for coord in coordinators:
+                create_notification(
+                    recipient=coord,
+                    title="Napló aláírva (Munkáltató)",
+                    message=f"A munkáltató aláírt egy naplóbejegyzést ({log.date}) {log.application.student.user.get_full_name() or log.application.student.user.username} hallgatóhoz.",
+                    category='info',
+                    link=reverse(COORDINATOR_INTERNSHIP_LOGS_URL_NAME, kwargs={'application_id': log.application.id})
+                )
+
+
+    def _validate_auth_code(self, request, log_id, submitted_code, attempts_key, lockout_key, max_attempts, lockout_seconds):
+        """
+            hu: Kód ellenőrzése és brute-force elleni védelem kezelése.
+            en: Code verification and brute-force protection handling.
+        """
+        session_data = request.session.get(f'auth_code_{log_id}')
+
+        if not session_data:
+            return False, JsonResponse({'success': False, 'message': 'Nem található érvényes kód. Kérj újat!'})
+
+        # Lejárt-e az idő?
+        # Is the time up?
+        if timezone.now().timestamp() > session_data['expire_at']:
+            del request.session[f'auth_code_{log_id}']
+            return False, JsonResponse({'success': False, 'message': 'A kód érvényessége lejárt (20 másodperc).'})
+
+        if session_data['code'] != submitted_code:
+            attempts = cache.get(attempts_key, 0) + 1
+            if attempts >= max_attempts:
+                unlock_at = timezone.now().timestamp() + lockout_seconds
+                cache.set(lockout_key, unlock_at, lockout_seconds)
+                cache.delete(attempts_key)
+                return False, JsonResponse(
+                    {
+                        'success': False,
+                        'message': 'Túl sok hibás kód. A hitelesítés ideiglenesen zárolva lett.',
+                        'locked': True,
+                        'retry_after': lockout_seconds,
+                    },
+                    status=429,
+                )
+
+            cache.set(attempts_key, attempts, lockout_seconds)
+            return False, JsonResponse(
+                {
+                    'success': False,
+                    'message': f'Hibás biztonsági kód! Még {max_attempts - attempts} próbálkozásod maradt.',
+                    'locked': False,
+                    'attempts_left': max_attempts - attempts,
+                }
+            )
+
+        return True, None
+
     def get(self, request, log_id):
         # 1. Kód generálása (megnyitotta a modalt)
         # 1. Generate code (opened the modal)
@@ -1364,42 +1562,13 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
                 status=429,
             )
 
-        session_data = request.session.get(f'auth_code_{log_id}')
-
-        if not session_data:
-            return JsonResponse({'success': False, 'message': 'Nem található érvényes kód. Kérj újat!'})
-
-        # Lejárt-e az idő?
-        # Is the time up?
-        if timezone.now().timestamp() > session_data['expire_at']:
-            del request.session[f'auth_code_{log_id}']
-            return JsonResponse({'success': False, 'message': 'A kód érvényessége lejárt (20 másodperc).'})
-
-        if session_data['code'] != submitted_code:
-            attempts = cache.get(attempts_key, 0) + 1
-            if attempts >= max_attempts:
-                unlock_at = timezone.now().timestamp() + lockout_seconds
-                cache.set(lockout_key, unlock_at, lockout_seconds)
-                cache.delete(attempts_key)
-                return JsonResponse(
-                    {
-                        'success': False,
-                        'message': 'Túl sok hibás kód. A hitelesítés ideiglenesen zárolva lett.',
-                        'locked': True,
-                        'retry_after': lockout_seconds,
-                    },
-                    status=429,
-                )
-
-            cache.set(attempts_key, attempts, lockout_seconds)
-            return JsonResponse(
-                {
-                    'success': False,
-                    'message': f'Hibás biztonsági kód! Még {max_attempts - attempts} próbálkozásod maradt.',
-                    'locked': False,
-                    'attempts_left': max_attempts - attempts,
-                }
-            )
+        # Kód ellenőrzése
+        # Code verification
+        is_valid, error_response = self._validate_auth_code(
+            request, log_id, submitted_code, attempts_key, lockout_key, max_attempts, lockout_seconds
+        )
+        if not is_valid:
+            return error_response
 
         # Ha minden jó, rögzítjük az aláírást
         # If everything is OK, we will record the signature.
@@ -1412,24 +1581,9 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
 
         log.save()
 
-        # Értesítés a másik félnek
-        # Notification to the other party
-        if is_student:
-            create_notification(
-                recipient=log.application.job_offer.company.user,
-                title="Napló hitelesítve (Hallgató)",
-                message=f"{request.user.get_full_name() or request.user.username} hallgató hitelesítette a {log.date} napi naplóbejegyzését. Kérjük, írd alá te is!",
-                category='info',
-                link=reverse(EMPLOYER_INTERNSHIP_LOGS_URL_NAME, kwargs={'application_id': log.application.id})
-            )
-        elif is_employer:
-            create_notification(
-                recipient=log.application.student.user,
-                title="Napló hitelesítve (Munkáltató)",
-                message=f"A munkáltató hitelesítette a {log.date} napi naplóbejegyzésedet!",
-                category='success',
-                link=reverse(STUDENT_INTERNSHIP_LOGS_URL_NAME, kwargs={'application_id': log.application.id})
-            )
+        # Értesítések küldése
+        # Send notifications
+        self._send_notifications(request, log, is_student, is_employer)
 
         cache.delete(attempts_key)
         cache.delete(lockout_key)
@@ -1995,7 +2149,7 @@ class NotificationListView(LoginRequiredMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        return Notification.objects.filter(recipient=self.request.user).order_by('-created_at')
+        return Notification.objects.filter(recipient=self.request.user, is_deleted=False).order_by('-created_at')
 
 
 @method_decorator(csrf_exempt, name='dispatch')
@@ -2005,7 +2159,7 @@ class MarkAllNotificationsReadView(LoginRequiredMixin, View):
         en: Mark all notifications as read.
     """
     def post(self, request):
-        Notification.objects.filter(recipient=request.user, is_read=False).update(is_read=True)
+        Notification.objects.filter(recipient=request.user, is_read=False, is_deleted=False).update(is_read=True)
         return JsonResponse({'success': True})
 
 
@@ -2016,7 +2170,7 @@ class MarkNotificationReadView(LoginRequiredMixin, View):
         en: Mark notification as read (API).
     """
     def post(self, request, pk):
-        notification = get_object_or_404(Notification, pk=pk, recipient=request.user)
+        notification = get_object_or_404(Notification, pk=pk, recipient=request.user, is_deleted=False)
         notification.is_read = True
         notification.save()
         return JsonResponse({'success': True})
@@ -2028,18 +2182,20 @@ class NotificationUnreadCountView(LoginRequiredMixin, View):
         en: Returns the number of unread notifications in JSON format (API).
     """
     def get(self, request):
-        count = Notification.objects.filter(recipient=request.user, is_read=False).count()
+        count = Notification.objects.filter(recipient=request.user, is_read=False, is_deleted=False).count()
         return JsonResponse({'count': count})
 
 
+@method_decorator(csrf_exempt, name='dispatch')
 class DeleteNotificationView(LoginRequiredMixin, View):
     """
         hu: Értesítés törlése (API).
         en: Delete notification (API).
     """
     def post(self, request, pk):
-        notification = get_object_or_404(Notification, pk=pk, recipient=request.user)
-        notification.delete()
+        notification = get_object_or_404(Notification, pk=pk, recipient=request.user, is_deleted=False)
+        notification.is_deleted = True
+        notification.save()
         return JsonResponse({'success': True})
 
 

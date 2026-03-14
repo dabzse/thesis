@@ -77,7 +77,7 @@
             // (forms are handled on submit to avoid triggering the modal when interacting with inputs/selects inside the form)
             document.addEventListener('click', function(e) {
                 const el = e.target.closest('[data-confirm]');
-                if (!el) return;
+                if (!el || !e.isTrusted) return;
                 if (el.tagName === 'FORM') return; // allow interacting with form controls without showing modal
                 e.preventDefault();
                 const msg = el.dataset.confirm;

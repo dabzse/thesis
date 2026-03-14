@@ -41,5 +41,5 @@ def notification_context(request):
         return {}
 
     return {
-        'unread_notifications_count': Notification.objects.filter(recipient=user, is_read=False).count()
+        'unread_notifications_count': Notification.objects.filter(recipient=user, is_read=False, is_deleted=False).count()
     }

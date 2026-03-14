@@ -61,7 +61,9 @@
                                                 <i class="bi bi-check2-all fs-4"></i>
                                             </button>
                                         {% endif %}
-                                        <button class="btn btn-link link-danger p-0 delete-btn" title="Értesítés törlése">
+                                        <button class="btn btn-link link-danger p-0 delete-btn" 
+                                                title="Értesítés törlése"
+                                                data-confirm="Biztosan törölni szeretnéd ezt az értesítést?">
                                             <i class="bi bi-trash fs-4"></i>
                                         </button>
                                     </div>
@@ -104,8 +106,6 @@
 {% block extra_js %}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        const markReadBtns = document.querySelectorAll('.mark-read-btn');
-        const markLinks = document.querySelectorAll('.mark-as-read-link');
         const markAllBtn = document.getElementById('mark-all-read-btn');
 
         if (markAllBtn) {
@@ -167,8 +167,11 @@
             }
         }
 
+        const readUrlTemplate = "{% url 'internships:mark_notification_read' 0 %}";
+        const deleteUrlTemplate = "{% url 'internships:delete_notification' 0 %}";
+
         function markAsRead(id, item) {
-            fetch(`/notifications/${id}/read/`, {
+            fetch(readUrlTemplate.replace('0', id), {
                 method: 'POST',
                 headers: { 'X-CSRFToken': '{{ csrf_token }}' }
             })
@@ -176,74 +179,67 @@
             .then(data => { if (data.success) updateUI(item); });
         }
 
-        const deleteBtns = document.querySelectorAll('.delete-btn');
-
-        markReadBtns.forEach(btn => {
-            btn.addEventListener('click', function(e) {
-                e.preventDefault();
-                const item = btn.closest('.notification-item');
-                markAsRead(item.dataset.id, item);
-            });
-        });
-
-        function deleteNotification(id, item) {
-            if (confirm('Biztosan törölni szeretnéd ezt az értesítést?')) {
-                fetch(`/notifications/${id}/delete/`, {
-                    method: 'POST',
-                    headers: { 'X-CSRFToken': '{{ csrf_token }}' }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        const isUnread = item.classList.contains('border-primary');
-                        item.remove();
-                        if (isUnread) updateCounters();
-
-                        // Ha elfogytak az értesítések
-                        // If there are no more notifications
-                        const list = document.getElementById('notification-list');
-                        if (list && list.children.length === 0) {
-                            list.innerHTML = `
-                                <div class="p-5 text-center">
-                                    <i class="bi bi-bell-slash fs-1 text-muted d-block mb-3"></i>
-                                    <p class="text-muted">Nincsenek értesítéseid.</p>
-                                </div>
-                            `;
-                            const markAllBtn = document.getElementById('mark-all-read-btn');
-                            if (markAllBtn) markAllBtn.remove();
-                        }
-                    }
-                });
-            }
-        }
-
-        deleteBtns.forEach(btn => {
-            btn.addEventListener('click', function(e) {
-                e.preventDefault();
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('.delete-btn');
+            if (btn && !e.isTrusted) {
+                // Programmatic click from base.html modal confirmation
                 const item = btn.closest('.notification-item');
                 deleteNotification(item.dataset.id, item);
-            });
-        });
+            }
 
-        markLinks.forEach(link => {
-            link.addEventListener('click', function(e) {
+            const markBtn = e.target.closest('.mark-read-btn');
+            if (markBtn && e.isTrusted) {
+                e.preventDefault();
+                const item = markBtn.closest('.notification-item');
+                markAsRead(item.dataset.id, item);
+                return;
+            }
+
+            // Értesítés megnyitása (link kattintás)
+            const link = e.target.closest('.mark-as-read-link');
+            if (link) {
                 const item = link.closest('.notification-item');
-                if (item.classList.contains('border-primary')) {
+                if (item && item.classList.contains('border-primary')) {
                     e.preventDefault();
                     const targetHref = link.href;
-                    fetch(`/notifications/${item.dataset.id}/read/`, {
+                    fetch(readUrlTemplate.replace('0', item.dataset.id), {
                         method: 'POST',
                         headers: { 'X-CSRFToken': '{{ csrf_token }}' }
                     })
-                    .then(() => {
-                        globalThis.location.href = targetHref;
-                    })
-                    .catch(() => {
-                        globalThis.location.href = targetHref;
-                    });
+                    .then(() => { globalThis.location.href = targetHref; })
+                    .catch(() => { globalThis.location.href = targetHref; });
+                }
+            }
+        });
+
+        function deleteNotification(id, item) {
+            fetch(deleteUrlTemplate.replace('0', id), {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const isUnread = item.classList.contains('border-primary');
+                    item.remove();
+                    if (isUnread) updateCounters();
+
+                    // Ha elfogytak az értesítések
+                    const list = document.getElementById('notification-list');
+                    if (list && list.children.length === 0) {
+                        list.innerHTML = `
+                            <div class="p-5 text-center">
+                                <i class="bi bi-bell-slash fs-1 text-muted d-block mb-3"></i>
+                                <p class="text-muted">Nincsenek értesítéseid.</p>
+                            </div>
+                        `;
+                        const markAllBtn = document.getElementById('mark-all-read-btn');
+                        if (markAllBtn) markAllBtn.remove();
+                    }
                 }
             });
-        });
+        }
+
     });
 </script>
 {% endblock extra_js %}
