@@ -26,6 +26,8 @@ urlpatterns = [
     path('my-applications/<int:application_id>/logs/', views.InternshipLogListView.as_view(), name='student_internship_logs'),
     path('my-applications/<int:application_id>/logs/new/', views.InternshipLogCreateView.as_view(), name='student_internship_log_create'),
     path('logs/<int:pk>/edit/', views.InternshipLogUpdateView.as_view(), name='student_internship_log_update'),
+    path('onboarding/', views.CompanyOnboardingListView.as_view(), name='student_onboarding_list'),
+    path('onboarding/new/', views.CompanyOnboardingCreateView.as_view(), name='company_onboarding_create'),
 
     # Moderáció  # Moderation
     path('coordinator/dashboard/', views.CoordinatorDashboardView.as_view(), name='coordinator_dashboard'),
@@ -44,6 +46,8 @@ urlpatterns = [
     path('coordinator/request/<int:pk>/accept/', views.AcceptCoordinatorRequestView.as_view(), name='accept_coordinator_request'),
     path('coordinator/request/<int:pk>/reject/', views.RejectCoordinatorRequestView.as_view(), name='reject_coordinator_request'),
     path('coordinator/request/<int:pk>/forward/', views.ForwardCoordinatorRequestView.as_view(), name='forward_coordinator_request'),
+    path('coordinator/onboarding/', views.CoordinatorCompanyOnboardingListView.as_view(), name='coordinator_onboarding_list'),
+    path('coordinator/onboarding/<int:pk>/action/', views.CoordinatorCompanyOnboardingActionView.as_view(), name='coordinator_onboarding_action'),
 
     # Értesítések  # Notifications
     path('notifications/', views.NotificationListView.as_view(), name='notification_list'),

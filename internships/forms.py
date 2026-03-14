@@ -1,9 +1,9 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from crispy_forms.helper import FormHelper
-from crispy_forms.layout import Layout, Field
+from crispy_forms.layout import Field, Layout
 from accounts.models import CoordinatorProfile, CompanyProfile
-from .models import JobOffer, Application, InternshipLog
+from .models import Application, CompanyOnboarding, InternshipLog, JobOffer
 
 User = get_user_model()
 
@@ -156,3 +156,25 @@ class CompanyTransferForm(forms.Form):
         self.fields['new_coordinator'].queryset = User.objects.filter(
             user_type__code='coordinator'
         ).exclude(pk=current_user.pk)
+
+
+class CompanyOnboardingForm(forms.ModelForm):
+    """
+        hu: Hallgatói form nem létező cég felvételéhez.
+        en: Student form for onboarding a non-existent company.
+    """
+    class Meta:
+        model = CompanyOnboarding
+        fields = [
+            'company_name', 'website', 'contact_person',
+            'contact_email', 'contact_phone', 'description'
+        ]
+
+        widgets = {
+            'description': forms.Textarea(attrs={'rows': 4, 'placeholder': 'Milyen pozícióban fogsz dolgozni? Mire számíthatsz?'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.helper = FormHelper()
+        self.helper.form_tag = False  # Rendereljük kézzel a template-ben a rugalmasságért  # Render manually in the template for flexibility

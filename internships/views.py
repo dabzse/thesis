@@ -19,6 +19,7 @@ from django.db.models import (
     Subquery,
 )
 from django.http import (
+    FileResponse,
     HttpResponseForbidden,
     JsonResponse,
 )
@@ -50,6 +51,7 @@ from accounts.models import (
 
 from .forms import (
     ApplicationStatusUpdateForm,
+    CompanyOnboardingForm,
     CompanyTransferForm,
     CoordinatorDelegationForm,
     InternshipLogForm,
@@ -59,14 +61,16 @@ from .forms import (
 
 from .models import (
     Application,
+    CompanyOnboarding,
     CoordinatorRequest,
     InternshipLog,
     JobOffer,
     Notification,
-    Semester
+    Semester,
 )
 
 from .notifications import create_notification
+from .utils import generate_protected_pdf
 
 
 COORDINATOR_DASHBOARD_URL_NAME = 'internships:coordinator_dashboard'
@@ -89,6 +93,14 @@ ACTIVE_REVIEW_APPLICATION_STATUSES = [
     Application.StatusChoices.PENDING,
     Application.StatusChoices.CALLED,
     Application.StatusChoices.RESERVED,
+]
+
+# Relevancia kulcsszavak az IT matchmaking logikához
+# Relevance keyword constants for matching logic
+IT_PROGRAM_KEYWORDS = ['informatikus', 'informatika', 'programtervező', 'szoftver', 'rendszergazda']
+IT_JOB_KEYWORDS = [
+    'fejlesztő', 'developer', 'mérnök', 'engineer', 'tesztelő', 'adminisztrátor',
+    'cyber', 'data', 'programozó', 'coder', 'webdesig', 'hálózat'
 ]
 
 
@@ -439,29 +451,23 @@ class StudentJobOfferListView(StudentRequiredMixin, ListView):
         # Only active (available) and approved positions by default
         queryset = JobOffer.objects.filter(is_active=True, is_approved=True).select_related('company', 'postal_code', 'postal_code__city').order_by('-created_at')
 
-        # IT képzések azonosítása a hallgató profiljából
-        # Identifying IT training courses based on student profiles
+        # IT képzések azonosítása a hallgató profiljából a matchmaking logikához
+        # Identifying IT training courses based on student profiles for matchmaking logic
         if self.request.user.is_authenticated and hasattr(self.request.user, 'student_profile'):
             student_program = self.request.user.student_profile.study_program.name.lower()
 
-            # Kulcsszavak, amik IT szakra utalnak
-            # Keywords related to IT
-            it_program_keywords = ['informatikus', 'informatika', 'programtervező', 'szoftver', 'rendszergazda']
-            is_it_student = any(kw in student_program for kw in it_program_keywords)
+            # Ellenőrizzük, hogy a hallgató szaka IT-re utal-e
+            # Checking if the student's study program refers to IT topics
+            is_it_student = any(kw in student_program for kw in IT_PROGRAM_KEYWORDS)
 
-            # Kulcsszavak, amik IT munkára utalnak a dummy adatok (job_faker) alapján
-            # # Keywords that refer to IT jobs based on dummy data (job_faker)
-            it_job_keywords = ['fejlesztő', 'developer', 'mérnök', 'engineer', 'tesztelő', 'adminisztrátor', 'cyber', 'data']
-
-            # Q objektumok dinamikus építése az IT szűréshez
-            # Dynamic construction of Q objects for IT filtering
+            # Q objektumok dinamikus építése az IT szűréshez a konstansok alapján
+            # Dynamic construction of Q objects for IT filtering based on constants
             it_filter = Q()
-            for kw in it_job_keywords:
+            for kw in IT_JOB_KEYWORDS:
                 it_filter |= Q(title__icontains=kw)
 
             if is_it_student:
-                # IT szakos csak IT munkákat lát
-                # IT majors only see IT jobs
+                # IT szakos csak IT munkákat lát (IT-exclusive view)
                 queryset = queryset.filter(it_filter)
             else:
                 # Nem IT szakos nem lát IT munkákat (pl. pedagógus a tanári állásokat látja)
@@ -538,18 +544,49 @@ class StudentJobOfferDetailView(StudentRequiredMixin, View):
         en: Shows the student the details of a given advertisement, with an application button.
     """
     def get(self, request, pk):
+        job_offer = get_object_or_404(
+            JobOffer.objects.select_related('company', 'postal_code', 'postal_code__city'),
+            pk=pk, is_active=True
+        )
 
-        job_offer = get_object_or_404(JobOffer.objects.select_related('company', 'postal_code', 'postal_code__city'), pk=pk, is_active=True)
+        # Alapértelmezett értékek nem-diákoknak (pl. koordinátoroknak/cégeknek)
+        # Default values for non-students (e.g. coordinators/companies)
+        application = None
+        has_applied = False
+        application_status = None
+        has_accepted_application = False
+        active_applications_count = 0
+        is_coordinator = request.user.is_authenticated and request.user.user_type.code == 'coordinator'
 
-        # Ellenőrizzük, hogy a diák már jelentkezett-e erre az ajánlatra
-        # Check whether the student has already applied for this offer
-        application = Application.objects.filter(
-            student=request.user.student_profile,
-            job_offer=job_offer
-        ).first()
+        # Csak diákok esetén kérdezzük le a diák-specifikus adatokat a profil alapján
+        # Fetch student-specific data only for students based on their profile
+        if request.user.is_authenticated and request.user.user_type.code == 'student':
+            application = Application.objects.filter(
+                student=request.user.student_profile,
+                job_offer=job_offer
+            ).first()
 
-        has_applied = application is not None
-        application_status = application.status if application else None
+            has_applied = application is not None
+            application_status = application.status if application else None
+
+            current_semester = Semester.objects.filter(is_current=True).first()
+            if current_semester:
+                has_accepted_application = Application.objects.filter(
+                    student=request.user.student_profile,
+                    semester=current_semester,
+                    status=Application.StatusChoices.ACCEPTED
+                ).exists()
+
+                active_applications_count = Application.objects.filter(
+                    student=request.user.student_profile,
+                    semester=current_semester,
+                    status__in=[Application.StatusChoices.PENDING, Application.StatusChoices.CALLED, Application.StatusChoices.RESERVED]
+                ).count()
+            else:
+                active_applications_count = Application.objects.filter(
+                    student=request.user.student_profile,
+                    status__in=[Application.StatusChoices.PENDING, Application.StatusChoices.CALLED, Application.StatusChoices.RESERVED]
+                ).count()
 
         filled_positions = Application.objects.filter(
             job_offer=job_offer,
@@ -557,27 +594,7 @@ class StudentJobOfferDetailView(StudentRequiredMixin, View):
         ).count()
 
         is_full = filled_positions >= job_offer.available_positions
-
         current_semester = Semester.objects.filter(is_current=True).first()
-
-        if current_semester:
-            has_accepted_application = Application.objects.filter(
-                student=request.user.student_profile,
-                semester=current_semester,
-                status=Application.StatusChoices.ACCEPTED
-            ).exists()
-
-            active_applications_count = Application.objects.filter(
-                student=request.user.student_profile,
-                semester=current_semester,
-                status__in=[Application.StatusChoices.PENDING, Application.StatusChoices.CALLED, Application.StatusChoices.RESERVED]
-            ).count()
-        else:
-            has_accepted_application = False
-            active_applications_count = Application.objects.filter(
-                student=request.user.student_profile,
-                status__in=[Application.StatusChoices.PENDING, Application.StatusChoices.CALLED, Application.StatusChoices.RESERVED]
-            ).count()
 
         context = {
             'job': job_offer,
@@ -588,7 +605,8 @@ class StudentJobOfferDetailView(StudentRequiredMixin, View):
             'is_full': is_full,
             'max_active_applications': settings.MAX_ACTIVE_APPLICATIONS,
             'active_applications_count': active_applications_count,
-            'has_accepted_application': has_accepted_application
+            'has_accepted_application': has_accepted_application,
+            'is_coordinator': is_coordinator,
         }
         return render(request, 'internships/joboffer_detail.html', context)
 
@@ -1640,7 +1658,10 @@ class InternshipLogPDFPrintView(LoginRequiredMixin, View):
             return HttpResponseForbidden("Hitelesítésed lejárt! Kérjük, jelentkezz be újra a nyomtatáshoz.")
 
         application = get_object_or_404(
-            Application.objects.select_related('student__user', 'student__study_program', 'job_offer__company', 'job_offer__company__user'),
+            Application.objects.select_related(
+                'student__user', 'student__study_program',
+                'job_offer__company', 'job_offer__company__user'
+            ),
             pk=application_id,
             status=Application.StatusChoices.ACCEPTED
         )
@@ -1655,15 +1676,18 @@ class InternshipLogPDFPrintView(LoginRequiredMixin, View):
             return HttpResponseForbidden("Nincs jogosultságod ehhez a dokumentumhoz.")
 
         if is_student:
-            return_to_log_url = reverse(STUDENT_INTERNSHIP_LOGS_URL_NAME, kwargs={'application_id': application.id})
+            return_to_url = reverse(STUDENT_INTERNSHIP_LOGS_URL_NAME, kwargs={'application_id': application.id})
         elif is_employer:
-            return_to_log_url = reverse('internships:employer_internship_logs', kwargs={'application_id': application.id})
+            return_to_url = reverse(EMPLOYER_INTERNSHIP_LOGS_URL_NAME, kwargs={'application_id': application.id})
         else:
-            return_to_log_url = reverse(COORDINATOR_INTERNSHIP_LOGS_URL_NAME, kwargs={'application_id': application.id})
+            return_to_url = reverse(COORDINATOR_INTERNSHIP_LOGS_URL_NAME, kwargs={'application_id': application.id})
 
         logs = InternshipLog.objects.filter(application=application).order_by('date')
         total_hours = sum(log.hours_worked for log in logs)
         has_logs = logs.exists()
+
+        # Aláírási állapotok ellenőrzése a sablonhoz
+        # Checking signature status for the template
         all_student_signed = has_logs and not logs.filter(student_signed=False).exists()
         all_employer_signed = has_logs and not logs.filter(employer_signed=False).exists()
 
@@ -1681,12 +1705,34 @@ class InternshipLogPDFPrintView(LoginRequiredMixin, View):
             'total_hours': total_hours,
             'required_hours': application.student.required_internship_hours,
             'current_date': timezone.now(),
-            'return_to_log_url': return_to_log_url,
+            'return_to_log_url': return_to_url,
         }
 
-        response = render(request, 'internships/internship_log_print.html', context)
-        # PDF letöltési nevet állítunk be: a böngésző "Mentés PDF-ként" opción ezt használja
-        # Set PDF download name: the browser's "Save as PDF" option uses this
+        # 1. HTML renderelése string-be
+        # 1. Rendering HTML to a string
+        html_string = render(request, 'internships/internship_log_print.html', context).content.decode('utf-8')
+
+        # 2. Védelem beállítása: A tulajdonosi jelszó a hallgató Neptun kódja (Nagybetűs!!)
+        # 2. Protection: The owner password is the student's Neptun code (UPPER!!)
+        password = neptun_code
+
+        # 3. Metaadatok (Vízjel helyett metaadat védelem)
+        # 3. Metadata (Metadata protection instead of watermark)
+        # application.uuid_key feltételezi, hogy van ilyen mező a modellben.
+        # Ha mégsincs, akkor application.id-t használunk fallbackként.
+        uuid_key = getattr(application, 'uuid_key', str(application.id))
+
+        metadata = {
+            '/Title': f"Szakmai gyakorlat napló - {neptun_code}",
+            '/Author': "Edu_Jobs (Antigravity)",
+            '/Subject': f"Szakmai gyakorlat igazolás - {uuid_key}",
+            '/Creator': "Edu_Jobs Internship Management System",
+            '/Producer': "WeasyPrint + pypdf",
+        }
+
+        pdf_file = generate_protected_pdf(html_string, password=password, metadata=metadata)
+
+        response = FileResponse(pdf_file, content_type='application/pdf')
         response['Content-Disposition'] = f'inline; filename="{pdf_filename}"'
         return response
 
@@ -1908,6 +1954,7 @@ class ForwardCoordinatorRequestView(CoordinatorRequiredMixin, View):
             return redirect(COORDINATOR_DASHBOARD_URL_NAME)
 
         # Továbbítás
+        # Forwarding
         coord_request.current_reviewer = new_reviewer
         coord_request.rejection_reason = f"Továbbítva: {forward_reason}" if forward_reason else "Továbbítva"
         coord_request.status = CoordinatorRequest.StatusChoices.PENDING  # Marad pending, csak új reviewer  # Remains pending, only new reviewer
@@ -1973,3 +2020,98 @@ class MarkNotificationReadView(LoginRequiredMixin, View):
         notification.is_read = True
         notification.save()
         return JsonResponse({'success': True})
+
+
+# Hallgatói cég-regisztráció (Onboarding) nézetek
+# Student company registration (Onboarding) views
+
+class CompanyOnboardingListView(StudentRequiredMixin, ListView):
+    """
+        hu: Hallgató saját cég-regisztrációs kérelmei.
+        en: Student's own company onboarding requests.
+    """
+    model = CompanyOnboarding
+    template_name = 'internships/student_onboarding_list.html'
+    context_object_name = 'onboardings'
+
+    def get_queryset(self):
+        return CompanyOnboarding.objects.filter(student=self.request.user.student_profile)
+
+
+class CompanyOnboardingCreateView(StudentRequiredMixin, CreateView):
+    """
+        hu: Hallgató új cég-regisztrációs kérelmet (propozíciót) nyújthat be.
+        en: Student can submit a new company onboarding request (proposal).
+    """
+    model = CompanyOnboarding
+    form_class = CompanyOnboardingForm
+    template_name = 'internships/company_onboarding_form.html'
+    success_url = reverse_lazy('internships:student_application_list')
+
+    def form_valid(self, form):
+        form.instance.student = self.request.user.student_profile
+        messages.success(self.request, "A cég regisztrációs kérelmet sikeresen mentettük. A koordinátorok megvizsgálják a kérést.")
+
+        # A koordinátorok a dashboardjukon/listájukon fogják látni
+        # The coordinators will see it on their dashboard/list
+        return super().form_valid(form)
+
+
+# Koordinátori cég-regisztráció kezelés
+# Coordinator company onboarding management
+
+class CoordinatorCompanyOnboardingListView(CoordinatorRequiredMixin, ListView):
+    """
+        hu: Koordinátori lista az elbírálásra váró cég-regisztrációkról.
+        en: Coordinator list of pending company onboarding requests.
+    """
+    model = CompanyOnboarding
+    template_name = 'internships/coordinator_onboarding_list.html'
+    context_object_name = 'onboardings'
+
+    def get_queryset(self):
+        return CompanyOnboarding.objects.all().select_related('student__user')
+
+
+class CoordinatorCompanyOnboardingActionView(CoordinatorRequiredMixin, View):
+    """
+        hu: Koordinátori döntés (jóváhagyás/elutasítás) egy cég-regisztrációról.
+        en: Coordinator decision (approve/reject) on a company onboarding request.
+    """
+    def post(self, request, pk):
+        onboarding = get_object_or_404(CompanyOnboarding, pk=pk)
+        action = request.POST.get('action')
+        reason = request.POST.get('rejection_reason', '').strip()
+
+        if action == 'approve':
+            onboarding.status = CompanyOnboarding.StatusChoices.APPROVED
+            messages.success(request, f"A(z) {onboarding.company_name} kérelmét jóváhagytad.")
+
+            # Értesítés a diáknak
+            # Notification to the student
+            create_notification(
+                recipient=onboarding.student.user,
+                title="Cég propozíció jóváhagyva",
+                message=f"A(z) {onboarding.company_name} regisztrációs kérelmedet egy koordinátor jóváhagyta. Hamarosan felvesszük velük a kapcsolatot.",
+                category='success'
+            )
+        elif action == 'reject':
+            if not reason:
+                messages.error(request, "Elutasítás esetén indoklás megadása kötelező.")
+                return redirect('internships:coordinator_onboarding_list')
+
+            onboarding.status = CompanyOnboarding.StatusChoices.REJECTED
+            onboarding.rejection_reason = reason
+            messages.warning(request, f"A(z) {onboarding.company_name} kérelmét elutasítottad.")
+
+            # Értesítés a diáknak
+            # Notification to the student
+            create_notification(
+                recipient=onboarding.student.user,
+                title="Cég propozíció elutasítva",
+                message=f"A(z) {onboarding.company_name} regisztrációs kérelmedet sajnos elutasították. Indoklás: {reason}",
+                category='danger'
+            )
+
+        onboarding.save()
+        return redirect('internships:coordinator_onboarding_list')

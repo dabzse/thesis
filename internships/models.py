@@ -1,12 +1,52 @@
-from django.db import models
-from django.core.exceptions import ValidationError
+import uuid as uuid_pkg
+
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+
 from accounts.models import CompanyProfile, PostalCode, StudentProfile
 
 # Create your models here.
 
-STATUS_VERBOSE_NAME = "Státusz"
+ACCEPTED_DISPLAY_LABEL = "Elfogadva"
+ACCEPTED_FULL_DISPLAY_LABEL = "Elfogadva (Elkelt)"
+CALLED_DISPLAY_LABEL = "Behívva / Elbírálás alatt"
+CANCELLED_DISPLAY_LABEL = "Visszavonva"
+MODIFIED_OFFER_DISPLAY_LABEL = "Módosult / Visszavont hirdetés"
+PENDING_DISPLAY_LABEL = "Bírálatra vár"
 REJECTED_DISPLAY_LABEL = "Elutasítva"
+RESERVED_DISPLAY_LABEL = "Tartalékolt"
+STATUS_VERBOSE_NAME = "Státusz"
+WITHDRAWN_AUTO_DISPLAY_LABEL = "Visszavonva (Másik pozícióban elfogadva)"
+
+COMPLETED_DISPLAY_LABEL = "Teljesítve (normál lezárás)"
+MUTUAL_MISMATCH_DISPLAY_LABEL = "Kölcsönös tévedés / Nem illeszkedtek össze"
+STUDENT_ILLNESS_DISPLAY_LABEL = "Hallgató megbetegedése / Egészségügyi ok"
+COMPANY_URGENT_DISPLAY_LABEL = "Cég sürgős igénye miatt lemondás"
+OFFER_MODIFIED_DISPLAY_LABEL = "Pozíció feltételei módosultak"
+STUDENT_WITHDRAWAL_DISPLAY_LABEL = "Hallgató visszalépett"
+COMPANY_WITHDRAWAL_DISPLAY_LABEL = "Cég visszalépett"
+OTHER_DISPLAY_LABEL = "Egyéb (lásd megjegyzés)"
+
+RESPONSE_PENDING_DISPLAY_LABEL = "Válaszra vár"
+
+NOTIFICATION_PENDING_DISPLAY_LABEL = "Értesítésre vár"
+WITHDRAWN_DISPLAY_LABEL = "Visszavonva"
+FORWARDED_DISPLAY_LABEL = "Továbbítva"
+
+INFO_CATEGORY_LABEL = "Információ"
+SUCCESS_CATEGORY_LABEL = "Siker"
+WARNING_CATEGORY_LABEL = "Figyelmeztetés"
+DANGER_CATEGORY_LABEL = "Fontos"
+
+APPROVED_ONBOARDING_DISPLAY_LABEL = "Jóváhagyva (Kapcsolatfelvétel alatt)"
+COMPLETED_ONBOARDING_DISPLAY_LABEL = "Beköltöztetve (Regisztráció kész)"
+
+# Mező feliratok  # Field labels
+CREATED_AT_LABEL = "Létrehozva"
+UPDATED_AT_LABEL = "Módosítva"
+DESCRIPTION_LABEL = "Leírás"
+REJECTION_REASON_LABEL = "Elutasítás indoklása"
 
 class Semester(models.Model):
     """
@@ -40,9 +80,9 @@ class JobOffer(models.Model):
             Professional practice model.
             Currently only 'company' profiles can create these.
     """
-    company = models.ForeignKey(CompanyProfile, on_delete=models.CASCADE, related_name='job_offers')
+    company = models.ForeignKey(CompanyProfile, on_delete=models.RESTRICT, related_name='job_offers')
     title = models.CharField(max_length=200, verbose_name="Cím")
-    description = models.TextField(verbose_name="Leírás")
+    description = models.TextField(verbose_name=DESCRIPTION_LABEL)
 
     # A helyszínt itt is ugyanúgy oldjuk meg, mint a profiloknál, hogy precíz lehessen
     # The location is solved here in the same way as in the profiles, so that it can be precise
@@ -74,16 +114,16 @@ class Application(models.Model):
     Hallgatói jelentkezés egy hirdetésre.
     """
     class StatusChoices(models.TextChoices):
-        PENDING = 'pending', 'Bírálatra vár'
-        CALLED = 'called', 'Behívva / Elbírálás alatt'
-        RESERVED = 'reserved', 'Tartalékolt'
-        ACCEPTED = 'accepted', 'Elfogadva (Elkelt)'
+        PENDING = 'pending', PENDING_DISPLAY_LABEL
+        CALLED = 'called', CALLED_DISPLAY_LABEL
+        RESERVED = 'reserved', RESERVED_DISPLAY_LABEL
+        ACCEPTED = 'accepted', ACCEPTED_FULL_DISPLAY_LABEL
         REJECTED = 'rejected', REJECTED_DISPLAY_LABEL
-        WITHDRAWN_AUTO = 'withdrawn_auto', 'Visszavonva (Másik pozícióban elfogadva)'
-        MODIFIED_OFFER = 'modified_offer', 'Módosult / Visszavont hirdetés'
+        WITHDRAWN_AUTO = 'withdrawn_auto', WITHDRAWN_AUTO_DISPLAY_LABEL
+        MODIFIED_OFFER = 'modified_offer', MODIFIED_OFFER_DISPLAY_LABEL
 
-    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name='applications')
-    job_offer = models.ForeignKey(JobOffer, on_delete=models.CASCADE, related_name='applications')
+    student = models.ForeignKey(StudentProfile, on_delete=models.RESTRICT, related_name='applications')
+    job_offer = models.ForeignKey(JobOffer, on_delete=models.RESTRICT, related_name='applications')
     semester = models.ForeignKey(Semester, on_delete=models.PROTECT, null=True, blank=True, related_name='applications', verbose_name="Szemeszter")
 
     status = models.CharField(
@@ -101,14 +141,14 @@ class Application(models.Model):
     # Szakmai gyakorlat lezárása és végleges koordinátori hitelesítés
     # Professional practice closure and final coordinator authentication
     class ClosureReasonChoices(models.TextChoices):
-        COMPLETED = 'completed', 'Teljesítve (normál lezárás)'
-        MUTUAL_MISMATCH = 'mutual_mismatch', 'Kölcsönös tévedés / Nem illeszkedtek össze'
-        STUDENT_ILLNESS = 'student_illness', 'Hallgató megbetegedése / Egészségügyi ok'
-        COMPANY_URGENT = 'company_urgent', 'Cég sürgős igénye miatt lemondás'
-        OFFER_MODIFIED = 'offer_modified', 'Pozíció feltételei módosultak'
-        STUDENT_WITHDRAWAL = 'student_withdrawal', 'Hallgató visszalépett'
-        COMPANY_WITHDRAWAL = 'company_withdrawal', 'Cég visszalépett'
-        OTHER = 'other', 'Egyéb (lásd megjegyzés)'
+        COMPLETED = 'completed', COMPLETED_DISPLAY_LABEL
+        MUTUAL_MISMATCH = 'mutual_mismatch', MUTUAL_MISMATCH_DISPLAY_LABEL
+        STUDENT_ILLNESS = 'student_illness', STUDENT_ILLNESS_DISPLAY_LABEL
+        COMPANY_URGENT = 'company_urgent', COMPANY_URGENT_DISPLAY_LABEL
+        OFFER_MODIFIED = 'offer_modified', OFFER_MODIFIED_DISPLAY_LABEL
+        STUDENT_WITHDRAWAL = 'student_withdrawal', STUDENT_WITHDRAWAL_DISPLAY_LABEL
+        COMPANY_WITHDRAWAL = 'company_withdrawal', COMPANY_WITHDRAWAL_DISPLAY_LABEL
+        OTHER = 'other', OTHER_DISPLAY_LABEL
 
     coordinator_approved = models.BooleanField(default=False, verbose_name="Koordinátor által véglegesítve")
     coordinator_approved_at = models.DateTimeField(null=True, blank=True, verbose_name="Véglegesítés ideje")
@@ -123,6 +163,10 @@ class Application(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Jelentkezés ideje")
     updated_at = models.DateTimeField(auto_now=True)
+
+    # Egyedi azonosító a PDF/Biztonsági folyamathoz
+    # Unique identifier for PDF/Security process
+    uuid_key = models.UUIDField(default=uuid_pkg.uuid4, editable=False, unique=True, null=True)
 
     class Meta:
         # Egy hallgató csak egyszer jelentkezhet egy adott hirdetésre az adott félévben
@@ -156,7 +200,7 @@ class InternshipLog(models.Model):
             Professional practice daily log entry.
             Can only be recorded for ACCEPTED status Application.
     """
-    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name='internship_logs', verbose_name="Jelentkezés (Gyakorlat)")
+    application = models.ForeignKey(Application, on_delete=models.RESTRICT, related_name='internship_logs', verbose_name="Jelentkezés (Gyakorlat)")
     date = models.DateField(verbose_name="Munkavégzés napja")
     hours_worked = models.DecimalField(max_digits=4, decimal_places=1, verbose_name="Ledolgozott órák száma")
     description = models.TextField(verbose_name="Beszámoló az aznapi tevékenységekről")
@@ -211,13 +255,13 @@ class JobOfferInvitation(models.Model):
             The student can accept or reject it.
     """
     class StatusChoices(models.TextChoices):
-        PENDING = 'pending', 'Válaszra vár'
-        ACCEPTED = 'accepted', 'Elfogadva'
+        PENDING = 'pending', RESPONSE_PENDING_DISPLAY_LABEL
+        ACCEPTED = 'accepted', ACCEPTED_DISPLAY_LABEL
         REJECTED = 'rejected', REJECTED_DISPLAY_LABEL
-        CANCELLED = 'cancelled', 'Visszavonva'
+        CANCELLED = 'cancelled', CANCELLED_DISPLAY_LABEL
 
-    job_offer = models.ForeignKey(JobOffer, on_delete=models.CASCADE, related_name='invitations', verbose_name="Pozíció")
-    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name='job_invitations', verbose_name="Hallgató")
+    job_offer = models.ForeignKey(JobOffer, on_delete=models.RESTRICT, related_name='invitations', verbose_name="Pozíció")
+    student = models.ForeignKey(StudentProfile, on_delete=models.RESTRICT, related_name='job_invitations', verbose_name="Hallgató")
     invited_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='sent_job_invitations', verbose_name="Meghívást küldte")
 
     status = models.CharField(
@@ -251,17 +295,17 @@ class CoordinatorRequest(models.Model):
             When someone wants to take on the coordination of a JobOffer, a request is created.
     """
     class StatusChoices(models.TextChoices):
-        PENDING = 'pending', 'Értesítésre vár'
-        ACCEPTED = 'accepted', 'Elfogadva'
+        PENDING = 'pending', NOTIFICATION_PENDING_DISPLAY_LABEL
+        ACCEPTED = 'accepted', ACCEPTED_DISPLAY_LABEL
         REJECTED = 'rejected', REJECTED_DISPLAY_LABEL
-        WITHDRAWN = 'withdrawn', 'Visszavonva'
-        FORWARDED = 'forwarded', 'Továbbítva'
+        WITHDRAWN = 'withdrawn', WITHDRAWN_DISPLAY_LABEL
+        FORWARDED = 'forwarded', FORWARDED_DISPLAY_LABEL
 
-    job_offer = models.ForeignKey(JobOffer, on_delete=models.CASCADE, related_name='coordinator_requests', verbose_name="Pozíció")
-    requester = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='coordinator_requests_made', verbose_name="Kérelmező")
+    job_offer = models.ForeignKey(JobOffer, on_delete=models.RESTRICT, related_name='coordinator_requests', verbose_name="Pozíció")
+    requester = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT, related_name='coordinator_requests_made', verbose_name="Kérelmező")
 
     # Aki jelenleg dönthet a kérelemről (kezdetben a requester, de lehet továbbítani)
-    current_reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='coordinator_requests_to_review', verbose_name="Jelenlegi értékelő", null=True, blank=True)
+    current_reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT, related_name='coordinator_requests_to_review', verbose_name="Jelenlegi értékelő", null=True, blank=True)
 
     status = models.CharField(
         max_length=20,
@@ -290,19 +334,19 @@ class Notification(models.Model):
         en: System notifications for users.
     """
     class CategoryChoices(models.TextChoices):
-        INFO = 'info', 'Információ'
-        SUCCESS = 'success', 'Siker'
-        WARNING = 'warning', 'Figyelmeztetés'
-        DANGER = 'danger', 'Fontos'
+        INFO = 'info', INFO_CATEGORY_LABEL
+        SUCCESS = 'success', SUCCESS_CATEGORY_LABEL
+        WARNING = 'warning', WARNING_CATEGORY_LABEL
+        DANGER = 'danger', DANGER_CATEGORY_LABEL
 
-    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications', verbose_name="Címzett")
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT, related_name='notifications', verbose_name="Címzett")
     title = models.CharField(max_length=200, verbose_name="Cím")
     message = models.TextField(verbose_name="Üzenet")
     link = models.CharField(max_length=500, blank=True, default='', verbose_name="Hivatkozás")
     category = models.CharField(max_length=20, choices=CategoryChoices.choices, default=CategoryChoices.INFO, verbose_name="Kategória")
 
     is_read = models.BooleanField(default=False, verbose_name="Olvasott")
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Létrehozva")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name=CREATED_AT_LABEL)
 
     class Meta:
         verbose_name = "Értesítés"
@@ -311,3 +355,49 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"Értesítés: {self.recipient.username} - {self.title}"
+
+class CompanyOnboarding(models.Model):
+    """
+        hu: Hallgató által kezdeményezett cégregisztráció (Onboarding).
+        en: Student-initiated company registration (Onboarding).
+    """
+    class StatusChoices(models.TextChoices):
+        PENDING = 'pending', PENDING_DISPLAY_LABEL
+        APPROVED = 'approved', APPROVED_ONBOARDING_DISPLAY_LABEL
+        REJECTED = 'rejected', REJECTED_DISPLAY_LABEL
+        COMPLETED = 'completed', COMPLETED_ONBOARDING_DISPLAY_LABEL
+
+    student = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.RESTRICT,
+        related_name='proposed_companies',
+        verbose_name="Kezdeményező hallgató"
+    )
+
+    # Cég adatai (Feltételezett)
+    # Company details (Assumed)
+    company_name = models.CharField(max_length=150, verbose_name="Cég neve")
+    contact_person = models.CharField(max_length=100, verbose_name="Kapcsolattartó neve")
+    contact_email = models.EmailField(verbose_name="Kapcsolattartó e-mail címe")
+    contact_phone = models.CharField(max_length=30, blank=True, verbose_name="Kapcsolattartó telefonszáma")
+    website = models.URLField(blank=True, verbose_name="Weboldal")
+    description = models.TextField(blank=True, verbose_name="Tervezett feladatok / Pozíció leírása")
+
+    status = models.CharField(
+        max_length=20,
+        choices=StatusChoices.choices,
+        default=StatusChoices.PENDING,
+        verbose_name=STATUS_VERBOSE_NAME
+    )
+    rejection_reason = models.TextField(blank=True, verbose_name=REJECTION_REASON_LABEL)
+
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name=CREATED_AT_LABEL)
+    updated_at = models.DateTimeField(auto_now=True, verbose_name=UPDATED_AT_LABEL)
+
+    class Meta:
+        verbose_name = "Cég on-the-fly regisztráció"
+        verbose_name_plural = "Cég on-the-fly regisztrációk"
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Propozíció: {self.company_name} ({self.student.user.username})"

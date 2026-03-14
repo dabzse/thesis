@@ -10,12 +10,22 @@
             <p class="text-muted">Találd meg a számodra legmegfelelőbb szakmai gyakorlatot!</p>
         </div>
         <div class="col-md-6">
-            <form method="get" action="{% url 'internships:joboffer_browse' %}" class="d-flex">
-                <div class="input-group">
-                    <input type="text" class="form-control" name="q" placeholder="Keresés pozícióra vagy leírásra..." value="{{ search_query }}">
-                    <button class="btn btn-primary" type="submit">
-                        <i class="bi bi-search"></i> Keresés
-                    </button>
+            <form method="get" action="{% url 'internships:joboffer_browse' %}" class="row g-2">
+                <div class="col-8">
+                    <div class="input-group">
+                        <input type="text" class="form-control" name="q" placeholder="Keresés..." value="{{ search_query }}">
+                        <button class="btn btn-primary" type="submit">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <select name="region" class="form-select" onchange="this.form.submit()">
+                        <option value="">Összes megye</option>
+                        {% for region in regions %}
+                            <option value="{{ region.id }}" {% if selected_region == region.id|stringformat:"s" %}selected{% endif %}>{{ region.name }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
             </form>
         </div>
