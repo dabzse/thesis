@@ -138,66 +138,109 @@
 
 {% if user.is_authenticated %}
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        let timeRemaining = Number.parseInt("{{ request.session.get_expiry_age|default:900 }}", 10);
-        const countdownEl = document.getElementById('sessionCountdown');
+document.addEventListener('DOMContentLoaded', function() {
+    // A szerveroldali limit (másodpercben)
+    // The server-side limit (in seconds)
+    const maxSessionAge = Number.parseInt("{{ request.session.get_expiry_age|default:900 }}", 10);
 
-        if (countdownEl && timeRemaining > 0) {
-            const sessionTimer = setInterval(() => {
-                timeRemaining--;
-                if (timeRemaining <= 0) {
-                    clearInterval(sessionTimer);
-                    countdownEl.textContent = "KILÉPVE";
-                    globalThis.location.href = "{% url 'accounts:logout' %}";
-                } else {
-                    let hours = Math.floor(timeRemaining / 3600);
-                    let minutes = Math.floor((timeRemaining % 3600) / 60).toString().padStart(2, '0');
-                    let seconds = (timeRemaining % 60).toString().padStart(2, '0');
+    // Referencia pontok a monoton méréshez
+    // Reference points for the monotonic measurement
+    let startTime = performance.now();
+    let timeRemaining = maxSessionAge; // Ez a "kezdeti" idő, amit a storage event resetel  # This is the "initial" time, reset by the storage event
 
-                    if (hours > 0) {
-                        countdownEl.textContent = `${hours}:${minutes}:${seconds}`;
-                    } else {
-                        countdownEl.textContent = `${minutes}:${seconds}`;
-                    }
+    const countdownEl = document.getElementById('sessionCountdown');
+    const timerBadge = document.getElementById('globalSessionTimer');
 
-                    // Pirosan villog, ha kevesebb, mint 1 perc van hátra
-                    if (timeRemaining <= 60) {
-                        const timerBadge = document.getElementById('globalSessionTimer');
-                        if (timeRemaining % 2 === 0) {
-                            timerBadge.classList.add('bg-danger', 'text-white', 'border-danger');
-                            timerBadge.classList.remove('bg-light', 'text-dark', 'border');
-                        } else {
-                            timerBadge.classList.remove('bg-danger', 'text-white', 'border-danger');
-                            timerBadge.classList.add('bg-light', 'text-dark', 'border');
-                        }
-                    }
-                }
-            }, 1000);
+    function updateTimerDisplay() {
+        // Kiszámoljuk, mennyi idő telt el valójában a betöltés/reset óta
+        // Calculate the actual elapsed time since load/reset
+        const elapsed = Math.floor((performance.now() - startTime) / 1000);
+        const actualRemaining = Math.max(0, timeRemaining - elapsed);
+
+        if (actualRemaining <= 0) {
+            clearInterval(countdownInterval);
+            if (countdownEl) countdownEl.textContent = "KILÉPVE";
+            localStorage.removeItem('session_activity');
+            globalThis.location.href = "{% url 'accounts:logout' %}";
+            return;
         }
 
-        // Élő értesítés számláló
-        // Live notification counter
-        const notificationBadge = document.getElementById('unread-notifications-badge');
-        if (notificationBadge) {
-            function updateNotificationCount() {
-                fetch('{% url "internships:notification_unread_count" %}')
-                    .then(response => response.json())
-                    .then(data => {
-                        const count = data.count;
-                        notificationBadge.textContent = count;
-                        if (count > 0) {
-                            notificationBadge.classList.remove('d-none');
-                        } else {
-                            notificationBadge.classList.add('d-none');
-                        }
-                    })
-                    .catch(err => console.error('Error fetching notifications:', err));
-            }
+        if (countdownEl) {
+            let hours = Math.floor(actualRemaining / 3600);
+            let minutes = Math.floor((actualRemaining % 3600) / 60).toString().padStart(2, '0');
+            let seconds = (actualRemaining % 60).toString().padStart(2, '0');
 
-            // Frissítés 30 másodpercenként
-            // Update every 30 seconds
-            setInterval(updateNotificationCount, 30000);
+            if (hours > 0) {
+                countdownEl.textContent = `${hours}:${minutes}:${seconds}`;
+            } else {
+                countdownEl.textContent = `${minutes}:${seconds}`;
+            }
+        }
+
+        // Pirosan villog az utolsó percben
+        // Flash red in the last minute
+        if (actualRemaining <= 60 && timerBadge) {
+            if (actualRemaining % 2 === 0) {
+                timerBadge.classList.add('bg-danger', 'text-white', 'border-danger');
+                timerBadge.classList.remove('bg-light', 'text-dark', 'border');
+            } else {
+                timerBadge.classList.remove('bg-danger', 'text-white', 'border-danger');
+                timerBadge.classList.add('bg-light', 'text-dark', 'border');
+            }
+        }
+    }
+
+    // 1 másodpercenként frissítünk (akkor is, ha a háttérben lassul, a performance.now() pontos marad)
+    // Update every second (even if the backend is slow, performance.now() remains accurate)
+    const countdownInterval = setInterval(updateTimerDisplay, 1000);
+
+    // Jelzzük a aktivitást
+    // Signal other tabs that we just refreshed (on load)
+    localStorage.setItem('session_activity', Date.now().toString());
+
+    globalThis.addEventListener('storage', function(e) {
+        if (e.key === 'session_activity' && e.newValue) {
+            // Másik fülön frissítettek: reseteljük a mi belső kezdőpontunkat is
+            // If another tab refreshed, reset our internal start time
+            startTime = performance.now();
+            timeRemaining = maxSessionAge;
+            updateTimerDisplay();
         }
     });
+
+    // Kényszerítsük a frissítést, ha a felhasználó visszajön erre a fülre
+    // Force update when user switches back to this tab
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+            updateTimerDisplay();
+        }
+    });
+
+    updateTimerDisplay(); // Azonnali kezdés  # Instant start
+
+    // Élő értesítés számláló
+    // Live notification counter
+    const notificationBadge = document.getElementById('unread-notifications-badge');
+    if (notificationBadge) {
+        function updateNotificationCount() {
+            fetch('{% url "internships:notification_unread_count" %}')
+                .then(response => response.json())
+                .then(data => {
+                    const count = data.count;
+                    notificationBadge.textContent = count;
+                    if (count > 0) {
+                        notificationBadge.classList.remove('d-none');
+                    } else {
+                        notificationBadge.classList.add('d-none');
+                    }
+                })
+                .catch(err => console.error('Error fetching notifications:', err));
+        }
+
+        // Frissítés 30 másodpercenként
+        // Update every 30 seconds
+        setInterval(updateNotificationCount, 30000);
+    }
+});
 </script>
 {% endif %}
