@@ -78,14 +78,9 @@ def _handle_successful_login(request, is_ajax, user, next_url, lockout_key, atte
     if safe_next:
         redirect_url = safe_next
     else:
-        # hu: Átirányítás a felhasználó típusa alapján, ha nincs megadva cél URL
-        # en: Redirect based on user type if no target URL is specified
-        if user.user_type.code == 'company':
-            redirect_url = str(reverse_lazy('internships:joboffer_list'))
-        elif user.user_type.code == 'student':
-            redirect_url = str(reverse_lazy('internships:joboffer_browse'))
-        else:
-            redirect_url = str(reverse_lazy(CORE_HOME))
+        # hu: Minden felhasználót a főoldalra irányítunk alapértelmezés szerint
+        # en: Redirect all users to the home page by default
+        redirect_url = str(reverse_lazy(CORE_HOME))
 
     if is_ajax:
         return JsonResponse({"success": True, "redirect": redirect_url})
