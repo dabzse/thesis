@@ -1,0 +1,34 @@
+[tool.ruff]
+# hu: Sorhossz beállítása (Black alapértelmezett értéke)
+# en: Line length (Black default value)
+# line-length = 88
+
+# hu: Alternatív sorhossz beállítása
+# en: Alternative line length
+# line-length = 120
+
+# hu: Sorhossz beállítása (PEP 8 ajánlása)
+# en: Line length (PEP 8 recommendation)
+# line-length = 100
+
+line-length = 88
+
+[tool.ruff.lint]
+# hu: Aktív szabálycsoportok (C: kódminőség, E: stílus, F: alapvető logikai hibák)
+# en: Active rule groups (C: code quality, E: style, F: logical errors)
+select = ["C", "E", "F"]
+
+# hu: Figyelmen kívül hagyott szabályok
+# en: Ignored rules
+ignore = [
+    # hu: Hosszú sorok figyelmen kívül hagyása: "E501"
+    # en: Ignore line too long: "E501"
+]
+
+[tool.ruff.format]
+# hu: Formázási beállítások (Black kompatibilis stílus)
+# en: Formatting settings (Black compatible style)
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "lf"
