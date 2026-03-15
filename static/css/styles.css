@@ -179,8 +179,12 @@ body {
 }
 
 .desc-truncate {
-    max-height: 4.5em; 
+    height: 4.5em;
     overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
 }
 
 .moderation-logo {
@@ -215,4 +219,110 @@ body {
 .feature-icon {
     width: 3rem;
     height: 3rem;
+}
+
+/* Student Browse View Utilities */
+.search-input-group {
+    max-width: 400px;
+}
+
+.student-avatar {
+    width: 48px;
+    height: 48px;
+    font-size: 1.2rem;
+    border-radius: 12px;
+}
+
+.student-switch {
+    width: 2.5em;
+    height: 1.25em;
+    cursor: pointer;
+}
+
+.bulk-action-bar {
+    z-index: 1030;
+    transform: translateY(100%);
+    transition: transform 0.3s ease-in-out;
+}
+
+.bulk-action-icon-container {
+    width: 40px;
+    height: 40px;
+}
+
+.job-offer-select-width {
+    min-width: 250px;
+}
+
+/* Coordinator Onboarding View */
+:root {
+    --primary-gradient: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
+}
+
+.bg-gradient-primary {
+    background: var(--primary-gradient);
+}
+
+.glass-badge {
+    background: rgba(99, 102, 241, 0.1);
+    border: 1px solid rgba(99, 102, 241, 0.2);
+}
+
+.custom-table thead th {
+    font-size: 0.75rem;
+    letter-spacing: 0.05rem;
+}
+
+.onboarding-row td {
+    padding: 1.5rem 1rem;
+    transition: all 0.2s ease;
+}
+
+.overkill-group .btn {
+    border-radius: 0.75rem;
+}
+
+.bg-light-soft {
+    background-color: #fcfdfe;
+}
+
+.line-height-relaxed {
+    line-height: 1.6;
+}
+
+.tracking-widest {
+    letter-spacing: 0.15rem;
+}
+
+.hover-link:hover {
+    color: #4338ca !important;
+    text-decoration: underline !important;
+}
+
+.shadow-xl {
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+}
+
+.shadow-2xl {
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+}
+
+.btn-check:checked + label.btn-outline-success {
+    background-color: #d1fae5;
+    color: #065f46;
+    border-color: #065f46;
+}
+
+.btn-check:checked + label.btn-outline-danger {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border-color: #991b1b;
+}
+
+.tracking-tight {
+    letter-spacing: -0.025em;
+}
+
+.tracking-wider {
+    letter-spacing: 0.05em;
 }
