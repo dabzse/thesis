@@ -293,7 +293,7 @@
         function startCountdown() {
             // Lejárati időpont tárolása timestamp formában
             expireTimestamp = Date.now() + (COUNTDOWN_DURATION * 1000);
-            
+
             // Cross-tab szinkronizáció: LocalStorage-ben is tároljuk
             if (currentLogId) {
                 localStorage.setItem(`auth_expire_${currentLogId}`, expireTimestamp.toString());
@@ -329,7 +329,7 @@
                 authCodeInput.disabled = true;
                 expireTimestamp = null;
                 setRequestButtonState(false);
-                
+
                 // LocalStorage-ből is töröljük
                 if (currentLogId) {
                     localStorage.removeItem(`auth_expire_${currentLogId}`);
@@ -375,7 +375,7 @@
             clearInterval(lockoutInterval);
             lockoutInterval = null;
             expireTimestamp = null;
-            
+
             // LocalStorage-ből is töröljük
             if (currentLogId) {
                 localStorage.removeItem(`auth_expire_${currentLogId}`);

@@ -57,10 +57,10 @@
     </ul>
 
     <div class="tab-content" id="dashboardTabsContent">
-        
+
         <!-- SAJÁT CÉGEK -->
         <div class="tab-pane fade show active" id="mycompanies" role="tabpanel" aria-labelledby="mycompanies-tab">
-            
+
             <!-- Értesítések (Coordinator Requests) -->
             {% if pending_requests %}
                 <div class="alert alert-warning shadow-sm rounded-4 border-0 mb-4">
@@ -69,7 +69,7 @@
                         <div class="flex-grow-1">
                             <h5 class="mb-2 fw-bold">Koordinátori kérelmek értesítései ({{ pending_requests|length }})</h5>
                             <p class="mb-3 small">Az alábbi kérelmeket még nem dolgoztad fel:</p>
-                            
+
                             {% for request in pending_requests %}
                                 <div class="card mb-3 border-0 shadow-sm">
                                     <div class="card-body">
@@ -89,12 +89,12 @@
                                                     <i class="fas fa-check"></i> Elfogad
                                                 </button>
                                             </form>
-                                            
+
                                             <!-- Elutasítás (modal) -->
                                             <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal{{ request.pk }}">
                                                 <i class="fas fa-times"></i> Elutasít
                                             </button>
-                                            
+
                                             <!-- Továbbítás (modal) -->
                                             <button type="button" class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#forwardModal{{ request.pk }}">
                                                 <i class="fas fa-share"></i> Továbbít
@@ -102,7 +102,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                
+
                                 <!-- Elutasítás Modal -->
                                 <div class="modal fade" id="rejectModal{{ request.pk }}" tabindex="-1" aria-labelledby="rejectModalLabel{{ request.pk }}" aria-hidden="true">
                                     <div class="modal-dialog">
@@ -127,7 +127,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                
+
                                 <!-- Továbbítás Modal -->
                                 <div class="modal fade" id="forwardModal{{ request.pk }}" tabindex="-1" aria-labelledby="forwardModalLabel{{ request.pk }}" aria-hidden="true">
                                     <div class="modal-dialog">
@@ -182,7 +182,7 @@
                     </div>
                 </div>
             {% endif %}
-            
+
             {% if not dashboard_data %}
                 <div class="alert alert-info shadow-sm rounded-4 border-0 d-flex align-items-center p-4">
                     <i class="fas fa-info-circle fs-3 me-3 text-info"></i>
@@ -469,7 +469,7 @@
                         </div>
                         <div class="card-body p-4">
                             <p class="text-muted small mb-4">Itt választhatod ki azokat a koordinátorokat, akik a te távollétedben intézkedhetnek, aláírhatnak a cégeidet és diákjaidat vizsgáló esetekben.</p>
-                            
+
                             <form method="post" action="{% url 'internships:coordinator_delegation' %}">
                                 {% csrf_token %}
                                 {{ delegation_form|crispy }}
@@ -497,7 +497,7 @@
                             <hr class="my-4">
 
                             <p class="text-muted small mb-4">Pozíciószintű átadásnál csak egy kiválasztott hirdetés kerül átadásra.</p>
-                            
+
                             <form method="post" action="{% url 'internships:joboffer_transfer' %}" data-confirm="Biztosan átadod a kiválasztott pozíció kezelési jogát a kiválasztott koordinátornak?">
                                 {% csrf_token %}
                                 {{ transfer_form|crispy }}
@@ -587,7 +587,7 @@
             btn.classList.remove('text-primary', 'border-bottom', 'border-3', 'border-primary');
             btn.classList.add('text-muted');
         });
-        
+
         // Ráteszi az active classokat a klikkeltekre
         clickedTab.classList.remove('text-muted');
         clickedTab.classList.add('text-primary', 'border-bottom', 'border-3', 'border-primary');
