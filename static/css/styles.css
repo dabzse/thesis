@@ -1,3 +1,67 @@
+@font-face {
+    font-family: 'Inter';
+    src: url('../fonts/Inter-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Inter';
+    src: url('../fonts/Inter-Medium.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Inter';
+    src: url('../fonts/Inter-SemiBold.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Inter';
+    src: url('../fonts/Inter-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+body {
+    background-color: #f8fafc;
+    color: #1e293b;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-size: 0.95rem;
+}
+
+.bg-premium-gradient {
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+}
+
+.text-gradient {
+    background: linear-gradient(90deg, #60a5fa, #a855f7);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.glossy-card {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+    border-radius: 1rem;
+    transition: all 0.3s ease;
+}
+
+.glossy-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.1);
+}
+
 .nav-link {
     border-radius: 10px;
     color: #e4e5f4;
@@ -46,39 +110,6 @@
 
 .link-light:hover {
     border-bottom: 2px solid lightblue;
-}
-
-.modal {
-    position: fixed;
-    align-items: center;
-    justify-content: center;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 2000 !important;
-    pointer-events: auto;
-    background: transparent;
-    overflow: auto;
-}
-
-.modal * {
-    pointer-events: auto;
-}
-
-.modal-dialog {
-    position: relative;
-    z-index: 2001;
-}
-
-.modal-backdrop {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 1500 !important;
-    background-color: rgba(0,0,0,0.45);
 }
 
 .password-toggle {
@@ -177,8 +208,8 @@
 }
 
 .header-decoration {
-    background-image: radial-gradient(#fff 1px, transparent 1px);
-    background-size: 20px 20px;
+    background-image: radial-gradient(#e4e5f4 1px, transparent 1px);
+    background-size: 48px 48px;
 }
 
 .feature-icon {

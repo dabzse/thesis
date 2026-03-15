@@ -1,4 +1,57 @@
 {% load static %}
+
+{% if user.is_authenticated %}
+<header class="bg-premium-gradient py-5 position-relative overflow-hidden">
+    <!-- Subtle background decoration -->
+    <div class="position-absolute top-0 start-0 w-100 h-100 opacity-10 header-decoration"></div>
+
+    <div class="container px-5 position-relative">
+        <div class="row gx-5 align-items-center justify-content-center">
+            <div class="col-lg-8 col-xl-7 col-xxl-6">
+                <div class="my-5 text-center text-xl-start">
+                    <h1 class="display-2 fw-bolder text-white mb-2">
+                        <span class="text-gradient">Edu_Jobs</span>
+                    </h1>
+                    <h2 class="display-6 fw-bold text-white mb-3 opacity-90">Sikeres karrier, kódolva</h2>
+                    <p class="lead fw-normal text-white-50 mb-4">
+                        {% if user.user_type.code == 'student' %}
+                            Az egyetemi szakmai gyakorlatok új generációja. Egyszerű, gyors és papírmentes adminisztráció, hogy te a fejlődésre koncentrálhass.
+                        {% elif user.user_type.code == 'coordinator' %}
+                            Hatékony koordináció és átlátható minőségbiztosítás. Kezelje az egyetemi szakmai gyakorlatokat egyetlen, modern platformon.
+                        {% elif user.user_type.code == 'company' %}
+                            Digitalizált gyakornoki program menedzsment. Találja meg és kezelje leendő munkatársait adminisztratív terhek nélkül.
+                        {% else %}
+                            Az egyetemi szakmai gyakorlatok új generációja. Egyszerű, gyors és papírmentes adminisztráció mindenkinek.
+                        {% endif %}
+                    </p>
+                    <div class="d-grid gap-3 d-sm-flex justify-content-sm-center justify-content-xl-start">
+                        <a class="btn btn-primary btn-lg px-5 shadow-sm rounded-pill fw-bold"
+                            href="{% if user.user_type.code == 'company' %}{% url 'internships:student_browse' %}{% else %}{% url 'internships:joboffer_browse' %}{% endif %}">
+                            {% if user.user_type.code == 'student' %}
+                                Fedezd fel a lehetőségeket
+                            {% elif user.user_type.code == 'company' %}
+                                Diákok keresése a pozíciókhoz
+                            {% else %}
+                                Böngészés a kínálatban
+                            {% endif %}
+                        </a>
+                        <a class="btn btn-outline-light btn-lg px-5 rounded-pill" href="{% url 'core:about' %}">Tudj meg többet</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-5 col-xxl-6 d-none d-xl-block text-center">
+                <div class="glossy-card p-2 rounded-4 rotate-3 animate__animated animate__fadeInRight">
+                    <img class="img-fluid rounded-4 shadow-lg" src="{% static 'images/dabzse.jpg' %}" alt="@dabzse, az Edu_Jobs fejlesztője" width="600" height="800">
+                    <div class="p-3 text-start">
+                        <p class="mb-0 fw-bold text-dark">DABZSE | Nyilas Mihály</p>
+                        <small class="text-muted">Alapító & fejlesztő</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+{% else %}
 <header class="bg-dark py-5">
     <div class="container px-5">
         <div class="row gx-5 align-items-center justify-content-center">
@@ -17,10 +70,11 @@
             </div>
             <div class="col-xl-5 col-xxl-6 d-none d-xl-block text-center">
                 <figure>
-                    <img class="img-fluid rounded-4 my-1" src="{% static 'images/dabzse.jpg' %}" alt="@dabzse, az Edu_Jobs fejlesztője" width="408px" height="54px">
+                    <img class="img-fluid rounded-4 my-1" src="{% static 'images/dabzse.jpg' %}" alt="@dabzse, az Edu_Jobs fejlesztője" width="408" height="54">
                     <figcaption class="figure-caption text-white">ÉN, 2025/04/12-én az egyetemen "munka" közben, de itt nem ezen dolgoztam</figcaption>
                 </figure>
             </div>
         </div>
     </div>
 </header>
+{% endif %}
