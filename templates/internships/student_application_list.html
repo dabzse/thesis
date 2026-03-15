@@ -3,91 +3,92 @@
 {% block title %}Jelentkezéseim{% endblock title %}
 
 {% block content %}
-<div class="container mt-5">
-    <div class="row mb-4">
-        <div class="col-12">
-            <h2>Jelentkezéseim</h2>
-            <p class="text-muted">Itt láthatod az eddigi összes jelentkezésedet a hirdetésekre.</p>
+<div class="container mt-5 fade-in">
+    <div class="row mb-5 align-items-center">
+        <div class="col-md-8">
+            <h2 class="display-6 fw-bold text-gradient mb-2">Jelentkezéseim</h2>
+            <p class="text-muted">Itt követheted nyomon a beküldött jelentkezéseid állapotát és a cégek visszajelzéseit.</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <div class="badge bg-white shadow-sm text-primary rounded-pill px-3 py-2 border">
+                <i class="bi bi-info-circle me-1"></i> {{ applications.count }} jelentkezés összesen
+            </div>
         </div>
     </div>
 
     {% if not applications %}
-        <div class="alert alert-info">
-            Még nem jelentkeztél egyetlen állásra/gyakorlati helyre sem.
+        <div class="card border-0 shadow-sm rounded-4 empty-state-dashed text-center p-5 animate__animated animate__fadeIn">
+            <div class="py-5">
+                <i class="bi bi-briefcase-hover fs-1 text-muted mb-3 d-block"></i>
+                <h4 class="fw-bold">Még nem jelentkeztél sehova</h4>
+                <p class="text-muted">Böngészd a pozíciókat és találd meg a neked megfelelőt!</p>
+                <a href="{% url 'internships:joboffer_browse' %}" class="btn btn-primary rounded-pill px-4 mt-3 fw-bold shadow">Pozíciók böngészése</a>
+            </div>
         </div>
     {% else %}
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
             {% for app in applications %}
-                <div class="col">
-                    <div class="card h-100 shadow-sm">
-                        <div class="card-body">
-                            <h5 class="card-title">
-                                <a href="{% url 'internships:joboffer_detail' app.job_offer.pk %}" class="text-decoration-none">
+                <div class="col animate__animated animate__fadeInUp" style="animation-delay: {{ forloop.counter0|add:0.1 }}s;">
+                    <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden application-card glossy-card">
+                        <div class="card-header border-0 bg-transparent pt-4 px-4 d-flex justify-content-between align-items-start">
+                            <span class="badge 
+                                {% if app.status == 'pending' %}bg-warning-subtle text-warning
+                                {% elif app.status == 'called' or app.status == 'reserved' %}bg-info-subtle text-info
+                                {% elif app.status == 'accepted' %}bg-success-subtle text-success
+                                {% else %}bg-secondary-subtle text-secondary{% endif %}
+                                rounded-pill px-3 py-2 border status-badge-premium">
+                                {{ app.get_status_display }}
+                            </span>
+                        </div>
+
+                        <div class="card-body px-4 pb-4">
+                            <h5 class="card-title fw-bold mb-1">
+                                <a href="{% url 'internships:joboffer_detail' app.job_offer.pk %}" class="text-dark text-decoration-none hover-primary">
                                     {{ app.job_offer.title }}
                                 </a>
                             </h5>
-                            <h6 class="card-subtitle mb-2 text-primary">
-                                <a href="{% url 'companies:employer_profile_detail' app.job_offer.company.pk %}" class="text-decoration-none text-muted hover-primary">
-                                    <i class="bi bi-building"></i> {{ app.job_offer.company.company_name }}
+                            <div class="mb-3">
+                                <a href="{% url 'companies:employer_profile_detail' app.job_offer.company.pk %}" class="text-primary small text-decoration-none fw-semibold">
+                                    <i class="bi bi-building me-1"></i>{{ app.job_offer.company.company_name }}
                                 </a>
-                            </h6>
-                            <p class="card-text text-muted mb-1">
-                                <small>
-                                    <i class="bi bi-geo-alt"></i> 
+                            </div>
+
+                            <div class="d-flex flex-column gap-2 mb-4">
+                                <div class="small text-muted">
+                                    <i class="bi bi-geo-alt me-2"></i>
                                     {% if app.job_offer.postal_code %}
                                         {{ app.job_offer.postal_code.city.name }}
                                     {% else %}
                                         Helyszín nem megadott
                                     {% endif %}
-                                </small>
-                            </p>
-                            <p class="card-text text-muted">
-                                <small>
-                                    <i class="bi bi-clock"></i> Jelentkezés leadva: {{ app.created_at|date:"Y.m.d. H:i" }}
-                                </small>
-                            </p>
-                        </div>
-                        <div class="card-footer bg-white border-top-0">
-                            {% if app.status == 'pending' %}
-                                <span class="badge bg-warning text-dark w-100 py-2">Bírálatra vár</span>
-                            {% elif app.status == 'called' %}
-                                <span class="badge bg-info text-dark w-100 py-2">Behívva / Elbírálás alatt</span>
-                                <div class="mt-2 text-muted small">
-                                    <i class="bi bi-info-circle"></i> A cég behívott, jelenleg elbírálás alatt vagy!
+                                </div>
+                                <div class="small text-muted">
+                                    <i class="bi bi-clock me-2"></i> Jelentkezve: {{ app.created_at|date:"Y.m.d. H:i:s" }}
+                                </div>
+                            </div>
+
+                            {% if app.status == 'called' %}
+                                <div class="alert alert-info border-0 small py-2 px-3 mb-0 rounded-3">
+                                    <i class="bi bi-megaphone-fill me-2"></i> A cég behívott interjúra!
                                 </div>
                             {% elif app.status == 'reserved' %}
-                                <span class="badge bg-primary w-100 py-2">Tartalékolt</span>
-                                <div class="mt-2 text-muted small">
-                                    <i class="bi bi-bookmark-star"></i> A cég tartalékolt téged, várj türelemmel!
+                                <div class="alert alert-primary border-0 small py-2 px-3 mb-0 rounded-3">
+                                    <i class="bi bi-bookmark-star-fill me-2"></i> Tartaléklistára kerültél.
                                 </div>
-                            {% elif app.status == 'accepted' %}
-                                <span class="badge bg-success w-100 py-2 mb-2">Elfogadva (Elkelt)</span>
-                                <a href="{% url 'internships:student_internship_logs' app.id %}" class="btn btn-sm btn-outline-success w-100 shadow-sm fw-bold">
-                                    <i class="bi bi-journal-text me-1"></i> Gyakorlati Napló
-                                </a>
-                            {% elif app.status == 'rejected' %}
-                                <span class="badge bg-danger w-100 py-2">Elutasítva</span>
-                                {% if app.rejection_reason %}
-                                    <div class="mt-2 text-muted small">
-                                        <strong>Indoklás:</strong> {{ app.rejection_reason }}
-                                    </div>
-                                {% endif %}
-                            {% elif app.status == 'withdrawn_auto' %}
-                                <span class="badge bg-secondary w-100 py-2">Visszavonva (Másik pozícióban elfogadva)</span>
-                                {% if app.rejection_reason %}
-                                    <div class="mt-2 text-muted small">
-                                        <strong>Indoklás:</strong> {{ app.rejection_reason }}
-                                    </div>
-                                {% endif %}
-                            {% elif app.status == 'modified_offer' %}
-                                <span class="badge bg-secondary w-100 py-2">Módosult / Visszavont hirdetés</span>
-                                {% if app.rejection_reason %}
-                                    <div class="mt-2 text-muted small">
-                                        <strong>Indoklás:</strong> {{ app.rejection_reason }}
-                                    </div>
-                                {% endif %}
+                            {% elif app.rejection_reason %}
+                                <div class="alert alert-secondary border-0 small py-2 px-3 mb-0 rounded-3">
+                                    <i class="bi bi-info-circle-fill me-2"></i> <strong>Visszajelzés:</strong> {{ app.rejection_reason }}
+                                </div>
                             {% endif %}
                         </div>
+
+                        {% if app.status == 'accepted' %}
+                            <div class="card-footer bg-white border-top-0 px-4 pb-4">
+                                <a href="{% url 'internships:student_internship_logs' app.id %}" class="btn btn-success w-100 rounded-pill shadow-sm fw-bold">
+                                    <i class="bi bi-journal-text me-2"></i> Gyakorlati napló megnyitása
+                                </a>
+                            </div>
+                        {% endif %}
                     </div>
                 </div>
             {% endfor %}
