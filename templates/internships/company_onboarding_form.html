@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block title %}Cég on-the-fly regisztráció{% endblock title %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="glossy-card p-5 shadow-lg border-0 rounded-4">
+                <div class="text-center mb-5">
+                    <div class="icon-circle bg-primary text-white mx-auto mb-4 shadow icon-box-80 icon-animate-hover">
+                        <i class="bi bi-building-add fs-1"></i>
+                    </div>
+                    <h2 class="fw-bold h1">Cég regisztrálása</h2>
+                    <p class="text-muted lead">Ha nem találod a partneredet a listánkon, itt kezdeményezheted a felvételét.</p>
+                </div>
+
+                <div class="alert alert-info border-0 shadow-sm rounded-3 mb-5 px-4 py-3">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-info-circle-fill fs-3 me-3"></i>
+                        <div>
+                            <strong>Tipp:</strong> A megadott adatok alapján koordinátoraink felveszik a kapcsolatot a céggel. 
+                            Kérjük, pontos elérhetőségeket adj meg!
+                        </div>
+                    </div>
+                </div>
+
+                <form method="post" class="needs-validation">
+                    {% csrf_token %}
+
+                    <div class="row g-4">
+                        <div class="col-md-12">
+                            <h5 class="fw-bold mb-3 border-bottom pb-2"><i class="bi bi-info-square me-2"></i>Általános adatok</h5>
+                        </div>
+                        <div class="col-md-7">
+                            {{ form.company_name|as_crispy_field }}
+                        </div>
+                        <div class="col-md-5">
+                            {{ form.website|as_crispy_field }}
+                        </div>
+
+                        <div class="col-md-12 mt-4">
+                            <h5 class="fw-bold mb-3 border-bottom pb-2"><i class="bi bi-person-badge me-2"></i>Kapcsolattartó adatai</h5>
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.contact_person|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.contact_email|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.contact_phone|as_crispy_field }}
+                        </div>
+
+                        <div class="col-md-12 mt-4">
+                            <h5 class="fw-bold mb-3 border-bottom pb-2"><i class="bi bi-card-text me-2"></i>Leírás / Tervezett feladatok</h5>
+                            {{ form.description|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-5 pt-4 border-top">
+                        <a href="{% url 'internships:student_application_list' %}" class="btn btn-outline-secondary rounded-pill px-5 py-2">Mégse</a>
+                        <button type="submit" class="btn btn-primary rounded-pill px-5 py-2 fw-bold shadow">
+                            Kérelem elküldése <i class="bi bi-send-fill ms-2"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock content %}

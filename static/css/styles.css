@@ -326,3 +326,36 @@ body {
 .tracking-wider {
     letter-spacing: 0.05em;
 }
+
+/* Student Onboarding List & Form */
+.onboarding-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.onboarding-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175) !important;
+}
+
+.empty-state-dashed {
+    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    border: 2px dashed #dee2e6 !important;
+}
+
+.icon-box-80 {
+    width: 80px;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 20px;
+}
+
+.icon-animate-hover:hover {
+    transform: rotate(10deg) scale(1.1);
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+}
