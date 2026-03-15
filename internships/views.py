@@ -400,29 +400,18 @@ class ApplicationCreateView(StudentRequiredMixin, View):
     """
     def post(self, request, pk):
         fallback_url = reverse('accounts:student_profile_edit')
+        next_url = request.META.get('HTTP_REFERER', fallback_url)
         current_semester = Semester.objects.filter(is_current=True).first()
 
         if settings.REQUIRE_ACTIVE_SEMESTER and not current_semester:
             messages.error(request, "Jelenleg nincs aktív jelentkezési időszak (szemeszter) a rendszerben.")
-            next_url = request.META.get('HTTP_REFERER', fallback_url)
             return redirect(next_url)
 
         job_offer = get_object_or_404(JobOffer, pk=pk, is_active=True)
         student_profile = request.user.student_profile
 
-        # Ellenőrizzük, hogy van-e már elfogadott jelentkezése az aktuális félévben
-        # Check whether a student already has an accepted application for the current semester.
-        has_accepted = False
-        if current_semester:
-            has_accepted = Application.objects.filter(
-                student=student_profile,
-                semester=current_semester,
-                status=Application.StatusChoices.ACCEPTED
-            ).exists()
-
-        if has_accepted:
+        if student_profile.has_accepted_application:
             messages.error(request, "Téged már felvettek egy pozícióra! Nem jelentkezhetsz további állásokra.")
-            next_url = request.META.get('HTTP_REFERER', fallback_url)
             return redirect(next_url)
 
         # Ellenőrizzük a határokat az aktuális félévre
@@ -445,7 +434,6 @@ class ApplicationCreateView(StudentRequiredMixin, View):
 
         if active_apps >= settings.MAX_ACTIVE_APPLICATIONS:
             messages.error(request, f"Elérted a maximálisan megengedett aktív jelentkezések számát ({settings.MAX_ACTIVE_APPLICATIONS}).")
-            next_url = request.META.get('HTTP_REFERER', fallback_url)
             return redirect(next_url)
 
         try:
@@ -839,21 +827,14 @@ class StudentJobOfferListView(CanBrowseInternshipsMixin, ListView):
             current_semester = Semester.objects.filter(is_current=True).first()
 
             context['max_active_applications'] = settings.MAX_ACTIVE_APPLICATIONS
-
+            context['has_accepted_application'] = self.request.user.student_profile.has_accepted_application
             if current_semester:
-                context['has_accepted_application'] = Application.objects.filter(
-                    student=self.request.user.student_profile,
-                    semester=current_semester,
-                    status=Application.StatusChoices.ACCEPTED
-                ).exists()
-
                 context['active_applications_count'] = Application.objects.filter(
                     student=self.request.user.student_profile,
                     semester=current_semester,
                     status__in=[Application.StatusChoices.PENDING, Application.StatusChoices.CALLED, Application.StatusChoices.RESERVED]
                 ).count()
             else:
-                context['has_accepted_application'] = False
                 context['active_applications_count'] = Application.objects.filter(
                     student=self.request.user.student_profile,
                     status__in=[Application.StatusChoices.PENDING, Application.StatusChoices.CALLED, Application.StatusChoices.RESERVED]
@@ -900,13 +881,8 @@ class StudentJobOfferDetailView(CanBrowseInternshipsMixin, View):
             Application.StatusChoices.RESERVED
         ]
 
+        student_data['has_accepted_application'] = user.student_profile.has_accepted_application
         if current_semester:
-            student_data['has_accepted_application'] = Application.objects.filter(
-                student=user.student_profile,
-                semester=current_semester,
-                status=Application.StatusChoices.ACCEPTED
-            ).exists()
-
             student_data['active_applications_count'] = Application.objects.filter(
                 student=user.student_profile,
                 semester=current_semester,

@@ -273,6 +273,10 @@ class StudentProfile(models.Model):
 
     @property
     def has_accepted_application(self):
+        from internships.models import Semester
+        current_semester = Semester.objects.filter(is_current=True).first()
+        if current_semester:
+            return self.applications.filter(semester=current_semester, status='accepted').exists()
         return self.applications.filter(status='accepted').exists()
 
     @property
