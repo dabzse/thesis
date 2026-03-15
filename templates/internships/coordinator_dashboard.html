@@ -190,8 +190,9 @@
                                             </div>
                                         {% endif %}
                                         <span class="me-auto">
-                                            <a href="{% url 'companies:employer_profile_detail' item.company.id %}" class="text-dark text-decoration-none" onclick="event.stopPropagation();">
+                                            <a href="{% url 'companies:employer_profile_detail' item.company.id %}" class="text-dark text-decoration-none hover-primary" onclick="event.stopPropagation()">
                                                 {{ item.company.company_name }}
+                                                <i class="fas fa-external-link-alt ms-1 small text-muted"></i>
                                             </a>
                                         </span>
                                         <span class="badge bg-secondary rounded-pill fw-normal fs-6">
@@ -202,6 +203,12 @@
                             </h2>
                             <div id="collapse-{{ item.company.id }}" class="accordion-collapse collapse" aria-labelledby="heading-{{ item.company.id }}" data-bs-parent="#companiesAccordion">
                                 <div class="accordion-body bg-light p-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h5 class="mb-0 fw-bold text-dark"><i class="fas fa-list me-2"></i>Jelentkezők listája</h5>
+                                        <a href="{% url 'companies:employer_profile_detail' item.company.id %}" class="btn btn-sm btn-outline-primary rounded-pill">
+                                            <i class="fas fa-external-link-alt me-1"></i>Cég adatlapja
+                                        </a>
+                                    </div>
                                     {% if item.applications %}
                                         <div class="table-responsive rounded-3 bg-white shadow-sm border">
                                             <table class="table table-hover mb-0 align-middle">
@@ -232,20 +239,23 @@
                                                             </td>
                                                             <td>
                                                                 {% if app.coordinator_approved %}
-                                                                    <span class="badge bg-info text-dark">Lezárva</span>
+                                                                    <span class="badge bg-info text-dark mb-2 d-block w-100">Lezárva</span>
+                                                                    <a href="{% url 'internships:coordinator_internship_logs' app.id %}" class="btn btn-sm btn-outline-primary w-100">
+                                                                        <i class="bi bi-journal-text me-1"></i> Napló infó
+                                                                    </a>
                                                                 {% elif app.status == 'pending' %}
-                                                                    <span class="badge bg-warning text-dark">Bírálatra vár</span>
+                                                                    <span class="badge bg-warning text-dark w-100">Bírálatra vár</span>
                                                                 {% elif app.status == 'called' %}
-                                                                    <span class="badge bg-info text-dark">Behívva / Elbírálás alatt</span>
+                                                                    <span class="badge bg-info text-dark w-100">Behívva / Elbírálás alatt</span>
                                                                 {% elif app.status == 'reserved' %}
-                                                                    <span class="badge bg-primary">Tartalékolt</span>
+                                                                    <span class="badge bg-primary w-100">Tartalékolt</span>
                                                                 {% elif app.status == 'accepted' %}
-                                                                    <span class="badge bg-success mb-2 d-block w-fit-content">Elfogadva (Elkelt)</span>
-                                                                    <a href="{% url 'internships:coordinator_internship_logs' app.id %}" class="btn btn-sm btn-outline-primary">
+                                                                    <span class="badge bg-success mb-2 d-block w-100">Elfogadva (Elkelt)</span>
+                                                                    <a href="{% url 'internships:coordinator_internship_logs' app.id %}" class="btn btn-sm btn-outline-primary w-100">
                                                                         <i class="bi bi-journal-text me-1"></i> Napló infó
                                                                     </a>
                                                                 {% else %}
-                                                                    <span class="badge bg-secondary">{{ app.get_status_display }}</span>
+                                                                    <span class="badge bg-secondary w-100">{{ app.get_status_display }}</span>
                                                                 {% endif %}
                                                             </td>
                                                         </tr>
@@ -364,9 +374,7 @@
                                 <button class="accordion-button collapsed bg-white text-dark fw-bold fs-5 px-4 py-3" type="button" data-bs-toggle="collapse" data-bs-target="#deleg-collapse-{{ item.company.id }}" aria-expanded="false" aria-controls="deleg-collapse-{{ item.company.id }}">
                                     <div class="d-flex align-items-center w-100 pe-3">
                                         <span class="me-auto">
-                                            <a href="{% url 'companies:employer_profile_detail' item.company.id %}" class="text-dark text-decoration-none" onclick="event.stopPropagation();">
-                                                {{ item.company.company_name }}
-                                            </a>
+                                            {{ item.company.company_name }}
                                             <span class="badge bg-info text-dark ms-2 fw-normal fs-6">Delegált</span>
                                         </span>
                                         <span class="badge bg-secondary rounded-pill fw-normal fs-6">
@@ -377,6 +385,12 @@
                             </h2>
                             <div id="deleg-collapse-{{ item.company.id }}" class="accordion-collapse collapse" aria-labelledby="deleg-heading-{{ item.company.id }}" data-bs-parent="#delegatedAccordion">
                                 <div class="accordion-body bg-light p-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h5 class="mb-0 fw-bold text-dark"><i class="fas fa-list me-2"></i>Jelentkezők listája</h5>
+                                        <a href="{% url 'companies:employer_profile_detail' item.company.id %}" class="btn btn-sm btn-outline-primary rounded-pill">
+                                            <i class="fas fa-external-link-alt me-1"></i>Cég adatlapja
+                                        </a>
+                                    </div>
                                     {% if item.applications %}
                                         <div class="table-responsive rounded-3 bg-white shadow-sm border">
                                             <table class="table table-hover mb-0 align-middle">
@@ -396,18 +410,23 @@
                                                             <td><a href="{% url 'internships:moderation_detail' app.job_offer.id %}">{{ app.job_offer.title }}</a></td>
                                                             <td>
                                                                 {% if app.coordinator_approved %}
-                                                                    <span class="badge bg-info text-dark">Lezárva</span>
+                                                                    <span class="badge bg-info text-dark mb-2 d-block w-100">Lezárva</span>
+                                                                    <a href="{% url 'internships:coordinator_internship_logs' app.id %}" class="btn btn-sm btn-outline-primary w-100">
+                                                                        <i class="bi bi-journal-text me-1"></i> Napló infó
+                                                                    </a>
                                                                 {% elif app.status == 'pending' %}
-                                                                    <span class="badge bg-warning text-dark">Bírálatra vár</span>
+                                                                    <span class="badge bg-warning text-dark w-100">Bírálatra vár</span>
                                                                 {% elif app.status == 'called' %}
-                                                                    <span class="badge bg-info text-dark">Behívva / Elbírálás alatt</span>
+                                                                    <span class="badge bg-info text-dark w-100">Behívva / Elbírálás alatt</span>
                                                                 {% elif app.status == 'reserved' %}
-                                                                    <span class="badge bg-primary">Tartalékolt</span>
+                                                                    <span class="badge bg-primary w-100">Tartalékolt</span>
                                                                 {% elif app.status == 'accepted' %}
-                                                                    <span class="badge bg-success mb-2 d-block w-fit-content">Elfogadva (Elkelt)</span>
-                                                                    <a href="{% url 'internships:coordinator_internship_logs' app.id %}" class="btn btn-sm btn-outline-primary">Napló infó</a>
+                                                                    <span class="badge bg-success mb-2 d-block w-100">Elfogadva (Elkelt)</span>
+                                                                    <a href="{% url 'internships:coordinator_internship_logs' app.id %}" class="btn btn-sm btn-outline-primary w-100">
+                                                                        <i class="bi bi-journal-text me-1"></i> Napló infó
+                                                                    </a>
                                                                 {% else %}
-                                                                    <span class="badge bg-secondary">{{ app.get_status_display }}</span>
+                                                                    <span class="badge bg-secondary w-100">{{ app.get_status_display }}</span>
                                                                 {% endif %}
                                                             </td>
                                                         </tr>

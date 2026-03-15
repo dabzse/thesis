@@ -35,10 +35,18 @@
                                 <a class="nav-link fw-bold disabled" href="#" tabindex="-1" aria-disabled="true" title="Csak elfogadott jelentkezés után aktív"><i class="bi bi-journal-x me-1"></i> Naplóm</a>
                             </li>
                         {% endif %}
+                        <li class="nav-item">
+                            <a class="nav-link fw-bold {% if '/onboarding/' in request.path %}active{% endif %}" href="{% url 'internships:student_onboarding_list' %}"><i class="bi bi-building-add me-1"></i> Cég ajánlása</a>
+                        </li>
+
                     {% elif user.user_type.code == 'company' %}
                         <li class="nav-item">
                             <a class="nav-link fw-bold {% if '/jobs/' in request.path and '/applicants/' not in request.path %}active{% endif %}" href="{% url 'internships:joboffer_list' %}"><i class="bi bi-briefcase me-1"></i> Hirdetéseim</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link fw-bold {% if '/students/' in request.path %}active{% endif %}" href="{% url 'internships:student_browse' %}"><i class="bi bi-person-search me-1"></i> Diákok keresése</a>
+                        </li>
+
                         <li class="nav-item">
                             <a class="nav-link fw-bold {% if '/company/applicants/' in request.path or '/jobs/' in request.path and '/applicants/' in request.path %}active{% endif %}" href="{% url 'internships:company_applicant_overview' %}">
                                 <i class="bi bi-people me-1"></i> Jelentkezők
@@ -67,6 +75,10 @@
                         <li class="nav-item">
                             <a class="nav-link fw-bold {% if '/moderation/' in request.path %}active{% endif %}" href="{% url 'internships:moderation_list' %}"><i class="bi bi-shield-check me-1"></i> Hirdetések moderálása</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link fw-bold {% if '/coordinator/onboarding/' in request.path %}active{% endif %}" href="{% url 'internships:coordinator_onboarding_list' %}"><i class="bi bi-building-up me-1"></i> Cég ajánlások</a>
+                        </li>
+
                     {% endif %}
                 {% endif %}
             </ul>
@@ -92,6 +104,8 @@
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="NavbarDropdown">
                             {% if user.user_type.code == 'student' %}
                                 <li><a class="dropdown-item" href="{% url 'accounts:student_profile_edit' %}"><i class="bi bi-person-badge"></i> Profilom</a></li>
+                                <li><a class="dropdown-item" href="{% url 'internships:student_onboarding_list' %}"><i class="bi bi-building-add"></i> Cég ajánlásaim</a></li>
+
                             {% elif user.user_type.code == 'company' %}
                                 <li><a class="dropdown-item" href="{% url 'accounts:company_profile_edit' %}"><i class="bi bi-building"></i> Céges profil</a></li>
                             {% elif user.user_type.code == 'coordinator' %}
