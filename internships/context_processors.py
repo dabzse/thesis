@@ -1,4 +1,4 @@
-from .models import Application, InternshipLog, Notification
+from .models import Application, CompanyOnboarding, InternshipLog, Notification
 
 
 ACTIVE_REVIEW_APPLICATION_STATUSES = [
@@ -42,4 +42,18 @@ def notification_context(request):
 
     return {
         'unread_notifications_count': Notification.objects.filter(recipient=user, is_read=False, is_deleted=False).count()
+    }
+
+
+def coordinator_navigation_context(request):
+    user = getattr(request, 'user', None)
+    user_type = getattr(getattr(user, 'user_type', None), 'code', None)
+
+    if not getattr(user, 'is_authenticated', False) or (user_type != 'coordinator' and not user.is_staff):
+        return {}
+
+    return {
+        'coordinator_nav': {
+            'pending_onboarding_count': CompanyOnboarding.objects.filter(status=CompanyOnboarding.StatusChoices.PENDING).count()
+        }
     }

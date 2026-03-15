@@ -75,6 +75,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "internships.context_processors.company_navigation_context",
+                "internships.context_processors.coordinator_navigation_context",
                 "internships.context_processors.notification_context",
             ],
         },

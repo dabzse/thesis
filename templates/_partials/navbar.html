@@ -68,7 +68,7 @@
                                 <i class="bi bi-archive me-1"></i> Lezárt naplók
                             </a>
                         </li>
-                    {% elif user.user_type.code == 'coordinator' %}
+                    {% elif user.user_type.code == 'coordinator' or user.is_staff %}
                         <li class="nav-item">
                             <a class="nav-link fw-bold {% if '/coordinator/dashboard/' in request.path %}active{% endif %}" href="{% url 'internships:coordinator_dashboard' %}"><i class="bi bi-people me-1"></i> Cégek és diákok</a>
                         </li>
@@ -76,7 +76,12 @@
                             <a class="nav-link fw-bold {% if '/moderation/' in request.path %}active{% endif %}" href="{% url 'internships:moderation_list' %}"><i class="bi bi-shield-check me-1"></i> Hirdetések moderálása</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/coordinator/onboarding/' in request.path %}active{% endif %}" href="{% url 'internships:coordinator_onboarding_list' %}"><i class="bi bi-building-up me-1"></i> Cég ajánlások</a>
+                            <a class="nav-link fw-bold {% if '/coordinator/onboarding/' in request.path %}active{% endif %}" href="{% url 'internships:coordinator_onboarding_list' %}">
+                                <i class="bi bi-building-up me-1"></i> Cég ajánlások
+                                {% if coordinator_nav.pending_onboarding_count %}
+                                    <span class="badge rounded-pill bg-warning text-dark ms-1">{{ coordinator_nav.pending_onboarding_count }}</span>
+                                {% endif %}
+                            </a>
                         </li>
 
                     {% endif %}
@@ -93,7 +98,7 @@
                         </a>
                     </li>
                     <li class="nav-item d-flex align-items-center me-3">
-                        <span class="badge bg-light text-dark border py-2 px-3 fw-bold font-monospace" id="globalSessionTimer" title="Automatikus kiléptetésig hátralévő idő">
+                        <span class="badge bg-light text-dark border py-2 px-3 fw-bold" id="globalSessionTimer" title="Automatikus kiléptetésig hátralévő idő">
                             <i class="bi bi-stopwatch text-secondary me-1"></i><span id="sessionCountdown">--:--</span>
                         </span>
                     </li>
@@ -108,7 +113,7 @@
 
                             {% elif user.user_type.code == 'company' %}
                                 <li><a class="dropdown-item" href="{% url 'accounts:company_profile_edit' %}"><i class="bi bi-building"></i> Céges profil</a></li>
-                            {% elif user.user_type.code == 'coordinator' %}
+                            {% elif user.user_type.code == 'coordinator' or user.is_staff %}
                                 <li><a class="dropdown-item" href="{% url 'internships:coordinator_dashboard' %}"><i class="bi bi-speedometer2"></i> Vezérlőpult</a></li>
                             {% endif %}
                             <li><hr class="dropdown-divider"></li>
