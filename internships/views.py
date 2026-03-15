@@ -47,8 +47,10 @@ from django.views.generic import (
 from accounts.models import (
     CompanyProfile,
     CoordinatorProfile,
+    DegreeLevel,
     Region,
-    StudentProfile
+    StudentProfile,
+    StudyProgram
 )
 
 from .forms import (
@@ -116,6 +118,21 @@ class CompanyRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
 
     def test_func(self):
         return self.request.user.is_authenticated and self.request.user.user_type.code == 'company'
+
+
+class CompanyOrCoordinatorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    """
+        hu: Megengedi a hozzáférést cégeknek és koordinátoroknak (és superusernek).
+        en: Allows access for companies and coordinators (and superusers).
+    """
+
+    def test_func(self):
+        if not self.request.user.is_authenticated:
+            return False
+        return (
+            self.request.user.user_type.code in ['company', 'coordinator']
+            or self.request.user.is_superuser
+        )
 
 
 class StudentRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -450,8 +467,163 @@ class ApplicationCreateView(StudentRequiredMixin, View):
 
         # Visszairányítunk oda, ahonnan a kérés jött (HTTP_REFERER), vagy a profilhoz
         # We redirect back to where the request came from (HTTP_REFERER) or to the profile.
-        next_url = request.META.get('HTTP_REFERER', fallback_url)
         return redirect(next_url)
+
+
+class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
+    """
+        hu: Keresőoldal cégeknek és koordinátoroknak: Hallgatói profilok böngészése, szűrése és kiajánlása.
+        en: Search page for companies and coordinators: Browse, filter and recommend student profiles.
+    """
+    model = StudentProfile
+    template_name = 'internships/student_browse.html'
+    context_object_name = 'students'
+    paginate_by = 12
+    company_jobs = None
+
+    def get_queryset(self):
+        queryset = StudentProfile.objects.select_related('user', 'study_program', 'degree_level').order_by('user__last_name', 'user__first_name')
+
+        current_semester = Semester.objects.filter(is_current=True).first()
+
+        # 1. Jogosultság alapú alapadatok
+        # 1. Permission based base data
+        user = self.request.user
+        is_company = user.user_type.code == 'company'
+
+        if is_company:
+            company = user.company_profile
+            self.company_jobs = JobOffer.objects.filter(company=company, is_active=True, is_approved=True)
+
+            it_job_filter = Q()
+            for kw in IT_JOB_KEYWORDS:
+                it_job_filter |= Q(title__icontains=kw)
+
+            is_it_company = self.company_jobs.filter(it_job_filter).exists()
+        else:
+            # Koordinátor vagy admin esetén minden jóváhagyott pozíciót láthatunk kiajánláshoz
+            # For coordinators or admins, we can see all approved positions for recommendations
+            self.company_jobs = JobOffer.objects.filter(is_active=True, is_approved=True)
+            is_it_company = False  # Nincs automatikus szűrés
+            company = None
+
+        # Ha a felhasználó nem kért konkrét szűrést, és nem az "összes" nézetet akarja
+        # If the user didn't ask for a specific filter and doesn't want the "all" view
+        # IT szűrés (matchmaking)
+        queryset = self._apply_it_matchmaking(queryset, is_it_company)
+
+        # 2. Elérhetőség és céges interakciók annotálása
+        # 2. Annotating availability and company interactions
+        if current_semester:
+            # Megnézzük, van-e elfogadott jelentkezése ebben a félévben bárhol
+            # Check if they have an accepted application anywhere this semester
+            queryset = queryset.annotate(
+                is_occupied=Count(
+                    'applications',
+                    filter=Q(applications__semester=current_semester, applications__status=Application.StatusChoices.ACCEPTED)
+                )
+            )
+
+        # Saját cégünkkel való kapcsolat (Jelentkezett-e már hozzánk, vagy elutasítottuk-e)
+        # Relationship with our own company (Applied to us or rejected by us)
+        # Itt egy subquery-vel megnézzük a legmagasabb státuszt amit nálunk ért el
+        my_app_subquery = Application.objects.filter(
+            student=OuterRef('pk'),
+            job_offer__company=company,
+            semester=current_semester
+        ).order_by('-created_at').values('status')[:1]
+
+        queryset = queryset.annotate(my_interaction_status=Subquery(my_app_subquery))
+
+        if is_company:
+            # Értesítések (pings) annotálása
+            # Annotating notifications (pings)
+            is_notified_subquery = Notification.objects.filter(
+                recipient=OuterRef('user'),
+                title="Egy cég érdeklődik Ön iránt!",
+                message__icontains=company.company_name,
+                created_at__date=timezone.now().date()
+            )
+            queryset = queryset.annotate(is_notified_today=Exists(is_notified_subquery))
+        else:
+            # Fix: Exists needs a queryset, or Value for boolean
+            queryset = queryset.annotate(is_notified_today=Exists(Notification.objects.none()))
+
+        # 3. Manuális szűrések
+        # 3. Manual filters
+        q = self.request.GET.get('q', '').strip()
+        if q:
+            queryset = queryset.filter(
+                Q(user__first_name__icontains=q) |
+                Q(user__last_name__icontains=q) |
+                Q(user__username__icontains=q) |
+                Q(bio__icontains=q)
+            )
+
+        program = self.request.GET.get('program')
+        if program:
+            queryset = queryset.filter(study_program_id=program)
+
+        degree = self.request.GET.get('degree')
+        if degree:
+            queryset = queryset.filter(degree_level_id=degree)
+
+        return queryset
+
+    def _apply_it_matchmaking(self, queryset, is_it_company):
+        """
+            hu: IT-relevancia alapú előszűrés (matchmaking).
+            en: IT relevance-based pre-filtering (matchmaking).
+        """
+        show_all = self.request.GET.get('all') == '1'
+        has_search_or_filter = self.request.GET.get('program') or self.request.GET.get('q')
+
+        if not show_all and not has_search_or_filter:
+            it_student_filter = Q()
+            for kw in IT_PROGRAM_KEYWORDS:
+                it_student_filter |= Q(study_program__name__icontains=kw)
+
+            if is_it_company:
+                return queryset.filter(it_student_filter)
+            else:
+                return queryset.exclude(it_student_filter)
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        # 1. Alap szűrő: Csak olyan szakok és szintek, amikhez tartozik diák
+        program_qs = StudyProgram.objects.filter(studentprofile__isnull=False).distinct()
+        degree_qs = DegreeLevel.objects.filter(studentprofile__isnull=False).distinct()
+
+        # 2. Relevancia szűrés a legördülőre is (hogy ne legyen zavaró)
+        # 2. Relevance filtering for the dropdown as well (to avoid confusion)
+        it_job_filter = Q()
+        for kw in IT_JOB_KEYWORDS:
+            it_job_filter |= Q(title__icontains=kw)
+
+        is_it_company = False
+        user = self.request.user
+        if user.user_type.code == 'company':
+            company_profile = getattr(user, 'company_profile', None)
+            if company_profile:
+                is_it_company = JobOffer.objects.filter(company=company_profile, is_active=True, is_approved=True).filter(it_job_filter).exists()
+
+        show_all = self.request.GET.get('all') == '1'
+        if not show_all and is_it_company:
+            # Ha IT cég, csak az IT szakokat mutassuk alapból a legördülőben is
+            it_student_filter = Q()
+            for kw in IT_PROGRAM_KEYWORDS:
+                it_student_filter |= Q(name__icontains=kw)
+            program_qs = program_qs.filter(it_student_filter)
+
+        context['programs'] = program_qs
+        context['degrees'] = degree_qs
+        context['show_all'] = show_all
+        context['is_it_company'] = is_it_company
+        context['company_jobs'] = getattr(self, 'company_jobs', JobOffer.objects.none())
+
+        return context
 
 
 class StudentJobOfferListView(StudentRequiredMixin, ListView):
@@ -1734,6 +1906,9 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
         closure_reason = request.POST.get('closure_reason', '')
 
         application.closure_reason = closure_reason
+        application.coordinator_approved = True
+        application.coordinator_approved_at = timezone.now()
+        application.coordinator_comment = comment
         application.save()
 
         # Értesítés a hallgatónak

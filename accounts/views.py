@@ -75,7 +75,18 @@ def _handle_successful_login(request, is_ajax, user, next_url, lockout_key, atte
     cache.delete(attempts_key)
     login(request, user)
     safe_next = next_url if (next_url and next_url.startswith("/") and not next_url.startswith("//")) else None
-    redirect_url = safe_next or str(reverse_lazy(CORE_HOME))
+    if safe_next:
+        redirect_url = safe_next
+    else:
+        # hu: Átirányítás a felhasználó típusa alapján, ha nincs megadva cél URL
+        # en: Redirect based on user type if no target URL is specified
+        if user.user_type.code == 'company':
+            redirect_url = str(reverse_lazy('internships:joboffer_list'))
+        elif user.user_type.code == 'student':
+            redirect_url = str(reverse_lazy('internships:joboffer_browse'))
+        else:
+            redirect_url = str(reverse_lazy(CORE_HOME))
+
     if is_ajax:
         return JsonResponse({"success": True, "redirect": redirect_url})
     return redirect(redirect_url)
