@@ -166,6 +166,22 @@
                     </div>
                 </div>
             {% endif %}
+
+            <!-- Értesítések (Student Onboarding Proposals) -->
+            {% if pending_onboardings %}
+                <div class="alert alert-primary shadow-sm rounded-4 border-0 mb-4">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-building-circle-check fs-2 me-4 text-primary"></i>
+                        <div class="flex-grow-1">
+                            <h5 class="mb-1 fw-bold">Hallgatói cégkezelés ({{ pending_onboardings|length }})</h5>
+                            <p class="mb-0 small">Új, hallgatók által javasolt cégek várnak bírálatra.</p>
+                        </div>
+                        <a href="{% url 'internships:coordinator_onboarding_list' %}" class="btn btn-primary rounded-pill px-4 fw-bold">
+                            Bírálat megnyitása
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
             
             {% if not dashboard_data %}
                 <div class="alert alert-info shadow-sm rounded-4 border-0 d-flex align-items-center p-4">
@@ -190,10 +206,7 @@
                                             </div>
                                         {% endif %}
                                         <span class="me-auto">
-                                            <a href="{% url 'companies:employer_profile_detail' item.company.id %}" class="text-dark text-decoration-none hover-primary" onclick="event.stopPropagation()">
-                                                {{ item.company.company_name }}
-                                                <i class="fas fa-external-link-alt ms-1 small text-muted"></i>
-                                            </a>
+                                            {{ item.company.company_name }}
                                         </span>
                                         <span class="badge bg-secondary rounded-pill fw-normal fs-6">
                                             {{ item.app_count }} jelentkezés
