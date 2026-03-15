@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Cég regisztrációs kérelmeim{% endblock title %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row mb-4 align-items-center">
+        <div class="col-md-6">
+            <h2 class="mb-0 fw-bold">Cég regisztrációs kérelmeim</h2>
+            <p class="text-muted">Itt követheted nyomon az általad beküldött új partnerek állapotát.</p>
+        </div>
+        <div class="col-md-6 text-md-end">
+            <a href="{% url 'internships:company_onboarding_create' %}" class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold">
+                <i class="bi bi-plus-lg me-2"></i> Új cég propozíció
+            </a>
+        </div>
+    </div>
+
+    {% if not onboardings %}
+        <div class="card border-0 shadow-sm rounded-4 empty-state-dashed text-center p-5">
+            <div class="py-5">
+                <i class="bi bi-building-dash fs-1 text-muted mb-3 d-block"></i>
+                <h4 class="fw-bold">Nincs még beküldött kérelmed</h4>
+                <p class="text-muted">Ha nem találod a gyakorlati helyedet a rendszerben, vedd fel őket!</p>
+                <a href="{% url 'internships:company_onboarding_create' %}" class="btn btn-outline-primary rounded-pill px-4 mt-3">Első cég felvétele</a>
+            </div>
+        </div>
+    {% else %}
+        <div class="row g-4">
+            {% for ob in onboardings %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden onboarding-card">
+                        <div class="card-header border-0 bg-transparent pt-4 px-4 d-flex justify-content-between align-items-start">
+                            <span class="badge 
+                                {% if ob.status == 'pending' %}bg-warning-subtle text-warning
+                                {% elif ob.status == 'approved' %}bg-info-subtle text-info
+                                {% elif ob.status == 'completed' %}bg-success-subtle text-success
+                                {% else %}bg-danger-subtle text-danger{% endif %} 
+                                rounded-pill px-3 py-2 border">
+                                <i class="bi {% if ob.status == 'pending' %}bi-hourglass-split{% elif ob.status == 'approved' %}bi-check-circle{% elif ob.status == 'completed' %}bi-building-check{% else %}bi-x-circle{% endif %} me-1"></i>
+                                {{ ob.get_status_display }}
+                            </span>
+                            <small class="text-muted">{{ ob.created_at|date:"Y.m.d." }}</small>
+                        </div>
+                        <div class="card-body px-4 pb-4">
+                            <h5 class="card-title fw-bold mb-1">{{ ob.company_name }}</h5>
+                            <a href="{{ ob.website }}" target="_blank" class="text-primary small mb-3 d-block text-truncate">
+                                <i class="bi bi-link-45deg me-1"></i>{{ ob.website|default:"Nincs weboldal" }}
+                            </a>
+
+                            <hr class="opacity-10 my-3">
+
+                            <div class="mb-3">
+                                <small class="text-muted d-block mb-1">Kapcsolattartó:</small>
+                                <p class="mb-0 small fw-bold"><i class="bi bi-person me-2"></i>{{ ob.contact_person }}</p>
+                                <p class="mb-0 small"><i class="bi bi-envelope me-2"></i>{{ ob.contact_email }}</p>
+                            </div>
+
+                            {% if ob.rejection_reason %}
+                                <div class="alert alert-danger border-0 small py-2 px-3 mb-0 rounded-3">
+                                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                                    <strong>Indok:</strong> {{ ob.rejection_reason }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+
+{% endblock content %}
