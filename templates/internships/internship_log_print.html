@@ -80,7 +80,7 @@
             </div>
             <div class="modal-body p-4">
                 <p class="mb-3">A PDF nyomtatás/mentés jelenleg le van tiltva, mert <strong>nem minden hitelesítési feltétel teljesült</strong>.</p>
-                
+
                 <h6 class="fw-bold mb-3">Hiányzó feltételek:</h6>
                 <ul class="list-unstyled mb-0">
                     {% if not has_logs %}
@@ -108,7 +108,7 @@
                         </li>
                     {% endif %}
                 </ul>
-                
+
                 <div class="alert alert-info mt-3 mb-0">
                     <small>
                         <i class="bi bi-info-circle-fill me-1"></i>
@@ -133,7 +133,7 @@
     {% if not has_logs or not all_student_signed or not all_employer_signed or not application.coordinator_approved %}
     document.addEventListener('DOMContentLoaded', function() {
         const securityModal = new bootstrap.Modal(document.getElementById('securityWarningModal'));
-        
+
         // Ctrl+P / Cmd+P megakadályozása
         document.addEventListener('keydown', function(e) {
             if ((e.ctrlKey || e.metaKey) && e.key === 'p') {

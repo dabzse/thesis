@@ -341,7 +341,7 @@
                 authCodeInput.disabled = true;
                 expireTimestamp = null;
                 setRequestButtonState(false);
-                
+
                 // LocalStorage-ből is töröljük
                 if (currentLogId) {
                     localStorage.removeItem(`auth_expire_${currentLogId}`);
@@ -387,7 +387,7 @@
             clearInterval(lockoutInterval);
             lockoutInterval = null;
             expireTimestamp = null;
-            
+
             // LocalStorage-ből is töröljük
             if (currentLogId) {
                 localStorage.removeItem(`auth_expire_${currentLogId}`);
