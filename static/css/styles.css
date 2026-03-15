@@ -37,6 +37,18 @@ body {
     font-size: 0.95rem;
 }
 
+.z-index-minus-1 {
+    z-index: -1;
+}
+
+.opacity-25 {
+    opacity: 0.25;
+}
+
+.opacity-50 {
+    opacity: 0.50;
+}
+
 .bg-premium-gradient {
     background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
 }
@@ -216,6 +228,23 @@ body {
     background-size: 48px 48px;
 }
 
+.tab-nav-pill-container {
+    border: 1px solid rgba(0,0,0,0.05);
+}
+
+.feature-icon-60 {
+    width: 60px;
+    height: 60px;
+}
+
+.animation-delay-1 {
+    animation-delay: 0.1s;
+}
+
+.animation-delay-2 {
+    animation-delay: 0.2s;
+}
+
 .feature-icon {
     width: 3rem;
     height: 3rem;
@@ -355,7 +384,17 @@ body {
     transform: rotate(10deg) scale(1.1);
 }
 
-.form-control:focus, .form-select:focus {
-    border-color: var(--bs-primary);
-    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+.application-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.application-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.12) !important;
+}
+
+.status-badge-premium {
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
 }

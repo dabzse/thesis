@@ -12,35 +12,35 @@
     <div class="container px-5 my-5">
         <div class="row gx-5 justify-content-center">
             <div class="col-lg-8 col-xl-6">
-                <div class="text-center mb-5">
-                    <h2 class="fw-bolder">Miért az Edu_Jobs?</h2>
+                <div class="text-center mb-5 animate__animated animate__fadeIn">
+                    <h2 class="fw-bolder display-6">Miért az Edu_Jobs?</h2>
                     <p class="lead fw-normal text-muted mb-0">
                         {% if user.user_type.code == 'student' %}
-                            Modern megoldás a jövő szakembereinek
+                            Modern megoldás a jövő szakembereinek. Üdvözöljük újra, {{ user.get_full_name|default:user.username }}!
                         {% elif user.user_type.code == 'coordinator' %}
-                            Adminisztráció és minőségbiztosítás felsőfokon
+                            Adminisztráció és minőségbiztosítás felsőfokon.
                         {% elif user.user_type.code == 'company' %}
-                            Találja meg vállalatának következő tehetségét
+                            Találja meg vállalatának következő tehetségét egyszerűen.
                         {% else %}
-                            Hatékony szakmai gyakorlat kezelés mindenkinek
+                            Hatékony szakmai gyakorlat kezelés mindenkinek.
                         {% endif %}
                     </p>
                 </div>
             </div>
         </div>
         <div class="row gx-5">
-            <div class="col-lg-4 mb-5">
+            <div class="col-lg-4 mb-5 animate__animated animate__fadeInUp">
                 <div class="card h-100 shadow border-0 glossy-card">
                     <div class="card-body p-4">
-                        <div class="feature bg-primary bg-gradient text-white rounded-3 mb-3 p-2 d-inline-flex align-items-center justify-content-center feature-icon">
-                            <i class="bi bi-lightning-charge-fill fs-4"></i>
+                        <div class="feature bg-primary bg-gradient text-white rounded-4 mb-3 p-3 d-inline-flex align-items-center justify-content-center feature-icon-60">
+                            <i class="fas fa-bolt fs-3"></i>
                         </div>
-                        <h5 class="h4 fw-bolder">Gyorsaság</h5>
-                        <p class="card-text">
+                        <h4 class="h4 fw-bolder">Gyorsaság</h4>
+                        <p class="card-text text-muted">
                             {% if user.user_type.code == 'student' %}
-                                Nincs több várakozás. Találd meg a tökéletes gyakorlati helyet percek alatt és kezdd el a karriered építését MOST!
+                                Nincs több várakozás. Találd meg a tökéletes gyakorlati helyet percek alatt és kezdd el a&nbsp;karriered építését MOST!
                             {% elif user.user_type.code == 'coordinator' %}
-                                Gyors válaszok és hatékony koordináció. Felügyelje a jelentkezéseket és hagyja jóvá a naplókat egyetlen felületen.
+                                Gyors válaszok és hatékony koordináció. Felügyelje a jelentkezéseket és hagyja jóvá a&nbsp;naplókat egyetlen felületen.
                             {% elif user.user_type.code == 'company' %}
                                 Hirdessen meg pozíciókat percek alatt és érje el közvetlenül az egyetem legkiválóbb hallgatóit.
                             {% else %}
@@ -50,20 +50,20 @@
                     </div>
                 </div>
             </div>
-            <div class="col-lg-4 mb-5">
+            <div class="col-lg-4 mb-5 animate__animated animate__fadeInUp animate-delay-1">
                 <div class="card h-100 shadow border-0 glossy-card">
                     <div class="card-body p-4">
-                        <div class="feature bg-success bg-gradient text-white rounded-3 mb-3 p-2 d-inline-flex align-items-center justify-content-center feature-icon">
-                            <i class="bi bi-shield-check fs-4"></i>
+                        <div class="feature bg-success bg-gradient text-white rounded-4 mb-3 p-3 d-inline-flex align-items-center justify-content-center feature-icon-60">
+                            <i class="fas fa-shield-alt fs-3"></i>
                         </div>
-                        <h5 class="h4 fw-bolder">Megbízhatóság</h5>
-                        <p class="card-text">
+                        <h4 class="h4 fw-bolder">Megbízhatóság</h4>
+                        <p class="card-text text-muted">
                             {% if user.user_type.code == 'student' %}
                                 Minden jelentkezésed és elvégzett munkád biztonságosan, digitálisan tárolva és hitelesítve.
                             {% elif user.user_type.code == 'coordinator' %}
-                                Minden dokumentum visszakövethető. A rendszer automatikusan ellenőrzi a kötelező elemeket.
+                                Minden dokumentum visszakövethető.<br>A rendszer automatikusan ellenőrzi a&nbsp;kötelező elemeket.
                             {% elif user.user_type.code == 'company' %}
-                                Ellenőrzött hallgatói profilok és hitelesített szakmai naplók. Biztos lehet benne, hogy a gyakorlat megfelel az elvárásoknak.
+                                Ellenőrzött hallgatói profilok és hitelesített szakmai naplók. Biztos lehet benne, hogy a&nbsp;gyakorlat megfelel az elvárásoknak.
                             {% else %}
                                 Transzparens folyamatok és biztonságos adattárolás.
                             {% endif %}
@@ -71,18 +71,18 @@
                     </div>
                 </div>
             </div>
-            <div class="col-lg-4 mb-5">
+            <div class="col-lg-4 mb-5 animate__animated animate__fadeInUp animate-delay-2">
                 <div class="card h-100 shadow border-0 glossy-card">
                     <div class="card-body p-4">
-                        <div class="feature bg-info bg-gradient text-white rounded-3 mb-3 p-2 d-inline-flex align-items-center justify-content-center feature-icon">
-                            <i class="bi bi-laptop fs-4"></i>
+                        <div class="feature bg-info bg-gradient text-white rounded-4 mb-3 p-3 d-inline-flex align-items-center justify-content-center feature-icon-60">
+                            <i class="fas fa-laptop fs-3"></i>
                         </div>
-                        <h5 class="h4 fw-bolder">Egyszerűség</h5>
-                        <p class="card-text">
+                        <h4 class="h4 fw-bolder">Egyszerűség</h4>
+                        <p class="card-text text-muted">
                             {% if user.user_type.code == 'student' %}
-                                Könnyen kezelhető felület, ahol a naplóírástól a kötelező leadásig mindent egy helyen intézhetsz.
+                                Könnyen kezelhető felület, ahol a naplóírástól a&nbsp;kötelező leadásig mindent egy helyen intézhetsz.
                             {% elif user.user_type.code == 'coordinator' %}
-                                Nincs több e-mail áradat és elveszett papír. A digitális aláírások és PDF generálás egyszerűvé teszi a hitelesítést.
+                                Nincs több e-mail áradat és elveszett papír.<br>A digitális aláírások egyszerűvé teszik a&nbsp;hitelesítést.
                             {% elif user.user_type.code == 'company' %}
                                 Kezelje a jelentkezőket és hagyja jóvá a napi tevékenységeket digitálisan, adminisztratív teher nélkül.
                             {% else %}
@@ -95,62 +95,90 @@
         </div>
 
         <!-- Stats Section -->
-        <div class="row gx-5 mt-5">
-            <div class="col-md-4 text-center">
-                <div class="h1 fw-bolder text-primary">500+</div>
-                <div class="text-uppercase fw-bold text-muted small">Aktív hallgató</div>
+        <div class="row gx-5 mt-5 pt-5 border-top animate__animated animate__fadeIn">
+            <div class="col-md-4 text-center mb-4">
+                <div class="display-4 fw-bold text-primary">500+</div>
+                <div class="text-uppercase fw-bold text-muted small tracking-wider">Aktív hallgató</div>
             </div>
-            <div class="col-md-4 text-center">
-                <div class="h1 fw-bolder text-primary">120+</div>
-                <div class="text-uppercase fw-bold text-muted small">Partner cég</div>
+            <div class="col-md-4 text-center mb-4">
+                <div class="display-4 fw-bold text-primary">120+</div>
+                <div class="text-uppercase fw-bold text-muted small tracking-wider">Partner cég</div>
             </div>
-            <div class="col-md-4 text-center">
-                <div class="h1 fw-bolder text-primary">1500+</div>
-                <div class="text-uppercase fw-bold text-muted small">Sikeres gyakorlat</div>
+            <div class="col-md-4 text-center mb-4">
+                <div class="display-4 fw-bold text-primary">1500+</div>
+                <div class="text-uppercase fw-bold text-muted small tracking-wider">Sikeres gyakorlat</div>
             </div>
         </div>
     </div>
 </section>
 {% else %}
-<section class="py-5">
-    <div class="container px-5 my-5">
-        <div class="row gx-5">
-            <div class="col-lg-3 mb-4 mb-lg-0"><h2 class="fw-bolder mb-0">Egyszerűség</h2></div>
-            <div class="col-lg-9">
-                <div class="row gx-5 row-cols-1 row-cols-md-2">
-                    <div class="col mb-4 h-100">
-                        <div class="feature bg-primary bg-gradient text-white fw-bold rounded-3 mb-2 p-1"><i class="bi bi-briefcase p-4"></i>Szakmai gyakorlat <i class="fa fa-arrow-right" aria-hidden="true"></i> karrier <i class="fa fa-arrow-right" aria-hidden="true"></i> hivatás</div>
-                        <p class="mb-0">A szakmai gyakorlat az adott szakhoz tartozó képzési és kimeneti követelmény által előírt gyakorlati felkészítés. A&nbsp;szakmai gyakorlat célja, hogy a megszerzett elméleti tudást a gyakorlatban is alkalmazni lehessen, a hallgatók betekintést nyerjenek a mindennapi munkafolyamatokba.</p>
-                    </div>
-                    <div class="col mb-4 h-100">
-                        <div class="feature bg-primary bg-gradient text-white fw-bold rounded-3  mb-2 p-1"><i class="bi bi-calculator p-4"></i>Kiszámíthatóság</div>
-                        <div class="mb-0">
-                            <ul>
-                                <li>A gyakorlat előrehaladásának online követése és digitális elismerése.</li>
-                                <li>Nincs papír alapú szenvedés:
-                                    <ul>
-                                        <li>nincs elveszett dokumentum,</li>
-                                        <li>nincs hiányos kitöltés,</li>
-                                        <li>nincs elfelejtett leadás,</li>
-                                        <li>nincs felesleges körök futása.</li>
-                                    </ul>
-                                </li>
-                                <li>Sem idegbaj, hogy odaér-e időben.</li>
-                            </ul>
+<section class="py-5 position-relative overflow-hidden">
+    <!-- Guest view with same 5-tab structure for consistency -->
+    <div class="header-decoration position-absolute top-0 start-0 w-100 h-100 opacity-25 z-index-minus-1"></div>
+    <div class="container px-5">
+        <div class="nav nav-tabs mb-5 border-bottom-0 justify-content-center" id="guest-homeTabs" role="tablist">
+            <button class="nav-link active fw-bold text-primary fs-5 border-0 border-bottom border-3 border-primary px-4" id="guest-intro-tab" data-bs-toggle="tab" data-bs-target="#guest-intro-content" type="button" role="tab" aria-controls="guest-intro-content" aria-selected="true" onclick="switchHomeTab(this)">
+                <i class="fas fa-info-circle me-2"></i> Áttekintés
+            </button>
+            <button class="nav-link fw-bold text-muted fs-5 border-0 px-4" id="guest-speed-tab" data-bs-toggle="tab" data-bs-target="#guest-speed-content" type="button" role="tab" aria-controls="guest-speed-content" aria-selected="false" onclick="switchHomeTab(this)">
+                <i class="fas fa-bolt me-2"></i> Gyorsaság
+            </button>
+            <button class="nav-link fw-bold text-muted fs-5 border-0 px-4" id="guest-reliability-tab" data-bs-toggle="tab" data-bs-target="#guest-reliability-content" type="button" role="tab" aria-controls="guest-reliability-content" aria-selected="false" onclick="switchHomeTab(this)">
+                <i class="fas fa-shield-alt me-2"></i> Megbízhatóság
+            </button>
+            <button class="nav-link fw-bold text-muted fs-5 border-0 px-4" id="guest-student-tab" data-bs-toggle="tab" data-bs-target="#guest-student-content" type="button" role="tab" aria-controls="guest-student-content" aria-selected="false" onclick="switchHomeTab(this)">
+                <i class="fas fa-user-graduate me-2"></i> Hallgatóknak
+            </button>
+            <button class="nav-link fw-bold text-muted fs-5 border-0 px-4" id="guest-company-tab" data-bs-toggle="tab" data-bs-target="#guest-company-content" type="button" role="tab" aria-controls="guest-company-content" aria-selected="false" onclick="switchHomeTab(this)">
+                <i class="fas fa-building me-2"></i> Cégeknek
+            </button>
+        </div>
+
+        <div class="tab-content" id="guest-homeTabsContent">
+            <div class="tab-pane fade show active" id="guest-intro-content" role="tabpanel" aria-labelledby="guest-intro-tab">
+                <div class="row gx-5 justify-content-center">
+                    <div class="col-lg-8 text-center animate__animated animate__fadeIn">
+                        <h2 class="display-5 fw-bold text-gradient mb-3">Digitális szakmai gyakorlat</h2>
+                        <p class="lead text-muted mb-4">Az Edu_Jobs platform célja, hogy összekösse az egyetem legkiválóbb tehetségeit a&nbsp;legjobb piaci partnerekkel.</p>
+                        <div class="d-grid gap-3 d-sm-flex justify-content-sm-center">
+                            <button type="button" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow" data-bs-toggle="modal" data-bs-target="#LoginModal">Bejelentkezés <i class="fas fa-sign-in-alt ms-2"></i></button>
+                            <a class="btn btn-outline-primary rounded-pill px-4 py-2" href="{% url 'core:about' %}">Edu_Jobs története</a>
                         </div>
                     </div>
-                    <div class="col mb-4 mb-md-0 h-100">
-                        <div class="feature bg-primary bg-gradient text-white fw-bold rounded-3  mb-2 p-1"><i class="bi bi-toggles2 p-4"></i>Hallgatóknak</div>
-                        <p class="mb-0">A szaknak, szakiránynak megfelelő partnerek kínálatának böngészése.</p>
-                    </div>
-                    <div class="col h-100">
-                        <div class="feature bg-primary bg-gradient text-white fw-bold rounded-3  mb-2 p-1"><i class="bi bi-toggles2 p-4"></i>Munkáltatóknak</div>
-                        <p class="mb-0">Gyakornokok keresése meghirdetett pozíciók alapján.</p>
-                    </div>
                 </div>
+            </div>
+            <div class="tab-pane fade" id="guest-speed-content" role="tabpanel" aria-labelledby="guest-speed-tab">
+                <div class="row gx-5 justify-content-center"><div class="col-lg-6 text-center"><p class="lead text-muted">A sebesség kulcsfontosságú. <br>Bejelentkezés után azonnal böngészhet a kínálatban.</p></div></div>
+            </div>
+            <div class="tab-pane fade" id="guest-reliability-content" role="tabpanel" aria-labelledby="guest-reliability-tab">
+                <div class="row gx-5 justify-content-center"><div class="col-lg-6 text-center"><p class="lead text-muted">Biztonság és transzparencia minden felhasználónak.</p></div></div>
+            </div>
+            <div class="tab-pane fade" id="guest-student-content" role="tabpanel" aria-labelledby="guest-student-tab">
+                <div class="row gx-5 justify-content-center"><div class="col-lg-6 text-center"><p class="lead text-muted">Találd meg a jövőd nálunk! <br>Regisztráljon hallgatóként a lehetőségekért.</p></div></div>
+            </div>
+            <div class="tab-pane fade" id="guest-company-content" role="tabpanel" aria-labelledby="guest-company-tab">
+                <div class="row gx-5 justify-content-center"><div class="col-lg-6 text-center"><p class="lead text-muted">Érje el a legjobb hallgatókat! <br>Keressen minket a partneri együttműködésért.</p></div></div>
             </div>
         </div>
     </div>
 </section>
 {% endif %}
+
+<script>
+    function switchHomeTab(clickedTab) {
+        // Scope the search to the nearest tab container to avoid affecting other sections
+        const container = clickedTab.closest('.nav-tabs');
+        if (!container) return;
+
+        // Reset styles for all nav links in the current container
+        container.querySelectorAll('.nav-link').forEach(btn => {
+            btn.classList.remove('text-primary', 'border-bottom', 'border-3', 'border-primary', 'active');
+            btn.classList.add('text-muted');
+        });
+
+        // Apply active styles to the clicked tab
+        clickedTab.classList.remove('text-muted');
+        clickedTab.classList.add('text-primary', 'border-bottom', 'border-3', 'border-primary', 'active');
+    }
+</script>
 {% endblock content %}
