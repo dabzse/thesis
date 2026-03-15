@@ -2158,8 +2158,9 @@ class InternshipLogPDFPrintView(LoginRequiredMixin, View):
 
         # Aláírási állapotok ellenőrzése a sablonhoz
         # Checking signature status for the template
-        all_student_signed = has_logs and not logs.filter(student_signed=False).exists()
-        all_employer_signed = has_logs and not logs.filter(employer_signed=False).exists()
+        # Ha nincs napló, akkor is tekinthetjük "aláírtnak" minden (nulla) bejegyzést
+        all_student_signed = not logs.filter(student_signed=False).exists()
+        all_employer_signed = not logs.filter(employer_signed=False).exists()
 
         # PDF fájlnév/file name: neptun__Edu_Jobs__datetime.pdf
         neptun_code = application.student.user.username.upper()
@@ -2176,24 +2177,29 @@ class InternshipLogPDFPrintView(LoginRequiredMixin, View):
             'required_hours': application.student.required_internship_hours,
             'current_date': timezone.now(),
             'return_to_log_url': return_to_url,
+            'is_pdf_export': False,
         }
 
-        # 1. HTML renderelése string-be
-        # 1. Rendering HTML to a string
+        # Ha nem PDF exportot kért, hanem csak a sima előnézetet a böngészőben
+        # If no PDF export requested, just the browser preview
+        if request.GET.get('export') != 'pdf':
+            return render(request, 'internships/internship_log_print.html', context)
+
+        # PDF GENERÁLÁS: Itt már True-ra állítjuk az export jelzőt
+        # PDF GENERATION: Set the export flag to True
+        context['is_pdf_export'] = True
         html_string = render(request, 'internships/internship_log_print.html', context).content.decode('utf-8')
 
-        # 2. Védelem beállítása: A tulajdonosi jelszó a hallgató Neptun kódja (Nagybetűs!!)
-        # 2. Protection: The owner password is the student's Neptun code (UPPER!!)
-        password = neptun_code
+        # 2. Védelem beállítása: A tulajdonosi jelszó a hallgató Neptun kódja (kisbetűs!!)
+        # 2. Protection: The owner password is the student's Neptun code (lowercase!!)
+        password = neptun_code.lower()
 
         # 3. Metaadatok (Vízjel helyett metaadat védelem)
         # 3. Metadata (Metadata protection instead of watermark)
-        # application.uuid_key feltételezi, hogy van ilyen mező a modellben.
-        # Ha mégsincs, akkor application.id-t használunk fallbackként.
         uuid_key = getattr(application, 'uuid_key', str(application.id))
 
         metadata = {
-            '/Title': f"Szakmai gyakorlat napló - {neptun_code}",
+            '/Title': f"Szakmai gyakorlat napló - {application.student.user.get_full_name()}",
             '/Author': "Edu_Jobs (Antigravity)",
             '/Subject': f"Szakmai gyakorlat igazolás - {uuid_key}",
             '/Creator': "Edu_Jobs Internship Management System",
