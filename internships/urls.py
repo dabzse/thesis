@@ -9,6 +9,7 @@ urlpatterns = [
     path('company/applicants/', views.CompanyApplicantOverviewView.as_view(), name='company_applicant_overview'),
     path('company/worklogs/', views.CompanyWorklogOverviewView.as_view(), name='company_worklog_overview'),
     path('company/worklogs/closed/', views.CompanyClosedWorklogOverviewView.as_view(), name='company_closed_worklog_overview'),
+    path('students/', views.StudentBrowseView.as_view(), name='student_browse'),
     path('jobs/new/', views.JobOfferCreateView.as_view(), name='joboffer_create'),
     path('jobs/<int:pk>/edit/', views.JobOfferUpdateView.as_view(), name='joboffer_update'),
     path('jobs/<int:pk>/applicants/', views.JobOfferApplicantListView.as_view(), name='joboffer_applicants'),

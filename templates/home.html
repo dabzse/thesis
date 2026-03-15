@@ -7,6 +7,111 @@
 
 {% include "_partials/header.html" %}
 
+{% if user.is_authenticated %}
+<section class="py-5">
+    <div class="container px-5 my-5">
+        <div class="row gx-5 justify-content-center">
+            <div class="col-lg-8 col-xl-6">
+                <div class="text-center mb-5">
+                    <h2 class="fw-bolder">Miért az Edu_Jobs?</h2>
+                    <p class="lead fw-normal text-muted mb-0">
+                        {% if user.user_type.code == 'student' %}
+                            Modern megoldás a jövő szakembereinek
+                        {% elif user.user_type.code == 'coordinator' %}
+                            Adminisztráció és minőségbiztosítás felsőfokon
+                        {% elif user.user_type.code == 'company' %}
+                            Találja meg vállalatának következő tehetségét
+                        {% else %}
+                            Hatékony szakmai gyakorlat kezelés mindenkinek
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="row gx-5">
+            <div class="col-lg-4 mb-5">
+                <div class="card h-100 shadow border-0 glossy-card">
+                    <div class="card-body p-4">
+                        <div class="feature bg-primary bg-gradient text-white rounded-3 mb-3 p-2 d-inline-flex align-items-center justify-content-center feature-icon">
+                            <i class="bi bi-lightning-charge-fill fs-4"></i>
+                        </div>
+                        <h5 class="h4 fw-bolder">Gyorsaság</h5>
+                        <p class="card-text">
+                            {% if user.user_type.code == 'student' %}
+                                Nincs több várakozás. Találd meg a tökéletes gyakorlati helyet percek alatt és kezdd el a karriered építését MOST!
+                            {% elif user.user_type.code == 'coordinator' %}
+                                Gyors válaszok és hatékony koordináció. Felügyelje a jelentkezéseket és hagyja jóvá a naplókat egyetlen felületen.
+                            {% elif user.user_type.code == 'company' %}
+                                Hirdessen meg pozíciókat percek alatt és érje el közvetlenül az egyetem legkiválóbb hallgatóit.
+                            {% else %}
+                                Gyors és hatékony folyamatok minden felhasználó számára.
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 mb-5">
+                <div class="card h-100 shadow border-0 glossy-card">
+                    <div class="card-body p-4">
+                        <div class="feature bg-success bg-gradient text-white rounded-3 mb-3 p-2 d-inline-flex align-items-center justify-content-center feature-icon">
+                            <i class="bi bi-shield-check fs-4"></i>
+                        </div>
+                        <h5 class="h4 fw-bolder">Megbízhatóság</h5>
+                        <p class="card-text">
+                            {% if user.user_type.code == 'student' %}
+                                Minden jelentkezésed és elvégzett munkád biztonságosan, digitálisan tárolva és hitelesítve.
+                            {% elif user.user_type.code == 'coordinator' %}
+                                Minden dokumentum visszakövethető. A rendszer automatikusan ellenőrzi a kötelező elemeket.
+                            {% elif user.user_type.code == 'company' %}
+                                Ellenőrzött hallgatói profilok és hitelesített szakmai naplók. Biztos lehet benne, hogy a gyakorlat megfelel az elvárásoknak.
+                            {% else %}
+                                Transzparens folyamatok és biztonságos adattárolás.
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 mb-5">
+                <div class="card h-100 shadow border-0 glossy-card">
+                    <div class="card-body p-4">
+                        <div class="feature bg-info bg-gradient text-white rounded-3 mb-3 p-2 d-inline-flex align-items-center justify-content-center feature-icon">
+                            <i class="bi bi-laptop fs-4"></i>
+                        </div>
+                        <h5 class="h4 fw-bolder">Egyszerűség</h5>
+                        <p class="card-text">
+                            {% if user.user_type.code == 'student' %}
+                                Könnyen kezelhető felület, ahol a naplóírástól a kötelező leadásig mindent egy helyen intézhetsz.
+                            {% elif user.user_type.code == 'coordinator' %}
+                                Nincs több e-mail áradat és elveszett papír. A digitális aláírások és PDF generálás egyszerűvé teszi a hitelesítést.
+                            {% elif user.user_type.code == 'company' %}
+                                Kezelje a jelentkezőket és hagyja jóvá a napi tevékenységeket digitálisan, adminisztratív teher nélkül.
+                            {% else %}
+                                Felhasználóbarát felület és tiszta digitális hatékonyság.
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Section -->
+        <div class="row gx-5 mt-5">
+            <div class="col-md-4 text-center">
+                <div class="h1 fw-bolder text-primary">500+</div>
+                <div class="text-uppercase fw-bold text-muted small">Aktív hallgató</div>
+            </div>
+            <div class="col-md-4 text-center">
+                <div class="h1 fw-bolder text-primary">120+</div>
+                <div class="text-uppercase fw-bold text-muted small">Partner cég</div>
+            </div>
+            <div class="col-md-4 text-center">
+                <div class="h1 fw-bolder text-primary">1500+</div>
+                <div class="text-uppercase fw-bold text-muted small">Sikeres gyakorlat</div>
+            </div>
+        </div>
+    </div>
+</section>
+{% else %}
 <section class="py-5">
     <div class="container px-5 my-5">
         <div class="row gx-5">
@@ -19,7 +124,7 @@
                     </div>
                     <div class="col mb-4 h-100">
                         <div class="feature bg-primary bg-gradient text-white fw-bold rounded-3  mb-2 p-1"><i class="bi bi-calculator p-4"></i>Kiszámíthatóság</div>
-                        <p class="mb-0">
+                        <div class="mb-0">
                             <ul>
                                 <li>A gyakorlat előrehaladásának online követése és digitális elismerése.</li>
                                 <li>Nincs papír alapú szenvedés:
@@ -32,7 +137,7 @@
                                 </li>
                                 <li>Sem idegbaj, hogy odaér-e időben.</li>
                             </ul>
-                        </p>
+                        </div>
                     </div>
                     <div class="col mb-4 mb-md-0 h-100">
                         <div class="feature bg-primary bg-gradient text-white fw-bold rounded-3  mb-2 p-1"><i class="bi bi-toggles2 p-4"></i>Hallgatóknak</div>
@@ -47,7 +152,5 @@
         </div>
     </div>
 </section>
-
-{% include "login.html" %}
-
+{% endif %}
 {% endblock content %}
