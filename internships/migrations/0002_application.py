@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("accounts", "0007_remove_companyprofile_city_and_more"),
         ("internships", "0001_initial"),

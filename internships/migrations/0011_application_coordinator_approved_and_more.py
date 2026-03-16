@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("internships", "0010_internshiplog_unique_log_per_day"),
     ]

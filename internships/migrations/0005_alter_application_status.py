@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("internships", "0004_joboffer_approved_at_joboffer_approved_by"),
     ]

@@ -14,9 +14,9 @@
 line-length = 88
 
 [tool.ruff.lint]
-# hu: Aktív szabálycsoportok (C: kódminőség, E: stílus, F: alapvető logikai hibák)
-# en: Active rule groups (C: code quality, E: style, F: logical errors)
-select = ["C", "E", "F"]
+# hu: Aktív szabálycsoportok (C: kódminőség, E: stílus, F: alapvető logikai hibák, I: importok)
+# en: Active rule groups (C: code quality, E: style, F: logical errors, I: imports)
+select = ["C", "E", "F", "I"]
 
 # hu: Figyelmen kívül hagyott szabályok
 # en: Ignored rules

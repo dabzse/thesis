@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("internships", "0003_joboffer_available_positions"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),

@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("accounts", "0010_companyprofile_approved_at_and_more"),
         ("internships", "0012_joboffer_coordinator_coordinatorrequest"),
