@@ -34,10 +34,12 @@
                             <span class="badge 
                                 {% if app.status == 'pending' %}bg-warning-subtle text-warning
                                 {% elif app.status == 'called' or app.status == 'reserved' %}bg-info-subtle text-info
-                                {% elif app.status == 'accepted' %}bg-success-subtle text-success
+                                {% elif app.status == 'accepted' %}
+                                    {% if app.coordinator_approved %}bg-secondary-subtle text-secondary
+                                    {% else %}bg-success-subtle text-success{% endif %}
                                 {% else %}bg-secondary-subtle text-secondary{% endif %}
                                 rounded-pill px-3 py-2 border status-badge-premium">
-                                {{ app.get_status_display }}
+                                {{ app.detailed_status_display }}
                             </span>
                         </div>
 
