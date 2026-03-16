@@ -1,0 +1,444 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# Nyilas Mihály <dr.dabzse@gmail.com>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Edu_Jobs\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-03-16 13:20+0100\n"
+"PO-Revision-Date: 2026-03-16 13:20+0100\n"
+"Last-Translator: Nyilas Mihály <dr.dabzse@gmail.com>\n"
+"Language-Team: dabzse.net <dr.dabzse@gmail.com>\n"
+"Language: MAGYAR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: templates/_partials/footer.html:9
+msgid "Adatvédelem"
+msgstr ""
+
+#: templates/_partials/footer.html:11
+msgid "Feltételek"
+msgstr ""
+
+#: templates/_partials/footer.html:13
+msgid "Elérhetőség"
+msgstr ""
+
+#: templates/_partials/header.html:16
+msgid "Sikeres karrier, kódolva"
+msgstr ""
+
+#: templates/_partials/header.html:19
+msgid ""
+"Az egyetemi szakmai gyakorlatok új generációja. Egyszerű, gyors és "
+"papírmentes adminisztráció, hogy te a fejlődésre koncentrálhass."
+msgstr ""
+
+#: templates/_partials/header.html:21
+msgid ""
+"Hatékony koordináció és átlátható minőségbiztosítás. Kezelje az egyetemi "
+"szakmai gyakorlatokat egyetlen, modern platformon."
+msgstr ""
+
+#: templates/_partials/header.html:23
+msgid ""
+"Digitalizált gyakornoki program menedzsment. Találja meg és kezelje leendő "
+"munkatársait adminisztratív terhek nélkül."
+msgstr ""
+
+#: templates/_partials/header.html:25
+msgid ""
+"Az egyetemi szakmai gyakorlatok új generációja. Egyszerű, gyors és "
+"papírmentes adminisztráció mindenkinek."
+msgstr ""
+
+#: templates/_partials/header.html:32
+msgid "Fedezd fel a lehetőségeket"
+msgstr ""
+
+#: templates/_partials/header.html:34
+msgid "Diákok keresése a pozíciókhoz"
+msgstr ""
+
+#: templates/_partials/header.html:36
+msgid "Böngészés a kínálatban"
+msgstr ""
+
+#: templates/_partials/header.html:39
+msgid "Tudj meg többet"
+msgstr ""
+
+#: templates/_partials/header.html:48 templates/_partials/header.html:74
+msgid "Alapító & fejlesztő"
+msgstr ""
+
+#: templates/_partials/header.html:62
+msgid "--sikerre-kódolva"
+msgstr ""
+
+#: templates/_partials/header.html:63
+msgid "sok-sok szeretettel!"
+msgstr ""
+
+#: templates/_partials/header.html:64
+msgid ""
+"..., hogy ne az idegbaj kerülgessen a gyakorlati hely keresése közben a "
+"használhatatlan hulladékok miatt, ahol rendes keresés sincs, ráadásul nem is "
+"felhasználóbarát megoldások!"
+msgstr ""
+
+#: templates/_partials/header.html:65
+msgid ""
+"... könnyebben, egyszerűbben! — hiszen drága az értékes és vissza nem térő "
+"idő... jól gondold meg..."
+msgstr ""
+
+#: templates/_partials/header.html:67
+msgid "szakdolgozat"
+msgstr ""
+
+#: templates/_partials/header.html:67
+msgid "forráskód"
+msgstr ""
+
+#: templates/_partials/header.html:68
+msgid "az"
+msgstr ""
+
+#: templates/_partials/header.html:68
+msgid "története"
+msgstr ""
+
+#: templates/_partials/header.html:76
+msgid "ÉN, 2025/04/12-én az egyetemen \\"
+msgstr ""
+
+#: templates/_partials/navbar.html:14
+msgid "FŐOLDAL"
+msgstr ""
+
+#: templates/_partials/navbar.html:20
+msgid "Pozíciók böngészése"
+msgstr ""
+
+#: templates/_partials/navbar.html:25
+msgid "Jelentkezéseim"
+msgstr ""
+
+#: templates/_partials/navbar.html:31 templates/_partials/navbar.html:37
+msgid "Naplóm"
+msgstr ""
+
+#: templates/_partials/navbar.html:36
+msgid "Csak elfogadott jelentkezés után aktív"
+msgstr ""
+
+#: templates/_partials/navbar.html:43
+msgid "Cég ajánlása"
+msgstr ""
+
+#: templates/_partials/navbar.html:49
+msgid "Hirdetéseim"
+msgstr ""
+
+#: templates/_partials/navbar.html:54
+msgid "Diákok keresése"
+msgstr ""
+
+#: templates/_partials/navbar.html:59
+msgid "Jelentkezők"
+msgstr ""
+
+#: templates/_partials/navbar.html:67
+msgid "Munkanaplók"
+msgstr ""
+
+#: templates/_partials/navbar.html:76
+msgid "Lezárt naplók"
+msgstr ""
+
+#: templates/_partials/navbar.html:83
+msgid "Cégek és diákok"
+msgstr ""
+
+#: templates/_partials/navbar.html:89
+msgid "Hirdetések moderálása"
+msgstr ""
+
+#: templates/_partials/navbar.html:95
+msgid "Cég ajánlások"
+msgstr ""
+
+#: templates/_partials/navbar.html:141
+msgid "Értesítéseim"
+msgstr ""
+
+#: templates/_partials/navbar.html:150
+msgid "Automatikus kiléptetésig hátralévő idő"
+msgstr ""
+
+#: templates/_partials/navbar.html:164
+msgid "Profilom"
+msgstr ""
+
+#: templates/_partials/navbar.html:169
+msgid "Cég ajánlásaim"
+msgstr ""
+
+#: templates/_partials/navbar.html:175
+msgid "Céges profil"
+msgstr ""
+
+#: templates/_partials/navbar.html:181
+msgid "Vezérlőpult"
+msgstr ""
+
+#: templates/_partials/navbar.html:190
+msgid "KILÉPÉS"
+msgstr ""
+
+#: templates/_partials/navbar.html:197
+msgid "BELÉPÉS"
+msgstr ""
+
+#: templates/base.html:12
+msgid ""
+"Edu_Jobs - online rendszer egyetemisták kötelező szakmai gyakorlatának "
+"kezelésére: gyakorlati hely keresés, előrehaladás követése és digitális "
+"elismerés papírmentes adminisztrációval."
+msgstr ""
+
+#: templates/home.html:5
+msgid "Főoldal"
+msgstr ""
+
+#: templates/home.html:17
+msgid "Miért az Edu_Jobs?"
+msgstr ""
+
+#: templates/home.html:21
+#, python-format
+msgid "Modern megoldás a jövő szakembereinek. Üdvözöljük újra, %(name)s!"
+msgstr ""
+
+#: templates/home.html:23
+#, python-format
+msgid ""
+"Adminisztráció és minőségbiztosítás felsőfokon. Üdvözöljük újra, %(name)s!"
+msgstr ""
+
+#: templates/home.html:25
+#, python-format
+msgid ""
+"Találja meg vállalatának következő tehetségét egyszerűen. Üdvözöljük újra, "
+"%(name)s!"
+msgstr ""
+
+#: templates/home.html:27
+#, python-format
+msgid ""
+"Hatékony szakmai gyakorlat kezelés mindenkinek. Üdvözöljük újra, %(name)s!"
+msgstr ""
+
+#: templates/home.html:41 templates/home.html:127
+msgid "Gyorsaság"
+msgstr ""
+
+#: templates/home.html:44
+msgid ""
+"Nincs több várakozás. Találd meg a tökéletes gyakorlati helyet percek alatt "
+"és kezdd el a&nbsp;karriered építését MOST!"
+msgstr ""
+
+#: templates/home.html:46
+msgid ""
+"Gyors válaszok és hatékony koordináció. Felügyelje a jelentkezéseket és "
+"hagyja jóvá a&nbsp;naplókat egyetlen felületen."
+msgstr ""
+
+#: templates/home.html:48
+msgid ""
+"Hirdessen meg pozíciókat percek alatt és érje el közvetlenül az egyetem "
+"legkiválóbb hallgatóit."
+msgstr ""
+
+#: templates/home.html:50
+msgid "Gyors és hatékony folyamatok minden felhasználó számára."
+msgstr ""
+
+#: templates/home.html:62 templates/home.html:130
+msgid "Megbízhatóság"
+msgstr ""
+
+#: templates/home.html:65
+msgid ""
+"Minden jelentkezésed és elvégzett munkád biztonságosan, digitálisan tárolva "
+"és hitelesítve."
+msgstr ""
+
+#: templates/home.html:67
+msgid ""
+"Minden dokumentum visszakövethető.<br>A rendszer automatikusan ellenőrzi "
+"a&nbsp;kötelező elemeket."
+msgstr ""
+
+#: templates/home.html:69
+msgid ""
+"Ellenőrzött hallgatói profilok és hitelesített szakmai naplók. Biztos lehet "
+"benne, hogy a&nbsp;gyakorlat megfelel az elvárásoknak."
+msgstr ""
+
+#: templates/home.html:71
+msgid "Transzparens folyamatok és biztonságos adattárolás."
+msgstr ""
+
+#: templates/home.html:83
+msgid "Egyszerűség"
+msgstr ""
+
+#: templates/home.html:86
+msgid ""
+"Könnyen kezelhető felület, ahol a naplóírástól a&nbsp;kötelező leadásig "
+"mindent egy helyen intézhetsz."
+msgstr ""
+
+#: templates/home.html:88
+msgid ""
+"Nincs több e-mail áradat és elveszett papír.<br>A digitális aláírások "
+"egyszerűvé teszik a&nbsp;hitelesítést."
+msgstr ""
+
+#: templates/home.html:90
+msgid ""
+"Kezelje a jelentkezőket és hagyja jóvá a napi tevékenységeket digitálisan, "
+"adminisztratív teher nélkül."
+msgstr ""
+
+#: templates/home.html:92
+msgid "Felhasználóbarát felület és tiszta digitális hatékonyság."
+msgstr ""
+
+#: templates/home.html:104
+msgid "Aktív hallgató"
+msgstr ""
+
+#: templates/home.html:108
+msgid "Partner cég"
+msgstr ""
+
+#: templates/home.html:112
+msgid "Sikeres gyakorlat"
+msgstr ""
+
+#: templates/home.html:124
+msgid "Áttekintés"
+msgstr ""
+
+#: templates/home.html:133
+msgid "Hallgatóknak"
+msgstr ""
+
+#: templates/home.html:136
+msgid "Munkáltatóknak"
+msgstr ""
+
+#: templates/home.html:144
+msgid "Digitális szakmai gyakorlat"
+msgstr ""
+
+#: templates/home.html:145
+msgid ""
+"Az Edu_Jobs platform célja, hogy összekösse az egyetem legkiválóbb "
+"tehetségeit a&nbsp;legjobb piaci partnerekkel."
+msgstr ""
+
+#: templates/home.html:147
+msgid "Bejelentkezés"
+msgstr ""
+
+#: templates/home.html:148
+msgid "Edu_Jobs története"
+msgstr ""
+
+#: templates/home.html:154
+msgid ""
+"A sebesség kulcsfontosságú. <br>Bejelentkezés után azonnal böngészhetsz a "
+"kínálatban."
+msgstr ""
+
+#: templates/home.html:157
+msgid ""
+"Biztonság és transzparencia minden felhasználónak.<br>Csak ellenőrzött "
+"partnerekkel dolgozunk.<br>Minőség biztosítása minden felhasználónak.<br>A "
+"platform nyílt forráskódú."
+msgstr ""
+
+#: templates/home.html:160
+msgid ""
+"Találd meg a jövőd nálunk! <br>Jelentkezz intézményünkbe hallgatóként a "
+"lehetőségekért. <br>Nem azt ígértük, hogy könnyű lesz!"
+msgstr ""
+
+#: templates/home.html:163
+msgid ""
+"Érje el a legjobb hallgatókat! <br>Keressen minket a partneri "
+"együttműködésért. <br>Szeretne a partnerünk lenni? Nem mindenkit fogadunk "
+"el! Mutassa meg, hogy mit tud nyújtani az intézményünk és diákjaink felé. "
+"Tegyen egy próbát MOST!"
+msgstr ""
+
+#: templates/login.html:8
+msgid "Edu_Jobs belépés"
+msgstr ""
+
+#: templates/login.html:16
+msgid "E-mail-cím | Felhasználónév"
+msgstr ""
+
+#: templates/login.html:20
+msgid "Jelszó"
+msgstr ""
+
+#: templates/login.html:21
+msgid "Jelszó megjelenítése"
+msgstr ""
+
+#: templates/login.html:27
+msgid "BELÉPEK"
+msgstr ""
+
+#: templates/login.html:32
+msgid "vagy"
+msgstr ""
+
+#: templates/login.html:37
+msgid "Oktatói Neptun logó"
+msgstr ""
+
+#: templates/login.html:38
+msgid "Admin / Oktató hitelesítés"
+msgstr ""
+
+#: templates/login.html:41
+msgid "Hallgatói Neptun logó"
+msgstr ""
+
+#: templates/login.html:42
+msgid "Hallgatói hitelesítés"
+msgstr ""
+
+#: templates/login.html:46
+msgid "Elfelejtett jelszó"
+msgstr ""
+
+#~ msgid "Hungarian"
+#~ msgstr "Magyar"
+
+#~ msgid "English"
+#~ msgstr "Angol"

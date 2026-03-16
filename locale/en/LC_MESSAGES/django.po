@@ -1,0 +1,498 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# Mihaly Nyilas <dr.dabzse@gmail.com>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Edu_Jobs\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-03-16 13:20+0100\n"
+"PO-Revision-Date: 2026-03-16 13:20+0100\n"
+"Last-Translator: Mihaly Nyilas <dr.dabzse@gmail.com>\n"
+"Language-Team: dabzse.net <dr.dabzse@gmail.com>\n"
+"Language: ENGLISH\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: templates/_partials/footer.html:9
+msgid "Adatvédelem"
+msgstr "Privacy"
+
+#: templates/_partials/footer.html:11
+msgid "Feltételek"
+msgstr "Terms"
+
+#: templates/_partials/footer.html:13
+msgid "Elérhetőség"
+msgstr "Contact"
+
+#: templates/_partials/header.html:16
+msgid "Sikeres karrier, kódolva"
+msgstr "Successful career, coded"
+
+#: templates/_partials/header.html:19
+msgid ""
+"Az egyetemi szakmai gyakorlatok új generációja. Egyszerű, gyors és "
+"papírmentes adminisztráció, hogy te a fejlődésre koncentrálhass."
+msgstr ""
+"The new generation of university internships. Simple, fast, and paperless "
+"administration, so you can focus on your professional growth."
+
+#: templates/_partials/header.html:21
+msgid ""
+"Hatékony koordináció és átlátható minőségbiztosítás. Kezelje az egyetemi "
+"szakmai gyakorlatokat egyetlen, modern platformon."
+msgstr ""
+"Efficient coordination and transparent quality assurance. Manage university "
+"internships on a single, modern platform."
+
+#: templates/_partials/header.html:23
+msgid ""
+"Digitalizált gyakornoki program menedzsment. Találja meg és kezelje leendő "
+"munkatársait adminisztratív terhek nélkül."
+msgstr ""
+"Digitalized internship program management. Find and manage your future "
+"employees without administrative burdens."
+
+#: templates/_partials/header.html:25
+msgid ""
+"Az egyetemi szakmai gyakorlatok új generációja. Egyszerű, gyors és "
+"papírmentes adminisztráció mindenkinek."
+msgstr ""
+"The new generation of university internships. Simple, fast, and paperless "
+"administration for everyone."
+
+#: templates/_partials/header.html:32
+msgid "Fedezd fel a lehetőségeket"
+msgstr "Discover opportunities"
+
+#: templates/_partials/header.html:34
+msgid "Diákok keresése a pozíciókhoz"
+msgstr "Find students for positions"
+
+#: templates/_partials/header.html:36
+msgid "Böngészés a kínálatban"
+msgstr "Browse offers"
+
+#: templates/_partials/header.html:39
+msgid "Tudj meg többet"
+msgstr "Learn more"
+
+#: templates/_partials/header.html:48 templates/_partials/header.html:74
+msgid "Alapító & fejlesztő"
+msgstr "Founder & Developer"
+
+#: templates/_partials/header.html:62
+msgid "--sikerre-kódolva"
+msgstr "--coded-for-success"
+
+#: templates/_partials/header.html:63
+msgid "sok-sok szeretettel!"
+msgstr "with lots of love!"
+
+#: templates/_partials/header.html:64
+msgid ""
+"..., hogy ne az idegbaj kerülgessen a gyakorlati hely keresése közben a "
+"használhatatlan hulladékok miatt, ahol rendes keresés sincs, ráadásul nem is "
+"felhasználóbarát megoldások!"
+msgstr ""
+"... so you don't get a nervous breakdown while searching for an internship "
+"due to useless garbage systems with no proper search and non-user-friendly "
+"solutions!"
+
+#: templates/_partials/header.html:65
+msgid ""
+"... könnyebben, egyszerűbben! — hiszen drága az értékes és vissza nem térő "
+"idő... jól gondold meg..."
+msgstr ""
+"... easier, simpler! — because your precious time is limited... think "
+"twice..."
+
+#: templates/_partials/header.html:67
+msgid "szakdolgozat"
+msgstr "thesis"
+
+#: templates/_partials/header.html:67
+msgid "forráskód"
+msgstr "source code"
+
+#: templates/_partials/header.html:68
+msgid "az"
+msgstr "the"
+
+#: templates/_partials/header.html:68
+msgid "története"
+msgstr "history"
+
+#: templates/_partials/header.html:76
+#, fuzzy
+#| msgid ""
+#| "ÉN, 2025/04/12-én az egyetemen \"munka\" közben, de itt nem ezen dolgoztam"
+msgid "ÉN, 2025/04/12-én az egyetemen \\"
+msgstr ""
+"ME, on 2025/04/12 at the university during \"work\", but I wasn't working on "
+"this here"
+
+#: templates/_partials/navbar.html:14
+msgid "FŐOLDAL"
+msgstr "HOME"
+
+#: templates/_partials/navbar.html:20
+msgid "Pozíciók böngészése"
+msgstr "Browse Positions"
+
+#: templates/_partials/navbar.html:25
+msgid "Jelentkezéseim"
+msgstr "My Applications"
+
+#: templates/_partials/navbar.html:31 templates/_partials/navbar.html:37
+msgid "Naplóm"
+msgstr "My Log"
+
+#: templates/_partials/navbar.html:36
+msgid "Csak elfogadott jelentkezés után aktív"
+msgstr "Active only after accepted application"
+
+#: templates/_partials/navbar.html:43
+msgid "Cég ajánlása"
+msgstr "Recommend Company"
+
+#: templates/_partials/navbar.html:49
+msgid "Hirdetéseim"
+msgstr "My Ads"
+
+#: templates/_partials/navbar.html:54
+msgid "Diákok keresése"
+msgstr "Find Students"
+
+#: templates/_partials/navbar.html:59
+msgid "Jelentkezők"
+msgstr "Applicants"
+
+#: templates/_partials/navbar.html:67
+msgid "Munkanaplók"
+msgstr "Work Logs"
+
+#: templates/_partials/navbar.html:76
+msgid "Lezárt naplók"
+msgstr "Closed Logs"
+
+#: templates/_partials/navbar.html:83
+msgid "Cégek és diákok"
+msgstr "Companies and Students"
+
+#: templates/_partials/navbar.html:89
+msgid "Hirdetések moderálása"
+msgstr "Moderation"
+
+#: templates/_partials/navbar.html:95
+msgid "Cég ajánlások"
+msgstr "Onboarding Recommendations"
+
+#: templates/_partials/navbar.html:141
+msgid "Értesítéseim"
+msgstr "My Notifications"
+
+#: templates/_partials/navbar.html:150
+msgid "Automatikus kiléptetésig hátralévő idő"
+msgstr "Time until automatic logout"
+
+#: templates/_partials/navbar.html:164
+msgid "Profilom"
+msgstr "My Profile"
+
+#: templates/_partials/navbar.html:169
+msgid "Cég ajánlásaim"
+msgstr "My Company Recommendations"
+
+#: templates/_partials/navbar.html:175
+msgid "Céges profil"
+msgstr "Company Profile"
+
+#: templates/_partials/navbar.html:181
+msgid "Vezérlőpult"
+msgstr "Dashboard"
+
+#: templates/_partials/navbar.html:190
+msgid "KILÉPÉS"
+msgstr "LOGOUT"
+
+#: templates/_partials/navbar.html:197
+msgid "BELÉPÉS"
+msgstr "LOGIN"
+
+#: templates/base.html:12
+msgid ""
+"Edu_Jobs - online rendszer egyetemisták kötelező szakmai gyakorlatának "
+"kezelésére: gyakorlati hely keresés, előrehaladás követése és digitális "
+"elismerés papírmentes adminisztrációval."
+msgstr ""
+
+#: templates/home.html:5
+msgid "Főoldal"
+msgstr "Home"
+
+#: templates/home.html:17
+msgid "Miért az Edu_Jobs?"
+msgstr "Why Edu_Jobs?"
+
+#: templates/home.html:21
+#, python-format
+msgid "Modern megoldás a jövő szakembereinek. Üdvözöljük újra, %(name)s!"
+msgstr "Modern solution for future professionals. Welcome back, %(name)s!"
+
+#: templates/home.html:23
+#, python-format
+msgid ""
+"Adminisztráció és minőségbiztosítás felsőfokon. Üdvözöljük újra, %(name)s!"
+msgstr ""
+"Administration and quality assurance at its best. Welcome back, %(name)s!"
+
+#: templates/home.html:25
+#, python-format
+msgid ""
+"Találja meg vállalatának következő tehetségét egyszerűen. Üdvözöljük újra, "
+"%(name)s!"
+msgstr "Find your company's next talent easily. Welcome back, %(name)s!"
+
+#: templates/home.html:27
+#, python-format
+msgid ""
+"Hatékony szakmai gyakorlat kezelés mindenkinek. Üdvözöljük újra, %(name)s!"
+msgstr "Efficient internship management for everyone. Welcome back, %(name)s!"
+
+#: templates/home.html:41 templates/home.html:127
+msgid "Gyorsaság"
+msgstr "Speed"
+
+#: templates/home.html:44
+msgid ""
+"Nincs több várakozás. Találd meg a tökéletes gyakorlati helyet percek alatt "
+"és kezdd el a&nbsp;karriered építését MOST!"
+msgstr ""
+"No more waiting. Find the perfect internship in minutes and start building "
+"your career NOW!"
+
+#: templates/home.html:46
+msgid ""
+"Gyors válaszok és hatékony koordináció. Felügyelje a jelentkezéseket és "
+"hagyja jóvá a&nbsp;naplókat egyetlen felületen."
+msgstr ""
+"Fast responses and efficient coordination. Supervise applications and "
+"approve logs on a single interface."
+
+#: templates/home.html:48
+msgid ""
+"Hirdessen meg pozíciókat percek alatt és érje el közvetlenül az egyetem "
+"legkiválóbb hallgatóit."
+msgstr ""
+"Post positions in minutes and reach the university's best students directly."
+
+#: templates/home.html:50
+msgid "Gyors és hatékony folyamatok minden felhasználó számára."
+msgstr "Fast and efficient processes for all users."
+
+#: templates/home.html:62 templates/home.html:130
+msgid "Megbízhatóság"
+msgstr "Reliability"
+
+#: templates/home.html:65
+msgid ""
+"Minden jelentkezésed és elvégzett munkád biztonságosan, digitálisan tárolva "
+"és hitelesítve."
+msgstr ""
+"All your applications and work are securely stored and authenticated "
+"digitally."
+
+#: templates/home.html:67
+msgid ""
+"Minden dokumentum visszakövethető.<br>A rendszer automatikusan ellenőrzi "
+"a&nbsp;kötelező elemeket."
+msgstr ""
+"All documents are traceable.<br>The system automatically checks required "
+"elements."
+
+#: templates/home.html:69
+msgid ""
+"Ellenőrzött hallgatói profilok és hitelesített szakmai naplók. Biztos lehet "
+"benne, hogy a&nbsp;gyakorlat megfelel az elvárásoknak."
+msgstr ""
+"Verified student profiles and authenticated professional logs. Be sure the "
+"internship meets expectations."
+
+#: templates/home.html:71
+msgid "Transzparens folyamatok és biztonságos adattárolás."
+msgstr "Transparent processes and secure data storage."
+
+#: templates/home.html:83
+msgid "Egyszerűség"
+msgstr "Simplicity"
+
+#: templates/home.html:86
+msgid ""
+"Könnyen kezelhető felület, ahol a naplóírástól a&nbsp;kötelező leadásig "
+"mindent egy helyen intézhetsz."
+msgstr ""
+"Easy-to-use interface where you can handle everything from log writing to "
+"final submission in one place."
+
+#: templates/home.html:88
+msgid ""
+"Nincs több e-mail áradat és elveszett papír.<br>A digitális aláírások "
+"egyszerűvé teszik a&nbsp;hitelesítést."
+msgstr ""
+"No more email floods and lost papers.<br>Digital signatures make "
+"authentication simple."
+
+#: templates/home.html:90
+msgid ""
+"Kezelje a jelentkezőket és hagyja jóvá a napi tevékenységeket digitálisan, "
+"adminisztratív teher nélkül."
+msgstr ""
+"Manage applicants and approve daily activities digitally, without "
+"administrative weight."
+
+#: templates/home.html:92
+msgid "Felhasználóbarát felület és tiszta digitális hatékonyság."
+msgstr "User-friendly interface and pure digital efficiency."
+
+#: templates/home.html:104
+msgid "Aktív hallgató"
+msgstr "Active Students"
+
+#: templates/home.html:108
+msgid "Partner cég"
+msgstr "Partner Companies"
+
+#: templates/home.html:112
+msgid "Sikeres gyakorlat"
+msgstr "Successful Internships"
+
+#: templates/home.html:124
+msgid "Áttekintés"
+msgstr "Overview"
+
+#: templates/home.html:133
+msgid "Hallgatóknak"
+msgstr "For Students"
+
+#: templates/home.html:136
+msgid "Munkáltatóknak"
+msgstr "For Employers"
+
+#: templates/home.html:144
+msgid "Digitális szakmai gyakorlat"
+msgstr "Digital Internship"
+
+#: templates/home.html:145
+msgid ""
+"Az Edu_Jobs platform célja, hogy összekösse az egyetem legkiválóbb "
+"tehetségeit a&nbsp;legjobb piaci partnerekkel."
+msgstr ""
+"The Edu_Jobs platform aims to connect the university's best talents with the "
+"best market partners."
+
+#: templates/home.html:147
+msgid "Bejelentkezés"
+msgstr "Login"
+
+#: templates/home.html:148
+msgid "Edu_Jobs története"
+msgstr "History of Edu_Jobs"
+
+#: templates/home.html:154
+msgid ""
+"A sebesség kulcsfontosságú. <br>Bejelentkezés után azonnal böngészhetsz a "
+"kínálatban."
+msgstr "Speed is key. <br>After login, you can immediately browse the offers."
+
+#: templates/home.html:157
+msgid ""
+"Biztonság és transzparencia minden felhasználónak.<br>Csak ellenőrzött "
+"partnerekkel dolgozunk.<br>Minőség biztosítása minden felhasználónak.<br>A "
+"platform nyílt forráskódú."
+msgstr ""
+"Security and transparency for all users.<br>We only work with verified "
+"partners.<br>Quality assurance for everyone.<br>The platform is open source."
+
+#: templates/home.html:160
+msgid ""
+"Találd meg a jövőd nálunk! <br>Jelentkezz intézményünkbe hallgatóként a "
+"lehetőségekért. <br>Nem azt ígértük, hogy könnyű lesz!"
+msgstr ""
+"Find your future with us! <br>Join our institution as a student for the "
+"possibilities. <br>We never promised it would be easy!"
+
+#: templates/home.html:163
+msgid ""
+"Érje el a legjobb hallgatókat! <br>Keressen minket a partneri "
+"együttműködésért. <br>Szeretne a partnerünk lenni? Nem mindenkit fogadunk "
+"el! Mutassa meg, hogy mit tud nyújtani az intézményünk és diákjaink felé. "
+"Tegyen egy próbát MOST!"
+msgstr ""
+"Reach the best students! <br>Contact us for partnership. <br>Want to be a "
+"partner? We don't accept everyone! Show us what you can offer to our "
+"institution and students. Give it a try NOW!"
+
+#: templates/login.html:8
+msgid "Edu_Jobs belépés"
+msgstr "Edu_Jobs Login"
+
+#: templates/login.html:16
+msgid "E-mail-cím | Felhasználónév"
+msgstr "Email address | Username"
+
+#: templates/login.html:20
+msgid "Jelszó"
+msgstr "Password"
+
+#: templates/login.html:21
+msgid "Jelszó megjelenítése"
+msgstr "Show password"
+
+#: templates/login.html:27
+msgid "BELÉPEK"
+msgstr "LOGIN"
+
+#: templates/login.html:32
+msgid "vagy"
+msgstr "or"
+
+#: templates/login.html:37
+msgid "Oktatói Neptun logó"
+msgstr "Instructor Neptun logo"
+
+#: templates/login.html:38
+msgid "Admin / Oktató hitelesítés"
+msgstr "Admin / Instructor authentication"
+
+#: templates/login.html:41
+msgid "Hallgatói Neptun logó"
+msgstr "Student Neptun logo"
+
+#: templates/login.html:42
+msgid "Hallgatói hitelesítés"
+msgstr "Student authentication"
+
+#: templates/login.html:46
+msgid "Elfelejtett jelszó"
+msgstr "Forgot password"
+
+#~ msgid "sikerre"
+#~ msgstr "for-success"
+
+#~ msgid "kódolva"
+#~ msgstr "coded"
+
+#~ msgid "Cégeknek"
+#~ msgstr "For Companies"
+
+#~ msgid "Hungarian"
+#~ msgstr "Hungarian"
+
+#~ msgid "English"
+#~ msgstr "English"

@@ -1,4 +1,5 @@
 {% load static %}
+{% load i18n %}
 
 {% if user.is_authenticated %}
 <header class="bg-premium-gradient py-5 position-relative overflow-hidden">
@@ -12,30 +13,30 @@
                     <h1 class="display-2 fw-bolder text-white mb-2">
                         <span class="text-gradient">Edu_Jobs</span>
                     </h1>
-                    <h2 class="display-6 fw-bold text-white mb-3 opacity-90">Sikeres karrier, kódolva</h2>
+                    <h2 class="display-6 fw-bold text-white mb-3 opacity-90">{% trans "Sikeres karrier, kódolva" %}</h2>
                     <p class="lead fw-normal text-white-50 mb-4">
                         {% if user.user_type.code == 'student' %}
-                            Az egyetemi szakmai gyakorlatok új generációja. Egyszerű, gyors és papírmentes adminisztráció, hogy te a fejlődésre koncentrálhass.
+                            {% trans "Az egyetemi szakmai gyakorlatok új generációja. Egyszerű, gyors és papírmentes adminisztráció, hogy te a fejlődésre koncentrálhass." %}
                         {% elif user.user_type.code == 'coordinator' %}
-                            Hatékony koordináció és átlátható minőségbiztosítás. Kezelje az egyetemi szakmai gyakorlatokat egyetlen, modern platformon.
+                            {% trans "Hatékony koordináció és átlátható minőségbiztosítás. Kezelje az egyetemi szakmai gyakorlatokat egyetlen, modern platformon." %}
                         {% elif user.user_type.code == 'company' %}
-                            Digitalizált gyakornoki program menedzsment. Találja meg és kezelje leendő munkatársait adminisztratív terhek nélkül.
+                            {% trans "Digitalizált gyakornoki program menedzsment. Találja meg és kezelje leendő munkatársait adminisztratív terhek nélkül." %}
                         {% else %}
-                            Az egyetemi szakmai gyakorlatok új generációja. Egyszerű, gyors és papírmentes adminisztráció mindenkinek.
+                            {% trans "Az egyetemi szakmai gyakorlatok új generációja. Egyszerű, gyors és papírmentes adminisztráció mindenkinek." %}
                         {% endif %}
                     </p>
                     <div class="d-grid gap-3 d-sm-flex justify-content-sm-center justify-content-xl-start">
                         <a class="btn btn-primary btn-lg px-5 shadow-sm rounded-pill fw-bold"
                             href="{% if user.user_type.code == 'company' %}{% url 'internships:student_browse' %}{% else %}{% url 'internships:joboffer_browse' %}{% endif %}">
                             {% if user.user_type.code == 'student' %}
-                                Fedezd fel a lehetőségeket
+                                {% trans "Fedezd fel a lehetőségeket" %}
                             {% elif user.user_type.code == 'company' %}
-                                Diákok keresése a pozíciókhoz
+                                {% trans "Diákok keresése a pozíciókhoz" %}
                             {% else %}
-                                Böngészés a kínálatban
+                                {% trans "Böngészés a kínálatban" %}
                             {% endif %}
                         </a>
-                        <a class="btn btn-outline-light btn-lg px-5 rounded-pill" href="{% url 'core:about' %}">Tudj meg többet</a>
+                        <a class="btn btn-outline-light btn-lg px-5 rounded-pill" href="{% url 'core:about' %}">{% trans "Tudj meg többet" %}</a>
                     </div>
                 </div>
             </div>
@@ -44,7 +45,7 @@
                     <img class="img-fluid rounded-4 shadow-lg" src="{% static 'images/dabzse.jpg' %}" alt="@dabzse, az Edu_Jobs fejlesztője" width="600" height="800">
                     <div class="p-3 text-start">
                         <p class="mb-0 fw-bold text-dark">DABZSE | Nyilas MISY</p>
-                        <small class="text-muted">Alapító & fejlesztő</small>
+                        <small class="text-muted">{% trans "Alapító & fejlesztő" %}</small>
                     </div>
                 </div>
             </div>
@@ -58,21 +59,21 @@
             <div class="col-lg-8 col-xl-7 col-xxl-6">
                 <div class="my-5 text-center text-xl-start">
                     <h1 class="display-3 fw-bolder text-white mb-1 text-center">Edu_Jobs</h1>
-                    <h2 class="display-5 fw-bolder text-white mb-2"> ——sikerre—kódolva</h2>
-                    <p class="lead fw-normal text-white-50 mb-2">... sok-sok szeretettel!<i class="bi bi-heart-fill text-danger ms-3"></i></p>
-                    <p class="lead fw-normal text-white-50 mb-2">..., hogy ne az idegbaj kerülgessen a gyakorlati hely keresése közben a használhatatlan hulladékok miatt, ahol rendes keresés sincs, ráadásul nem is felhasználóbarát megoldások!</p>
-                    <p class="lead fw-normal text-white-50 mb-4">... könnyebben, egyszerűbben! — hiszen drága az értékes és vissza nem térő idő... jól gondold meg...</p>
+                    <h2 class="display-5 fw-bolder text-white mb-2"> {% trans "--sikerre-kódolva" %}</h2>
+                    <p class="lead fw-normal text-white-50 mb-2">... {% trans "sok-sok szeretettel!" %}<i class="bi bi-heart-fill text-danger ms-3"></i></p>
+                    <p class="lead fw-normal text-white-50 mb-2">{% trans "..., hogy ne az idegbaj kerülgessen a gyakorlati hely keresése közben a használhatatlan hulladékok miatt, ahol rendes keresés sincs, ráadásul nem is felhasználóbarát megoldások!" %}</p>
+                    <p class="lead fw-normal text-white-50 mb-4">{% trans "... könnyebben, egyszerűbben! — hiszen drága az értékes és vissza nem térő idő... jól gondold meg..." %}</p>
                     <div class="d-grid gap-3 d-sm-flex justify-content-sm-center justify-content-xl-start">
-                        <a class="btn btn-primary btn-lg px-4 me-sm-3" href="https://github.com/dabzse/thesis" target="_blank">szakdolgozat, <strong>forráskód</strong></a>
-                        <a class="btn btn-outline-light btn-lg px-4" href="{% url 'core:about' %}">az <strong>Edu_Jobs</strong> története</a>
+                        <a class="btn btn-primary btn-lg px-4 me-sm-3" href="https://github.com/dabzse/thesis" target="_blank">{% trans "szakdolgozat" %}, <strong>{% trans "forráskód" %}</strong></a>
+                        <a class="btn btn-outline-light btn-lg px-4" href="{% url 'core:about' %}">{% trans "az" %} <strong>Edu_Jobs</strong> {% trans "története" %}</a>
                     </div>
                 </div>
             </div>
             <div class="col-xl-5 col-xxl-6 d-none d-xl-block text-center">
                 <figure>
-                    <div class="text-white fw-bold mb-2">DABZSE | Nyilas MISY : Alapító & fejlesztő</div>
+                    <div class="text-white fw-bold mb-2">DABZSE | Nyilas MISY : {% trans "Alapító & fejlesztő" %}</div>
                     <img class="img-fluid rounded-4 my-1 shadow-lg" src="{% static 'images/dabzse.jpg' %}" alt="@dabzse, az Edu_Jobs fejlesztője" width="408" height="54">
-                    <figcaption class="figure-caption text-white shadow-lg">ÉN, 2025/04/12-én az egyetemen "munka" közben, de itt nem ezen dolgoztam</figcaption>
+                    <figcaption class="figure-caption text-white shadow-lg">{% trans "ÉN, 2025/04/12-én az egyetemen \"munka\" közben, de itt nem ezen dolgoztam" %}</figcaption>
                 </figure>
             </div>
         </div>

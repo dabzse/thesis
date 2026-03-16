@@ -1,96 +1,145 @@
 {% load static %}
-
+{% load i18n %}
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container px-5">
-        <a class="navbar-brand" href="{% url 'core:home' %}"><img src="{% static 'images/Edu_Jobs_logo.png' %}" height="48" width="48" alt="Edu_Jobs Logo"></a>
-        <button class="navbar-toggler"
-                type="button"
-                data-bs-toggle="collapse"
-                data-bs-target="#TopNavBar"
-                aria-controls="TopNavBar"
-                aria-expanded="false"
-                aria-label="toggle navigation"
-        >
+        <a class="navbar-brand" href="{% url 'core:home' %}">
+            <img src="{% static 'images/Edu_Jobs_logo.png' %}" height="48" width="48" alt="Edu_Jobs Logo">
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#TopNavBar" aria-controls="TopNavBar" aria-expanded="false" aria-label="toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="TopNavBar">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                 <li class="nav-item">
-                    <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'core:home' %}">FŐOLDAL</a>
+                    <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'core:home' %}">{% trans "FŐOLDAL" %}</a>
                 </li>
                 {% if user.is_authenticated %}
-                    {% if user.user_type.code == 'student' %}
+                    {% if user.user_type.code == "student" %}
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/browse/' in request.path or '/jobs/' in request.path %}active{% endif %}" href="{% url 'internships:joboffer_browse' %}"><i class="bi bi-search me-1"></i> Pozíciók böngészése</a>
+                            <a class="nav-link fw-bold {% if "/browse/" in request.path or "/jobs/" in request.path %}active{% endif %}" href="{% url "internships:joboffer_browse" %}">
+                                <i class="bi bi-search me-1"></i> {% trans "Pozíciók böngészése" %}
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/my-applications/' in request.path and '/logs/' not in request.path %}active{% endif %}" href="{% url 'internships:student_application_list' %}"><i class="bi bi-card-checklist me-1"></i> Jelentkezéseim</a>
+                            <a class="nav-link fw-bold {% if "/my-applications/" in request.path and "/logs/" not in request.path %}active{% endif %}" href="{% url "internships:student_application_list" %}">
+                                <i class="bi bi-card-checklist me-1"></i> {% trans "Jelentkezéseim" %}
+                            </a>
                         </li>
                         {% if user.student_profile.has_accepted_application %}
                             <li class="nav-item">
-                                <a class="nav-link fw-bold {% if '/logs/' in request.path %}active{% endif %}" href="{% url 'internships:student_internship_logs' user.student_profile.accepted_application_id %}"><i class="bi bi-journal-check me-1"></i> Naplóm</a>
+                                <a class="nav-link fw-bold {% if "/logs/" in request.path %}active{% endif %}" href="{% url "internships:student_internship_logs" user.student_profile.accepted_application_id %}">
+                                    <i class="bi bi-journal-check me-1"></i> {% trans "Naplóm" %}
+                                </a>
                             </li>
                         {% else %}
                             <li class="nav-item">
-                                <a class="nav-link fw-bold disabled" href="#" tabindex="-1" aria-disabled="true" title="Csak elfogadott jelentkezés után aktív"><i class="bi bi-journal-x me-1"></i> Naplóm</a>
+                                <a class="nav-link fw-bold disabled" href="#" tabindex="-1" aria-disabled="true" title="{% trans "Csak elfogadott jelentkezés után aktív" %}">
+                                    <i class="bi bi-journal-x me-1"></i> {% trans "Naplóm" %}
+                                </a>
                             </li>
                         {% endif %}
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/onboarding/' in request.path %}active{% endif %}" href="{% url 'internships:student_onboarding_list' %}"><i class="bi bi-building-add me-1"></i> Cég ajánlása</a>
+                            <a class="nav-link fw-bold {% if "/onboarding/" in request.path %}active{% endif %}" href="{% url "internships:student_onboarding_list" %}">
+                                <i class="bi bi-building-add me-1"></i> {% trans "Cég ajánlása" %}
+                            </a>
                         </li>
-
-                    {% elif user.user_type.code == 'company' %}
+                    {% elif user.user_type.code == "company" %}
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/jobs/' in request.path and '/applicants/' not in request.path %}active{% endif %}" href="{% url 'internships:joboffer_list' %}"><i class="bi bi-briefcase me-1"></i> Hirdetéseim</a>
+                            <a class="nav-link fw-bold {% if "/jobs/" in request.path and "/applicants/" not in request.path %}active{% endif %}" href="{% url "internships:joboffer_list" %}">
+                                <i class="bi bi-briefcase me-1"></i> {% trans "Hirdetéseim" %}
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/students/' in request.path %}active{% endif %}" href="{% url 'internships:student_browse' %}"><i class="bi bi-person-search me-1"></i> Diákok keresése</a>
+                            <a class="nav-link fw-bold {% if "/students/" in request.path %}active{% endif %}" href="{% url "internships:student_browse" %}">
+                                <i class="bi bi-person-search me-1"></i> {% trans "Diákok keresése" %}
+                            </a>
                         </li>
-
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/company/applicants/' in request.path or '/jobs/' in request.path and '/applicants/' in request.path %}active{% endif %}" href="{% url 'internships:company_applicant_overview' %}">
-                                <i class="bi bi-people me-1"></i> Jelentkezők
+                            <a class="nav-link fw-bold {% if "/company/applicants/" in request.path or "/jobs/" in request.path and "/applicants/" in request.path %}active{% endif %}" href="{% url "internships:company_applicant_overview" %}">
+                                <i class="bi bi-people me-1"></i> {% trans "Jelentkezők" %}
                                 {% if company_nav.review_applications_count %}
                                     <span class="badge rounded-pill bg-warning text-dark ms-1">{{ company_nav.review_applications_count }}</span>
                                 {% endif %}
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/company/worklogs/' in request.path and '/closed/' not in request.path or '/applicants/' in request.path and '/logs/' in request.path %}active{% endif %}" href="{% url 'internships:company_worklog_overview' %}">
-                                <i class="bi bi-journal-check me-1"></i> Munkanaplók
+                            <a class="nav-link fw-bold {% if "/company/worklogs/" in request.path and "/closed/" not in request.path or "/applicants/" in request.path and "/logs/" in request.path %}active{% endif %}" href="{% url "internships:company_worklog_overview" %}">
+                                <i class="bi bi-journal-check me-1"></i> {% trans "Munkanaplók" %}
                                 {% if company_nav.pending_worklogs_count %}
                                     <span class="badge rounded-pill bg-info text-dark ms-1">{{ company_nav.pending_worklogs_count }}</span>
                                 {% endif %}
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/company/worklogs/closed/' in request.path %}active{% endif %}" href="{% url 'internships:company_closed_worklog_overview' %}">
-                                <i class="bi bi-archive me-1"></i> Lezárt naplók
+                            <a class="nav-link fw-bold {% if "/company/worklogs/closed/" in request.path %}active{% endif %}"
+                                href="{% url "internships:company_closed_worklog_overview" %}">
+                                <i class="bi bi-archive me-1"></i> {% trans "Lezárt naplók" %}
                             </a>
                         </li>
-                    {% elif user.user_type.code == 'coordinator' or user.is_staff %}
+                    {% elif user.user_type.code == "coordinator" or user.is_staff %}
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/coordinator/dashboard/' in request.path %}active{% endif %}" href="{% url 'internships:coordinator_dashboard' %}"><i class="bi bi-people me-1"></i> Cégek és diákok</a>
+                            <a class="nav-link fw-bold {% if "/coordinator/dashboard/" in request.path %}active{% endif %}"
+                                href="{% url "internships:coordinator_dashboard" %}">
+                                <i class="bi bi-people me-1"></i> {% trans "Cégek és diákok" %}
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/moderation/' in request.path %}active{% endif %}" href="{% url 'internships:moderation_list' %}"><i class="bi bi-shield-check me-1"></i> Hirdetések moderálása</a>
+                            <a class="nav-link fw-bold {% if "/moderation/" in request.path %}active{% endif %}"
+                                href="{% url "internships:moderation_list" %}">
+                                <i class="bi bi-shield-check me-1"></i> {% trans "Hirdetések moderálása" %}
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link fw-bold {% if '/coordinator/onboarding/' in request.path %}active{% endif %}" href="{% url 'internships:coordinator_onboarding_list' %}">
-                                <i class="bi bi-building-up me-1"></i> Cég ajánlások
+                            <a class="nav-link fw-bold {% if "/coordinator/onboarding/" in request.path %}active{% endif %}"
+                                href="{% url "internships:coordinator_onboarding_list" %}">
+                                <i class="bi bi-building-up me-1"></i> {% trans "Cég ajánlások" %}
                                 {% if coordinator_nav.pending_onboarding_count %}
                                     <span class="badge rounded-pill bg-warning text-dark ms-1">{{ coordinator_nav.pending_onboarding_count }}</span>
                                 {% endif %}
                             </a>
                         </li>
-
                     {% endif %}
                 {% endif %}
             </ul>
             <ul class="navbar-nav mb-2 mb-lg-0 align-items-center">
+                <!-- Nyelvválasztó / Language Selector -->
+                <li class="nav-item dropdown me-3">
+                    <button class="nav-link dropdown-toggle"
+                            id="LangDropdown"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false">
+                        <i class="bi bi-translate"></i>
+                    </button>
+                    <form action="{% url 'set_language' %}" method="post" id="lang-form">
+                        {% csrf_token %}
+                        <input name="next" type="hidden" value="{{ request.path }}">
+                        <ul class="dropdown-menu dropdown-menu-end"
+                            aria-labelledby="LangDropdown">
+                            {% get_current_language as LANGUAGE_CODE %}
+                            {% get_available_languages as LANGUAGES %}
+                            {% for lang in LANGUAGES %}
+                                <li>
+                                    <button type="submit" name="language" value="{{ lang.0 }}" class="dropdown-item d-flex align-items-center justify-content-between {% if lang.0 == LANGUAGE_CODE %}active{% endif %}">
+                                        <span>
+                                            {% if lang.0 == "hu" %}
+                                                🇭🇺 Magyar
+                                            {% elif lang.0 == "en" %}
+                                                🇬🇧 English
+                                            {% else %}
+                                                {{ lang.1 }}
+                                            {% endif %}
+                                        </span>
+                                        {% if lang.0 == LANGUAGE_CODE %}<i class="bi bi-check2 ms-2"></i>{% endif %}
+                                    </button>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </form>
+                </li>
                 {% if user.is_authenticated %}
                     <li class="nav-item d-flex align-items-center me-3">
-                        <a href="{% url 'internships:notification_list' %}" class="nav-link bell-nav-link" title="Értesítéseim">
+                        {% trans "Értesítéseim" as notifications_title %}
+                        <a href="{% url "internships:notification_list" %}" class="nav-link bell-nav-link" title="{{ notifications_title }}">
                             <i class="bi bi-bell fs-5"></i>
                             <span id="unread-notifications-badge" class="badge bg-danger nav-badge-small {% if not unread_notifications_count %}d-none{% endif %}">
                                 {{ unread_notifications_count|default:0 }}
@@ -98,47 +147,63 @@
                         </a>
                     </li>
                     <li class="nav-item d-flex align-items-center me-3">
-                        <span class="badge bg-light text-dark border py-2 px-3 fw-bold" id="globalSessionTimer" title="Automatikus kiléptetésig hátralévő idő">
-                            <i class="bi bi-stopwatch text-secondary me-1"></i><span id="sessionCountdown">--:--</span>
+                        {% trans "Automatikus kiléptetésig hátralévő idő" as session_timer_title %}
+                        <span class="badge bg-light text-dark border py-2 px-3 fw-bold" id="globalSessionTimer" title="{{ session_timer_title }}">
+                            <i class="bi bi-stopwatch text-secondary me-1"></i>
+                            <span id="sessionCountdown">--:--</span>
                         </span>
                     </li>
                     <li class="nav-item dropdown">
                         <button class="nav-link dropdown-toggle" id="NavbarDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-person-circle"></i> {{ user.username }}
+                            <i class="bi bi-person-circle"></i> {{ user.get_full_name|default:user.username }}
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="NavbarDropdown">
-                            {% if user.user_type.code == 'student' %}
-                                <li><a class="dropdown-item" href="{% url 'accounts:student_profile_edit' %}"><i class="bi bi-person-badge"></i> Profilom</a></li>
-                                <li><a class="dropdown-item" href="{% url 'internships:student_onboarding_list' %}"><i class="bi bi-building-add"></i> Cég ajánlásaim</a></li>
-
-                            {% elif user.user_type.code == 'company' %}
-                                <li><a class="dropdown-item" href="{% url 'accounts:company_profile_edit' %}"><i class="bi bi-building"></i> Céges profil</a></li>
-                            {% elif user.user_type.code == 'coordinator' or user.is_staff %}
-                                <li><a class="dropdown-item" href="{% url 'internships:coordinator_dashboard' %}"><i class="bi bi-speedometer2"></i> Vezérlőpult</a></li>
+                            {% if user.user_type.code == "student" %}
+                                <li>
+                                    <a class="dropdown-item" href="{% url "accounts:student_profile_edit" %}">
+                                        <i class="bi bi-person-badge"></i> {% trans "Profilom" %}
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url "internships:student_onboarding_list" %}">
+                                        <i class="bi bi-building-add"></i> {% trans "Cég ajánlásaim" %}
+                                    </a>
+                                </li>
+                            {% elif user.user_type.code == "company" %}
+                                <li>
+                                    <a class="dropdown-item" href="{% url "accounts:company_profile_edit" %}">
+                                        <i class="bi bi-building"></i> {% trans "Céges profil" %}
+                                    </a>
+                                </li>
+                            {% elif user.user_type.code == "coordinator" or user.is_staff %}
+                                <li>
+                                    <a class="dropdown-item" href="{% url "internships:coordinator_dashboard" %}">
+                                        <i class="bi bi-speedometer2"></i> {% trans "Vezérlőpult" %}
+                                    </a>
+                                </li>
                             {% endif %}
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item text-danger fw-bold" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right"></i> KILÉPÉS</a></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li>
+                                <a class="dropdown-item text-danger fw-bold" href="{% url "accounts:logout" %}">
+                                    <i class="bi bi-box-arrow-right"></i> {% trans "KILÉPÉS" %}
+                                </a>
+                            </li>
                         </ul>
                     </li>
                 {% else %}
                     <li class="nav-item">
-                        <a  class="nav-link"
-                            href="#"
-                            data-bs-toggle="modal"
-                            data-bs-target="#LoginModal"
-                        >
-                            BELÉPÉS
-                        </a>
+                        <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#LoginModal">{% trans "BELÉPÉS" %}</a>
                     </li>
                 {% endif %}
             </ul>
         </div>
     </div>
 </nav>
-
 {% if user.is_authenticated %}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
+    <script>
+document.addEventListener("DOMContentLoaded", function() {
     // A szerveroldali limit (másodpercben)
     // The server-side limit (in seconds)
     const maxSessionAge = Number.parseInt("{{ request.session.get_expiry_age|default:900 }}", 10);
@@ -148,8 +213,8 @@ document.addEventListener('DOMContentLoaded', function() {
     let startTime = performance.now();
     let timeRemaining = maxSessionAge; // Ez a "kezdeti" idő, amit a storage event resetel  # This is the "initial" time, reset by the storage event
 
-    const countdownEl = document.getElementById('sessionCountdown');
-    const timerBadge = document.getElementById('globalSessionTimer');
+    const countdownEl = document.getElementById("sessionCountdown");
+    const timerBadge = document.getElementById("globalSessionTimer");
 
     function updateTimerDisplay() {
         // Kiszámoljuk, mennyi idő telt el valójában a betöltés/reset óta
@@ -160,15 +225,15 @@ document.addEventListener('DOMContentLoaded', function() {
         if (actualRemaining <= 0) {
             clearInterval(countdownInterval);
             if (countdownEl) countdownEl.textContent = "KILÉPVE";
-            localStorage.removeItem('session_activity');
-            globalThis.location.href = "{% url 'accounts:logout' %}";
+            localStorage.removeItem("session_activity");
+            globalThis.location.href = "{% url "accounts:logout" %}";
             return;
         }
 
         if (countdownEl) {
             let hours = Math.floor(actualRemaining / 3600);
-            let minutes = Math.floor((actualRemaining % 3600) / 60).toString().padStart(2, '0');
-            let seconds = (actualRemaining % 60).toString().padStart(2, '0');
+            let minutes = Math.floor((actualRemaining % 3600) / 60).toString().padStart(2, "0");
+            let seconds = (actualRemaining % 60).toString().padStart(2, "0");
 
             if (hours > 0) {
                 countdownEl.textContent = `${hours}:${minutes}:${seconds}`;
@@ -181,11 +246,11 @@ document.addEventListener('DOMContentLoaded', function() {
         // Flash red in the last minute
         if (actualRemaining <= 60 && timerBadge) {
             if (actualRemaining % 2 === 0) {
-                timerBadge.classList.add('bg-danger', 'text-white', 'border-danger');
-                timerBadge.classList.remove('bg-light', 'text-dark', 'border');
+                timerBadge.classList.add("bg-danger", "text-white", "border-danger");
+                timerBadge.classList.remove("bg-light", "text-dark", "border");
             } else {
-                timerBadge.classList.remove('bg-danger', 'text-white', 'border-danger');
-                timerBadge.classList.add('bg-light', 'text-dark', 'border');
+                timerBadge.classList.remove("bg-danger", "text-white", "border-danger");
+                timerBadge.classList.add("bg-light", "text-dark", "border");
             }
         }
     }
@@ -196,10 +261,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Jelzzük a aktivitást
     // Signal other tabs that we just refreshed (on load)
-    localStorage.setItem('session_activity', Date.now().toString());
+    localStorage.setItem("session_activity", Date.now().toString());
 
-    globalThis.addEventListener('storage', function(e) {
-        if (e.key === 'session_activity' && e.newValue) {
+    globalThis.addEventListener("storage", function(e) {
+        if (e.key === "session_activity" && e.newValue) {
             // Másik fülön frissítettek: reseteljük a mi belső kezdőpontunkat is
             // If another tab refreshed, reset our internal start time
             startTime = performance.now();
@@ -210,8 +275,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Kényszerítsük a frissítést, ha a felhasználó visszajön erre a fülre
     // Force update when user switches back to this tab
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
             updateTimerDisplay();
         }
     });
@@ -220,21 +285,21 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Élő értesítés számláló
     // Live notification counter
-    const notificationBadge = document.getElementById('unread-notifications-badge');
+    const notificationBadge = document.getElementById("unread-notifications-badge");
     if (notificationBadge) {
         function updateNotificationCount() {
-            fetch('{% url "internships:notification_unread_count" %}')
+            fetch("{% url "internships:notification_unread_count" %}")
                 .then(response => response.json())
                 .then(data => {
                     const count = data.count;
                     notificationBadge.textContent = count;
                     if (count > 0) {
-                        notificationBadge.classList.remove('d-none');
+                        notificationBadge.classList.remove("d-none");
                     } else {
-                        notificationBadge.classList.add('d-none');
+                        notificationBadge.classList.add("d-none");
                     }
                 })
-                .catch(err => console.error('Error fetching notifications:', err));
+                .catch(err => console.error("Error fetching notifications:", err));
         }
 
         // Frissítés 30 másodpercenként
@@ -242,5 +307,5 @@ document.addEventListener('DOMContentLoaded', function() {
         setInterval(updateNotificationCount, 30000);
     }
 });
-</script>
+    </script>
 {% endif %}
