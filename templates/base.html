@@ -1,13 +1,15 @@
 <!DOCTYPE html>
 {% load static %}
-<html lang="hu">
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <title>Edu_Jobs — {% block title %}{% endblock title %} — ZKLSTP [@dabzse]</title>
-    <link rel="icon" type="image/x-icon" href="{% static 'favicon.ico' %}">
+    <link rel="icon" type="image/x-icon" href="{% static "favicon.ico" %}">
 
-    <meta name="description" content="Edu_Jobs - online rendszer egyetemisták kötelező szakmai gyakorlatának kezelésére: gyakorlati hely keresés, előrehaladás követése és digitális elismerés papírmentes adminisztrációval.">
+    <meta name="description" content="{% trans "Edu_Jobs - online rendszer egyetemisták kötelező szakmai gyakorlatának kezelésére: gyakorlati hely keresés, előrehaladás követése és digitális elismerés papírmentes adminisztrációval." %}">
     <meta name="keywords" content="egyetem, hallgatók, szakmai gyakorlat, gyakorlati hely, állások, karrier, digitális elismerés, papírmentes adminisztráció">
     <meta name="author" content="ZKLSTP [@dabzse, Nyilas MISY], Nyilas Mihály">
     <meta name="generator" content="DABZSE::IDEditor, VSCodium">

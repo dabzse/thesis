@@ -1,3 +1,4 @@
+{% load i18n %}
 <footer class="bg-dark py-4 mt-auto">
     <div class="container px-5">
         <div class="row align-items-center justify-content-between flex-column flex-sm-row">
@@ -5,11 +6,11 @@
                 <div class="m-0 text-white">Copyright © ZKLSTP — <a href="https://github.com/dabzse" target="_blank" class="footer-link">[@dabzse]</a> :: <a href="https://dabzse.net" target="_blank" class="footer-link">[Nyilas MISY]</a> — {% now "Y" %}</div>
             </div>
             <div class="col-auto">
-                <a class="link-light" href="{% url 'core:privacy' %}">Adatvédelem</a>
+                <a class="link-light" href="{% url 'core:privacy' %}">{% trans "Adatvédelem" %}</a>
                 <span class="text-white mx-1">·</span>
-                <a class="link-light" href="{% url 'core:terms' %}">Feltételek</a>
+                <a class="link-light" href="{% url 'core:terms' %}">{% trans "Feltételek" %}</a>
                 <span class="text-white mx-1">·</span>
-                <a class="link-light" href="{% url 'core:contact' %}">Elérhetőség</a>
+                <a class="link-light" href="{% url 'core:contact' %}">{% trans "Elérhetőség" %}</a>
             </div>
         </div>
     </div>

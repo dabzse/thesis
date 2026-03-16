@@ -1,10 +1,11 @@
 {% load static %}
+{% load i18n %}
 
 <div class="modal fade" id="LoginModal" tabindex="-1" aria-labelledby="LoginModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content rounded-4 shadow">
             <div class="modal-header p-5 pb-4 border-bottom-0">
-                <h1 class="fw-bold mb-0 fs-2" id="LoginModalLabel">Edu_Jobs belépés</h1>
+                <h1 class="fw-bold mb-0 fs-2" id="LoginModalLabel">{% trans "Edu_Jobs belépés" %}</h1>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-5 pt-0">
@@ -12,37 +13,37 @@
                     {% csrf_token %}
                     <div class="form-floating mb-3">
                         <input type="text" class="form-control rounded-3" id="modal_email" name="identifier" required>
-                        <label for="modal_email">E-mail-cím | Felhasználónév</label>
+                        <label for="modal_email">{% trans "E-mail-cím | Felhasználónév" %}</label>
                     </div>
                     <div class="form-floating mb-3 position-relative">
                         <input type="password" class="form-control rounded-3" id="modal_password" name="password" required>
-                        <label for="modal_password">Jelszó</label>
-                        <button type="button" id="modal_password_toggle" class="btn btn-sm btn-hidden" aria-label="Jelszó megjelenítése">
+                        <label for="modal_password">{% trans "Jelszó" %}</label>
+                        <button type="button" id="modal_password_toggle" class="btn btn-sm btn-hidden" aria-label="{% trans "Jelszó megjelenítése" %}">
                             <i class="bi bi-eye" aria-hidden="true"></i>
                         </button>
                     </div>
                     <div id="login_error" class="text-danger small mb-2"></div>
                     <div id="login_countdown" class="text-muted small mb-1 text-center" aria-live="polite"></div>
-                    <button id="modal_login_submit" class="w-100 mb-2 btn btn-lg rounded-3 btn-primary" type="submit">BELÉPEK</button>
+                    <button id="modal_login_submit" class="w-100 mb-2 btn btn-lg rounded-3 btn-primary" type="submit">{% trans "BELÉPEK" %}</button>
                 </form>
 
                 <div class="modal-divider my-4" aria-hidden="true">
                     <span class="divider-line"></span>
-                    <span class="divider-text">vagy</span>
+                    <span class="divider-text">{% trans "vagy" %}</span>
                     <span class="divider-line"></span>
                 </div>
 
                 <button class="w-100 btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2 mb-2" type="button">
-                    <img src="{% static 'images/neptun_logo.png' %}" alt="Oktatói Neptun logó" width="48" height="48">
-                    <span>Admin / Oktató hitelesítés</span>
+                    <img src="{% static 'images/neptun_logo.png' %}" alt="{% trans "Oktatói Neptun logó" %}" width="48" height="48">
+                    <span>{% trans "Admin / Oktató hitelesítés" %}</span>
                 </button>
                 <button class="w-100 btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2" type="button">
-                    <img src="{% static 'images/login_logo.png' %}" alt="Hallgatói Neptun logó" width="158" height="48">
-                    <span>Hallgatói hitelesítés</span>
+                    <img src="{% static 'images/login_logo.png' %}" alt="{% trans "Hallgatói Neptun logó" %}" width="158" height="48">
+                    <span>{% trans "Hallgatói hitelesítés" %}</span>
                 </button>
             </div>
             <div class="modal-footer flex-column border-top-0">
-                <p class="mt-5 mb-3 text-muted"><a href="#">Elfelejtett jelszó</a></p>
+                <p class="mt-5 mb-3 text-muted"><a href="#">{% trans "Elfelejtett jelszó" %}</a></p>
             </div>
         </div>
     </div>

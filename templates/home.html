@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% load static %}
+{% load i18n %}
 
-{% block title %}Home{% endblock title %}
+{% block title %}{% trans "Főoldal" %}{% endblock title %}
 
 {% block content %}
 
@@ -13,17 +14,19 @@
         <div class="row gx-5 justify-content-center">
             <div class="col-lg-8 col-xl-6">
                 <div class="text-center mb-5 animate__animated animate__fadeIn">
-                    <h2 class="fw-bolder display-6">Miért az Edu_Jobs?</h2>
+                    <h2 class="fw-bolder display-6">{% trans "Miért az Edu_Jobs?" %}</h2>
                     <p class="lead fw-normal text-muted mb-0">
-                        {% if user.user_type.code == 'student' %}
-                            Modern megoldás a jövő szakembereinek. Üdvözöljük újra, {{ user.get_full_name|default:user.username }}!
-                        {% elif user.user_type.code == 'coordinator' %}
-                            Adminisztráció és minőségbiztosítás felsőfokon.
-                        {% elif user.user_type.code == 'company' %}
-                            Találja meg vállalatának következő tehetségét egyszerűen.
-                        {% else %}
-                            Hatékony szakmai gyakorlat kezelés mindenkinek.
-                        {% endif %}
+                        {% with name=user.get_full_name|default:user.username %}
+                            {% if user.user_type.code == 'student' %}
+                                {% blocktrans %}Modern megoldás a jövő szakembereinek. Üdvözöljük újra, {{ name }}!{% endblocktrans %}
+                            {% elif user.user_type.code == 'coordinator' %}
+                                {% blocktrans %}Adminisztráció és minőségbiztosítás felsőfokon. Üdvözöljük újra, {{ name }}!{% endblocktrans %}
+                            {% elif user.user_type.code == 'company' %}
+                                {% blocktrans %}Találja meg vállalatának következő tehetségét egyszerűen. Üdvözöljük újra, {{ name }}!{% endblocktrans %}
+                            {% else %}
+                                {% blocktrans %}Hatékony szakmai gyakorlat kezelés mindenkinek. Üdvözöljük újra, {{ name }}!{% endblocktrans %}
+                            {% endif %}
+                        {% endwith %}
                     </p>
                 </div>
             </div>
@@ -35,16 +38,16 @@
                         <div class="feature bg-primary bg-gradient text-white rounded-4 mb-3 p-3 d-inline-flex align-items-center justify-content-center feature-icon-60">
                             <i class="fas fa-bolt fs-3"></i>
                         </div>
-                        <h4 class="h4 fw-bolder">Gyorsaság</h4>
+                        <h4 class="h4 fw-bolder">{% trans "Gyorsaság" %}</h4>
                         <p class="card-text text-muted">
                             {% if user.user_type.code == 'student' %}
-                                Nincs több várakozás. Találd meg a tökéletes gyakorlati helyet percek alatt és kezdd el a&nbsp;karriered építését MOST!
+                                {% trans "Nincs több várakozás. Találd meg a tökéletes gyakorlati helyet percek alatt és kezdd el a&nbsp;karriered építését MOST!" %}
                             {% elif user.user_type.code == 'coordinator' %}
-                                Gyors válaszok és hatékony koordináció. Felügyelje a jelentkezéseket és hagyja jóvá a&nbsp;naplókat egyetlen felületen.
+                                {% trans "Gyors válaszok és hatékony koordináció. Felügyelje a jelentkezéseket és hagyja jóvá a&nbsp;naplókat egyetlen felületen." %}
                             {% elif user.user_type.code == 'company' %}
-                                Hirdessen meg pozíciókat percek alatt és érje el közvetlenül az egyetem legkiválóbb hallgatóit.
+                                {% trans "Hirdessen meg pozíciókat percek alatt és érje el közvetlenül az egyetem legkiválóbb hallgatóit." %}
                             {% else %}
-                                Gyors és hatékony folyamatok minden felhasználó számára.
+                                {% trans "Gyors és hatékony folyamatok minden felhasználó számára." %}
                             {% endif %}
                         </p>
                     </div>
@@ -56,16 +59,16 @@
                         <div class="feature bg-success bg-gradient text-white rounded-4 mb-3 p-3 d-inline-flex align-items-center justify-content-center feature-icon-60">
                             <i class="fas fa-shield-alt fs-3"></i>
                         </div>
-                        <h4 class="h4 fw-bolder">Megbízhatóság</h4>
+                        <h4 class="h4 fw-bolder">{% trans "Megbízhatóság" %}</h4>
                         <p class="card-text text-muted">
                             {% if user.user_type.code == 'student' %}
-                                Minden jelentkezésed és elvégzett munkád biztonságosan, digitálisan tárolva és hitelesítve.
+                                {% trans "Minden jelentkezésed és elvégzett munkád biztonságosan, digitálisan tárolva és hitelesítve." %}
                             {% elif user.user_type.code == 'coordinator' %}
-                                Minden dokumentum visszakövethető.<br>A rendszer automatikusan ellenőrzi a&nbsp;kötelező elemeket.
+                                {% trans "Minden dokumentum visszakövethető.<br>A rendszer automatikusan ellenőrzi a&nbsp;kötelező elemeket." %}
                             {% elif user.user_type.code == 'company' %}
-                                Ellenőrzött hallgatói profilok és hitelesített szakmai naplók. Biztos lehet benne, hogy a&nbsp;gyakorlat megfelel az elvárásoknak.
+                                {% trans "Ellenőrzött hallgatói profilok és hitelesített szakmai naplók. Biztos lehet benne, hogy a&nbsp;gyakorlat megfelel az elvárásoknak." %}
                             {% else %}
-                                Transzparens folyamatok és biztonságos adattárolás.
+                                {% trans "Transzparens folyamatok és biztonságos adattárolás." %}
                             {% endif %}
                         </p>
                     </div>
@@ -77,16 +80,16 @@
                         <div class="feature bg-info bg-gradient text-white rounded-4 mb-3 p-3 d-inline-flex align-items-center justify-content-center feature-icon-60">
                             <i class="fas fa-laptop fs-3"></i>
                         </div>
-                        <h4 class="h4 fw-bolder">Egyszerűség</h4>
+                        <h4 class="h4 fw-bolder">{% trans "Egyszerűség" %}</h4>
                         <p class="card-text text-muted">
                             {% if user.user_type.code == 'student' %}
-                                Könnyen kezelhető felület, ahol a naplóírástól a&nbsp;kötelező leadásig mindent egy helyen intézhetsz.
+                                {% trans "Könnyen kezelhető felület, ahol a naplóírástól a&nbsp;kötelező leadásig mindent egy helyen intézhetsz." %}
                             {% elif user.user_type.code == 'coordinator' %}
-                                Nincs több e-mail áradat és elveszett papír.<br>A digitális aláírások egyszerűvé teszik a&nbsp;hitelesítést.
+                                {% trans "Nincs több e-mail áradat és elveszett papír.<br>A digitális aláírások egyszerűvé teszik a&nbsp;hitelesítést." %}
                             {% elif user.user_type.code == 'company' %}
-                                Kezelje a jelentkezőket és hagyja jóvá a napi tevékenységeket digitálisan, adminisztratív teher nélkül.
+                                {% trans "Kezelje a jelentkezőket és hagyja jóvá a napi tevékenységeket digitálisan, adminisztratív teher nélkül." %}
                             {% else %}
-                                Felhasználóbarát felület és tiszta digitális hatékonyság.
+                                {% trans "Felhasználóbarát felület és tiszta digitális hatékonyság." %}
                             {% endif %}
                         </p>
                     </div>
@@ -98,15 +101,15 @@
         <div class="row gx-5 mt-5 pt-5 border-top animate__animated animate__fadeIn">
             <div class="col-md-4 text-center mb-4">
                 <div class="display-4 fw-bold text-primary">500+</div>
-                <div class="text-uppercase fw-bold text-muted small tracking-wider">Aktív hallgató</div>
+                <div class="text-uppercase fw-bold text-muted small tracking-wider">{% trans "Aktív hallgató" %}</div>
             </div>
             <div class="col-md-4 text-center mb-4">
                 <div class="display-4 fw-bold text-primary">120+</div>
-                <div class="text-uppercase fw-bold text-muted small tracking-wider">Partner cég</div>
+                <div class="text-uppercase fw-bold text-muted small tracking-wider">{% trans "Partner cég" %}</div>
             </div>
             <div class="col-md-4 text-center mb-4">
                 <div class="display-4 fw-bold text-primary">1500+</div>
-                <div class="text-uppercase fw-bold text-muted small tracking-wider">Sikeres gyakorlat</div>
+                <div class="text-uppercase fw-bold text-muted small tracking-wider">{% trans "Sikeres gyakorlat" %}</div>
             </div>
         </div>
     </div>
@@ -118,19 +121,19 @@
     <div class="container px-5">
         <div class="nav nav-tabs mb-5 border-bottom-0 justify-content-center" id="guest-homeTabs" role="tablist">
             <button class="nav-link active fw-bold text-primary fs-5 border-0 border-bottom border-3 border-primary px-4" id="guest-intro-tab" data-bs-toggle="tab" data-bs-target="#guest-intro-content" type="button" role="tab" aria-controls="guest-intro-content" aria-selected="true" onclick="switchHomeTab(this)">
-                <i class="fas fa-info-circle me-2"></i> Áttekintés
+                <i class="fas fa-info-circle me-2"></i> {% trans "Áttekintés" %}
             </button>
             <button class="nav-link fw-bold text-muted fs-5 border-0 px-4" id="guest-speed-tab" data-bs-toggle="tab" data-bs-target="#guest-speed-content" type="button" role="tab" aria-controls="guest-speed-content" aria-selected="false" onclick="switchHomeTab(this)">
-                <i class="fas fa-bolt me-2"></i> Gyorsaság
+                <i class="fas fa-bolt me-2"></i> {% trans "Gyorsaság" %}
             </button>
             <button class="nav-link fw-bold text-muted fs-5 border-0 px-4" id="guest-reliability-tab" data-bs-toggle="tab" data-bs-target="#guest-reliability-content" type="button" role="tab" aria-controls="guest-reliability-content" aria-selected="false" onclick="switchHomeTab(this)">
-                <i class="fas fa-shield-alt me-2"></i> Megbízhatóság
+                <i class="fas fa-shield-alt me-2"></i> {% trans "Megbízhatóság" %}
             </button>
             <button class="nav-link fw-bold text-muted fs-5 border-0 px-4" id="guest-student-tab" data-bs-toggle="tab" data-bs-target="#guest-student-content" type="button" role="tab" aria-controls="guest-student-content" aria-selected="false" onclick="switchHomeTab(this)">
-                <i class="fas fa-user-graduate me-2"></i> Hallgatóknak
+                <i class="fas fa-user-graduate me-2"></i> {% trans "Hallgatóknak" %}
             </button>
             <button class="nav-link fw-bold text-muted fs-5 border-0 px-4" id="guest-company-tab" data-bs-toggle="tab" data-bs-target="#guest-company-content" type="button" role="tab" aria-controls="guest-company-content" aria-selected="false" onclick="switchHomeTab(this)">
-                <i class="fas fa-building me-2"></i> Cégeknek
+                <i class="fas fa-building me-2"></i> {% trans "Munkáltatóknak" %}
             </button>
         </div>
 
@@ -138,26 +141,26 @@
             <div class="tab-pane fade show active" id="guest-intro-content" role="tabpanel" aria-labelledby="guest-intro-tab">
                 <div class="row gx-5 justify-content-center">
                     <div class="col-lg-8 text-center animate__animated animate__fadeIn">
-                        <h2 class="display-5 fw-bold text-gradient mb-3">Digitális szakmai gyakorlat</h2>
-                        <p class="lead text-muted mb-4">Az Edu_Jobs platform célja, hogy összekösse az egyetem legkiválóbb tehetségeit a&nbsp;legjobb piaci partnerekkel.</p>
+                        <h2 class="display-5 fw-bold text-gradient mb-3">{% trans "Digitális szakmai gyakorlat" %}</h2>
+                        <p class="lead text-muted mb-4">{% trans "Az Edu_Jobs platform célja, hogy összekösse az egyetem legkiválóbb tehetségeit a&nbsp;legjobb piaci partnerekkel." %}</p>
                         <div class="d-grid gap-3 d-sm-flex justify-content-sm-center">
-                            <button type="button" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow" data-bs-toggle="modal" data-bs-target="#LoginModal">Bejelentkezés <i class="fas fa-sign-in-alt ms-2"></i></button>
-                            <a class="btn btn-outline-primary rounded-pill px-4 py-2" href="{% url 'core:about' %}">Edu_Jobs története</a>
+                            <button type="button" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow" data-bs-toggle="modal" data-bs-target="#LoginModal">{% trans "Bejelentkezés" %} <i class="fas fa-sign-in-alt ms-2"></i></button>
+                            <a class="btn btn-outline-primary rounded-pill px-4 py-2" href="{% url 'core:about' %}">{% trans "Edu_Jobs története" %}</a>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="tab-pane fade" id="guest-speed-content" role="tabpanel" aria-labelledby="guest-speed-tab">
-                <div class="row gx-5 justify-content-center"><div class="col-lg-6 text-center"><p class="lead text-muted">A sebesség kulcsfontosságú. <br>Bejelentkezés után azonnal böngészhetsz a kínálatban.</p></div></div>
+                <div class="row gx-5 justify-content-center"><div class="col-lg-6 text-center"><p class="lead text-muted">{% trans "A sebesség kulcsfontosságú. <br>Bejelentkezés után azonnal böngészhetsz a kínálatban." %}</p></div></div>
             </div>
             <div class="tab-pane fade" id="guest-reliability-content" role="tabpanel" aria-labelledby="guest-reliability-tab">
-                <div class="row gx-5 justify-content-center"><div class="col-lg-6 text-center"><p class="lead text-muted">Biztonság és transzparencia minden felhasználónak.<br>Csak ellenőrzött partnerekkel dolgozunk.<br>Minőség biztosítása minden felhasználónak.<br>A platform nyílt forráskódú.</p></div></div>
+                <div class="row gx-5 justify-content-center"><div class="col-lg-6 text-center"><p class="lead text-muted">{% trans "Biztonság és transzparencia minden felhasználónak.<br>Csak ellenőrzött partnerekkel dolgozunk.<br>Minőség biztosítása minden felhasználónak.<br>A platform nyílt forráskódú." %}</p></div></div>
             </div>
             <div class="tab-pane fade" id="guest-student-content" role="tabpanel" aria-labelledby="guest-student-tab">
-                <div class="row gx-5 justify-content-center"><div class="col-lg-6 text-center"><p class="lead text-muted">Találd meg a jövőd nálunk! <br>Jelentkezz intézményünkbe hallgatóként a lehetőségekért. <br>Nem azt ígértük, hogy könnyű lesz!</p></div></div>
+                <div class="row gx-5 justify-content-center"><div class="col-lg-6 text-center"><p class="lead text-muted">{% trans "Találd meg a jövőd nálunk! <br>Jelentkezz intézményünkbe hallgatóként a lehetőségekért. <br>Nem azt ígértük, hogy könnyű lesz!" %}</p></div></div>
             </div>
             <div class="tab-pane fade" id="guest-company-content" role="tabpanel" aria-labelledby="guest-company-tab">
-                <div class="row gx-5 justify-content-center"><div class="col-lg-6 text-center"><p class="lead text-muted">Érje el a legjobb hallgatókat! <br>Keressen minket a partneri együttműködésért. <br>Szeretne a partnerünk lenni? Nem mindenkit fogadunk el! Mutassa meg, hogy mit tud nyújtani az intézményünk és diákjaink felé. Tegyen egy próbát MOST!</p></div></div>
+                <div class="row gx-5 justify-content-center"><div class="col-lg-6 text-center"><p class="lead text-muted">{% trans "Érje el a legjobb hallgatókat! <br>Keressen minket a partneri együttműködésért. <br>Szeretne a partnerünk lenni? Nem mindenkit fogadunk el! Mutassa meg, hogy mit tud nyújtani az intézményünk és diákjaink felé. Tegyen egy próbát MOST!" %}</p></div></div>
             </div>
         </div>
     </div>
