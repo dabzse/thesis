@@ -1,7 +1,7 @@
 import random
 from datetime import timedelta
-from django.utils import timezone
 
+from django.utils import timezone
 
 JOB_TITLES_IT = [
     "PHP 8.5 backend és Vue 3 frontend fejlesztő gyakornok",
@@ -43,7 +43,9 @@ JOB_DESCRIPTIONS_EDU = [
 ]
 
 
-def _create_edujobs_offer(company_profile_model, job_offer_model, postal_codes, now, coordinators):
+def _create_edujobs_offer(
+    company_profile_model, job_offer_model, postal_codes, now, coordinators
+):
     companies = list(company_profile_model.objects.all())
     edujobs_company = next((c for c in companies if c.user.username == "edujobs"), None)
     if not edujobs_company:
@@ -53,11 +55,13 @@ def _create_edujobs_offer(company_profile_model, job_offer_model, postal_codes, 
         company=edujobs_company,
         title="Edu_Jobs platform fejlesztő gyakornok (Python/Django)",
         description="KIEMELT LEHETŐSÉG! Várunk az Edu_Jobs csapatába! Fő feladatod a platform fejlesztése és karbantartása lesz (Python/Django). Agilis környezet, modern technológiák. Amire mindenképpen szükséged van: VSCodium, Fedora GNU/Linux vagy Arch Linux vagy Debian GNU/Linux, Git és PostgreSQL ismerete. Amit kínálunk: mentorálás, rugalmas munkaidő, home office lehetőség. FIZETETT GYAKORNOKI POZÍCIÓ: Bruttó 3000 Ft/óra.",
-        postal_code=edujobs_company.postal_code if edujobs_company.postal_code else random.choice(postal_codes),
+        postal_code=edujobs_company.postal_code
+        if edujobs_company.postal_code
+        else random.choice(postal_codes),
         is_active=True,
         is_approved=True,
         approved_by=random.choice(coordinators) if coordinators else None,
-        available_positions=3
+        available_positions=3,
     )
 
     random_days = random.randint(0, 5)
@@ -81,7 +85,10 @@ def _create_random_job(job_offer_model, company, postal_codes, now, coordinators
         job_postal_code = random.choice(postal_codes)
 
     available_positions = 1
-    if title == "PHP 8.5 backend és Vue 3 frontend fejlesztő gyakornok" and company.user.username == "taipofmv":
+    if (
+        title == "PHP 8.5 backend és Vue 3 frontend fejlesztő gyakornok"
+        and company.user.username == "taipofmv"
+    ):
         available_positions = 2
     else:
         available_positions = random.randint(1, 5)
@@ -94,16 +101,21 @@ def _create_random_job(job_offer_model, company, postal_codes, now, coordinators
         is_active=True,
         is_approved=True,
         approved_by=random.choice(coordinators) if coordinators else None,
-        available_positions=available_positions
+        available_positions=available_positions,
     )
 
     random_days = random.randint(0, 30)
     random_hours = random.randint(0, 23)
     random_minutes = random.randint(0, 59)
-    job.created_at = now - timedelta(days=random_days, hours=random_hours, minutes=random_minutes)
+    job.created_at = now - timedelta(
+        days=random_days, hours=random_hours, minutes=random_minutes
+    )
     job.save()
 
-def generate_fake_job_offers(company_profile_model, job_offer_model, postal_code_model, coordinators_qs, count=15):
+
+def generate_fake_job_offers(
+    company_profile_model, job_offer_model, postal_code_model, coordinators_qs, count=15
+):
     """
     Random álláshirdetéseket generál a megadott cégekhez.
     """
@@ -119,13 +131,15 @@ def generate_fake_job_offers(company_profile_model, job_offer_model, postal_code
     now = timezone.now()
 
     # 1. Speciális Edu_Jobs pozíció generálása KIZÁRÓLAG EGYSZER
-    _create_edujobs_offer(company_profile_model, job_offer_model, postal_codes, now, coordinators)
+    _create_edujobs_offer(
+        company_profile_model, job_offer_model, postal_codes, now, coordinators
+    )
 
     # 2. Generáljuk a többit
     other_companies = [c for c in companies if c.user.username != "edujobs"]
     if not other_companies:
         return
 
-    for _ in range(count - 1): # -1 mert az Edu_Jobs egyet már elvett
+    for _ in range(count - 1):  # -1 mert az Edu_Jobs egyet már elvett
         company = random.choice(other_companies)
         _create_random_job(job_offer_model, company, postal_codes, now, coordinators)

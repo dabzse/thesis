@@ -19,8 +19,8 @@ CORE_HOME = "core:home"
 
 def _get_client_ip(request):
     """
-        hu: Lekéri a kliens valódi IP-jét (proxy mögött is).
-        en: Retrieves the client's real IP address (even behind a proxy).
+    hu: Lekéri a kliens valódi IP-jét (proxy mögött is).
+    en: Retrieves the client's real IP address (even behind a proxy).
     """
     forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
     if forwarded:
@@ -30,8 +30,8 @@ def _get_client_ip(request):
 
 def _handle_lockout(request, is_ajax, retry_after):
     """
-        hu: Zárt fiók kezelése.
-        en: Handle locked account response.
+    hu: Zárt fiók kezelése.
+    en: Handle locked account response.
     """
     minutes = retry_after // 60
     seconds = retry_after % 60
@@ -41,7 +41,12 @@ def _handle_lockout(request, is_ajax, retry_after):
     )
     if is_ajax:
         return JsonResponse(
-            {"success": False, "error": msg, "locked": True, "retry_after": retry_after},
+            {
+                "success": False,
+                "error": msg,
+                "locked": True,
+                "retry_after": retry_after,
+            },
             status=429,
         )
     messages.error(request, msg)
@@ -50,8 +55,8 @@ def _handle_lockout(request, is_ajax, retry_after):
 
 def _authenticate_user(request, identifier, password):
     """
-        hu: A felhasználó hitelesítése felhasználónév vagy e-mail cím alapján.
-        en: Authenticate user by username or email.
+    hu: A felhasználó hitelesítése felhasználónév vagy e-mail cím alapján.
+    en: Authenticate user by username or email.
     """
     if "@" in identifier:
         try:
@@ -66,15 +71,21 @@ def _authenticate_user(request, identifier, password):
     return authenticate(request, username=identifier, password=password)
 
 
-def _handle_successful_login(request, is_ajax, user, next_url, lockout_key, attempts_key):
+def _handle_successful_login(
+    request, is_ajax, user, next_url, lockout_key, attempts_key
+):
     """
-        hu: Sikeres bejelentkezés kezelése.
-        en: Handle successful login response.
+    hu: Sikeres bejelentkezés kezelése.
+    en: Handle successful login response.
     """
     cache.delete(lockout_key)
     cache.delete(attempts_key)
     login(request, user)
-    safe_next = next_url if (next_url and next_url.startswith("/") and not next_url.startswith("//")) else None
+    safe_next = (
+        next_url
+        if (next_url and next_url.startswith("/") and not next_url.startswith("//"))
+        else None
+    )
     if safe_next:
         redirect_url = safe_next
     else:
@@ -87,10 +98,12 @@ def _handle_successful_login(request, is_ajax, user, next_url, lockout_key, atte
     return redirect(redirect_url)
 
 
-def _handle_failed_login(request, is_ajax, attempts, max_attempts, lockout_key, attempts_key, lockout_seconds):
+def _handle_failed_login(
+    request, is_ajax, attempts, max_attempts, lockout_key, attempts_key, lockout_seconds
+):
     """
-        hu: Sikertelen bejelentkezés kezelése.
-        en: Handle failed login response.
+    hu: Sikertelen bejelentkezés kezelése.
+    en: Handle failed login response.
     """
     if attempts >= max_attempts:
         unlock_at = time.time() + lockout_seconds
@@ -100,7 +113,12 @@ def _handle_failed_login(request, is_ajax, attempts, max_attempts, lockout_key, 
         msg = f"Túl sok sikertelen kísérlet. Fiókja {minutes} percre zárolva."
         if is_ajax:
             return JsonResponse(
-                {"success": False, "error": msg, "locked": True, "retry_after": lockout_seconds},
+                {
+                    "success": False,
+                    "error": msg,
+                    "locked": True,
+                    "retry_after": lockout_seconds,
+                },
                 status=429,
             )
         messages.error(request, msg)
@@ -113,7 +131,12 @@ def _handle_failed_login(request, is_ajax, attempts, max_attempts, lockout_key, 
         )
         if is_ajax:
             return JsonResponse(
-                {"success": False, "error": msg, "locked": False, "attempts_left": remaining}
+                {
+                    "success": False,
+                    "error": msg,
+                    "locked": False,
+                    "attempts_left": remaining,
+                }
             )
         messages.error(request, msg)
     return redirect(CORE_HOME)
@@ -142,10 +165,20 @@ def login_view(request):
     user = _authenticate_user(request, identifier, password)
 
     if user:
-        return _handle_successful_login(request, is_ajax, user, next_url, lockout_key, attempts_key)
+        return _handle_successful_login(
+            request, is_ajax, user, next_url, lockout_key, attempts_key
+        )
 
     attempts = cache.get(attempts_key, 0) + 1
-    return _handle_failed_login(request, is_ajax, attempts, max_attempts, lockout_key, attempts_key, lockout_seconds)
+    return _handle_failed_login(
+        request,
+        is_ajax,
+        attempts,
+        max_attempts,
+        lockout_key,
+        attempts_key,
+        lockout_seconds,
+    )
 
 
 def logout_view(request):
@@ -165,15 +198,13 @@ class CityListView(ListView):
         # Allekérdezés a legkisebb irányítószámra
         # Subquery for the smallest postal code
         min_postal_subquery = (
-            PostalCode.objects
-            .filter(city=OuterRef("pk"))
+            PostalCode.objects.filter(city=OuterRef("pk"))
             .order_by("code")
             .values("code")[:1]
         )
 
         queryset = (
-            City.objects
-            .select_related("country", "region")
+            City.objects.select_related("country", "region")
             .prefetch_related("postal_codes")
             .annotate(min_postal_code=Subquery(min_postal_subquery))
         )
@@ -193,6 +224,7 @@ class CityListView(ListView):
         context["query"] = self.request.GET.get("q", "").strip()
         return context
 
+
 class StudentProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = StudentProfile
     form_class = StudentProfileForm
@@ -200,7 +232,10 @@ class StudentProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateVi
     success_url = reverse_lazy(CORE_HOME)  # Ideiglenesen a főoldalra visz
 
     def test_func(self):
-        return self.request.user.is_authenticated and self.request.user.user_type.code == 'student'
+        return (
+            self.request.user.is_authenticated
+            and self.request.user.user_type.code == "student"
+        )
 
     def get_object(self, queryset=None):
         return self.request.user.student_profile
@@ -208,6 +243,7 @@ class StudentProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateVi
     def form_valid(self, form):
         messages.success(self.request, "A hallgatói profil sikeresen frissítve!")
         return super().form_valid(form)
+
 
 class StudentProfileDetailView(LoginRequiredMixin, DetailView):
     model = StudentProfile
@@ -218,6 +254,7 @@ class StudentProfileDetailView(LoginRequiredMixin, DetailView):
         username = self.kwargs.get("username")
         return get_object_or_404(StudentProfile, user__username=username)
 
+
 class CompanyProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = CompanyProfile
     form_class = CompanyProfileForm
@@ -225,7 +262,10 @@ class CompanyProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateVi
     success_url = reverse_lazy("core:home")
 
     def test_func(self):
-        return self.request.user.is_authenticated and self.request.user.user_type.code == 'company'
+        return (
+            self.request.user.is_authenticated
+            and self.request.user.user_type.code == "company"
+        )
 
     def get_object(self, queryset=None):
         return self.request.user.company_profile

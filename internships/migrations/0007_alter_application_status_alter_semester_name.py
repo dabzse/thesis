@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("internships", "0006_semester_remove_application_unique_application_and_more"),
     ]

@@ -11,7 +11,6 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 import os
-
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -92,8 +91,8 @@ WSGI_APPLICATION = "Edu_Jobs.wsgi.application"
 
 DATABASES = {
     "default": {
-        #        "ENGINE": "django.db.backends.sqlite3",
-        #        "NAME": BASE_DIR / "edu_jobs.sqlite3",
+        # "ENGINE": "django.db.backends.sqlite3",
+        # "NAME": BASE_DIR / "edu_jobs.sqlite3",
         "ENGINE": "django.db.backends.postgresql",
         "NAME": os.environ.get("DB_NAME"),
         "USER": os.environ.get("DB_USER"),
@@ -168,7 +167,9 @@ REQUIRE_ACTIVE_SEMESTER = os.environ.get("REQUIRE_ACTIVE_SEMESTER", "False") == 
 SESSION_COOKIE_AGE = int(os.environ.get("SESSION_COOKIE_AGE", 900))
 
 # Minden kérésnél frissítjük a session lejáratát (sliding expiration).
-SESSION_SAVE_EVERY_REQUEST = os.environ.get("SESSION_SAVE_EVERY_REQUEST", "True") == "True"
+SESSION_SAVE_EVERY_REQUEST = (
+    os.environ.get("SESSION_SAVE_EVERY_REQUEST", "True") == "True"
+)
 
 # Cache (brute-force védelemhez / protection)
 CACHES = {
@@ -179,10 +180,18 @@ CACHES = {
 
 # Brute-force belépési kísérlet védelme
 # Brute-force login protection
-LOGIN_MAX_ATTEMPTS    = int(os.environ.get("LOGIN_MAX_ATTEMPTS",      5))  # ennyi kísérlet után zárol  # locked after so many attempts
-LOGIN_LOCKOUT_SECONDS = int(os.environ.get("LOGIN_LOCKOUT_SECONDS", 900))  # zárolás ideje másodpercben  # lock time in seconds
+LOGIN_MAX_ATTEMPTS = int(
+    os.environ.get("LOGIN_MAX_ATTEMPTS", 5)
+)  # ennyi kísérlet után zárol  # locked after so many attempts
+LOGIN_LOCKOUT_SECONDS = int(
+    os.environ.get("LOGIN_LOCKOUT_SECONDS", 900)
+)  # zárolás ideje másodpercben  # lock time in seconds
 
 # Brute-force védelem a szimulált digitális hitelesítéshez
 # Brute-force protection for simulated digital authentication
-SIGNATURE_MAX_ATTEMPTS    = int(os.environ.get("SIGNATURE_MAX_ATTEMPTS",      5))  # ennyi kísérlet után zárol  # locked after so many attempts
-SIGNATURE_LOCKOUT_SECONDS = int(os.environ.get("SIGNATURE_LOCKOUT_SECONDS", 300))  # zárolás ideje másodpercben  # lock time in seconds
+SIGNATURE_MAX_ATTEMPTS = int(
+    os.environ.get("SIGNATURE_MAX_ATTEMPTS", 5)
+)  # ennyi kísérlet után zárol  # locked after so many attempts
+SIGNATURE_LOCKOUT_SECONDS = int(
+    os.environ.get("SIGNATURE_LOCKOUT_SECONDS", 300)
+)  # zárolás ideje másodpercben  # lock time in seconds

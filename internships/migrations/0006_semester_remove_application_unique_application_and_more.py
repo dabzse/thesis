@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("accounts", "0008_companyprofile_logo"),
         ("internships", "0005_alter_application_status"),

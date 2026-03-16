@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("internships", "0014_add_closure_reason"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),

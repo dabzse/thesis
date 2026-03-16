@@ -1,5 +1,6 @@
 import random
 import string
+
 from faker import Faker
 
 fake = Faker()
@@ -170,29 +171,37 @@ random.seed(24413)
 for _ in range(50):
     # 1 betű, utána 5 véletlenszerű betű/szám keverve
     first_char = random.choice(string.ascii_lowercase)
-    rest_chars = ''.join(random.choices(string.ascii_lowercase + string.digits, k=5))
+    rest_chars = "".join(random.choices(string.ascii_lowercase + string.digits, k=5))
     username = first_char + rest_chars
 
     # Csak a diákok kapnak @std prefixet
-    email_domain = "std.edujobs.uni" # Mivel a generált mind diák ("student" típusú)
+    email_domain = "std.edujobs.uni"  # Mivel a generált mind diák ("student" típusú)
 
-    sample_users.append({
-        "username": username,
-        "email": f"{username}@{email_domain}",
-        "user_type_code": "student",
-        "study_mode_code": fake.random_element(elements=["nappali", "levelező", "távoktatás"]),
-        "degree_level_name": fake.random_element(elements=["FOSZ", "BA", "BSc", "MA", "MSc"]),
-        "study_program_name": fake.random_element(elements=[
-            "Programtervező informatikus",
-            "Programtervező matematikus",
-            "Mérnök informatikus",
-            "Gazdaságinformatikus",
-            "Általános iskolai tanító",
-            "Általános iskolai tanár",
-            "Gyógypedagógus",
-            "Óvodapedagógus",
-        ]),
-        "city_name": fake.city(),
-        "postal_code": fake.postcode(),
-        "country_code": fake.random_element(elements=["HU"]),
-    })
+    sample_users.append(
+        {
+            "username": username,
+            "email": f"{username}@{email_domain}",
+            "user_type_code": "student",
+            "study_mode_code": fake.random_element(
+                elements=["nappali", "levelező", "távoktatás"]
+            ),
+            "degree_level_name": fake.random_element(
+                elements=["FOSZ", "BA", "BSc", "MA", "MSc"]
+            ),
+            "study_program_name": fake.random_element(
+                elements=[
+                    "Programtervező informatikus",
+                    "Programtervező matematikus",
+                    "Mérnök informatikus",
+                    "Gazdaságinformatikus",
+                    "Általános iskolai tanító",
+                    "Általános iskolai tanár",
+                    "Gyógypedagógus",
+                    "Óvodapedagógus",
+                ]
+            ),
+            "city_name": fake.city(),
+            "postal_code": fake.postcode(),
+            "country_code": fake.random_element(elements=["HU"]),
+        }
+    )

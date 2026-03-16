@@ -2,7 +2,6 @@
 
 from django.db import migrations
 
-
 WRONG_POSTAL_CODE = "1187"  # ez hibásan került be, nem létezik
 
 
@@ -19,7 +18,6 @@ def backwards_func(_apps, _schema_editor):
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("accounts", "0004_hu_geo_data"),
     ]
