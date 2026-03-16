@@ -55,6 +55,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",  # i18n support
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -74,6 +75,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "django.template.context_processors.i18n",  # i18n context
                 "internships.context_processors.company_navigation_context",
                 "internships.context_processors.coordinator_navigation_context",
                 "internships.context_processors.notification_context",
@@ -90,8 +92,8 @@ WSGI_APPLICATION = "Edu_Jobs.wsgi.application"
 
 DATABASES = {
     "default": {
-#        "ENGINE": "django.db.backends.sqlite3",
-#        "NAME": BASE_DIR / "edu_jobs.sqlite3",
+        #        "ENGINE": "django.db.backends.sqlite3",
+        #        "NAME": BASE_DIR / "edu_jobs.sqlite3",
         "ENGINE": "django.db.backends.postgresql",
         "NAME": os.environ.get("DB_NAME"),
         "USER": os.environ.get("DB_USER"),
@@ -125,13 +127,22 @@ AUTH_USER_MODEL = "accounts.User"
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
 
-LANGUAGE_CODE = "hu-hu"
+LANGUAGE_CODE = "hu"
 
 TIME_ZONE = "Europe/Budapest"
 
 USE_I18N = True
 
 USE_TZ = True
+
+LANGUAGES = [
+    ("hu", "Hungarian"),
+    ("en", "English"),
+]
+
+LOCALE_PATHS = [
+    BASE_DIR / "locale",
+]
 
 
 # Static files (CSS, JavaScript, Images)
