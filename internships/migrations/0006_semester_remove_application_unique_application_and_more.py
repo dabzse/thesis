@@ -34,9 +34,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "is_current",
-                    models.BooleanField(
-                        default=False, verbose_name="Jelenlegi aktív félév"
-                    ),
+                    models.BooleanField(default=False, verbose_name="Jelenlegi aktív félév"),
                 ),
             ],
         ),

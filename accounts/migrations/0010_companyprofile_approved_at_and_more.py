@@ -14,9 +14,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="companyprofile",
             name="approved_at",
-            field=models.DateTimeField(
-                blank=True, null=True, verbose_name="Jóváhagyás ideje"
-            ),
+            field=models.DateTimeField(blank=True, null=True, verbose_name="Jóváhagyás ideje"),
         ),
         migrations.AddField(
             model_name="companyprofile",
@@ -33,8 +31,6 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="companyprofile",
             name="is_approved",
-            field=models.BooleanField(
-                default=False, verbose_name="Koordinátor által jóváhagyva"
-            ),
+            field=models.BooleanField(default=False, verbose_name="Koordinátor által jóváhagyva"),
         ),
     ]

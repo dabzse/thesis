@@ -6,9 +6,7 @@ from django.db import migrations
 
 
 def load_hudata(_apps, schema_editor):
-    file_path = os.path.normpath(
-        os.path.join(os.path.dirname(__file__), "../../DATA/hu_geo_data.sql")
-    )
+    file_path = os.path.normpath(os.path.join(os.path.dirname(__file__), "../../DATA/hu_geo_data.sql"))
 
     if not os.path.exists(file_path):
         print(f"Warning: {file_path} not found. Skipping data load.")

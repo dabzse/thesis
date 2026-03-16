@@ -40,9 +40,7 @@ def generate_protected_pdf(html_content, password=None, metadata=None):
         # Owner password is set -> required to change permissions or edit.
         # Permissions: 0b0104 allows printing (bit 3).
         # We allow printing but restrict everything else.
-        writer.encrypt(
-            user_password="", owner_password=password, permissions_flag=0b0100
-        )
+        writer.encrypt(user_password="", owner_password=password, permissions_flag=0b0100)
 
     final_buffer = BytesIO()
     writer.write(final_buffer)

@@ -28,15 +28,11 @@ class Migration(migrations.Migration):
                 ("description", models.TextField(verbose_name="Leírás")),
                 (
                     "is_active",
-                    models.BooleanField(
-                        default=True, verbose_name="Aktív (jelentkezhető)"
-                    ),
+                    models.BooleanField(default=True, verbose_name="Aktív (jelentkezhető)"),
                 ),
                 (
                     "is_approved",
-                    models.BooleanField(
-                        default=False, verbose_name="Koordinátor által jóváhagyva"
-                    ),
+                    models.BooleanField(default=False, verbose_name="Koordinátor által jóváhagyva"),
                 ),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),

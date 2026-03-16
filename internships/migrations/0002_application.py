@@ -45,9 +45,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "created_at",
-                    models.DateTimeField(
-                        auto_now_add=True, verbose_name="Jelentkezés ideje"
-                    ),
+                    models.DateTimeField(auto_now_add=True, verbose_name="Jelentkezés ideje"),
                 ),
                 ("updated_at", models.DateTimeField(auto_now=True)),
                 (
@@ -68,11 +66,7 @@ class Migration(migrations.Migration):
                 ),
             ],
             options={
-                "constraints": [
-                    models.UniqueConstraint(
-                        fields=("student", "job_offer"), name="unique_application"
-                    )
-                ],
+                "constraints": [models.UniqueConstraint(fields=("student", "job_offer"), name="unique_application")],
             },
         ),
     ]

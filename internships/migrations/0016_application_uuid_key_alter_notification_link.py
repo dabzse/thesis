@@ -14,15 +14,11 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="application",
             name="uuid_key",
-            field=models.UUIDField(
-                default=uuid.uuid4, editable=False, null=True, unique=True
-            ),
+            field=models.UUIDField(default=uuid.uuid4, editable=False, null=True, unique=True),
         ),
         migrations.AlterField(
             model_name="notification",
             name="link",
-            field=models.CharField(
-                blank=True, default="", max_length=500, verbose_name="Hivatkozás"
-            ),
+            field=models.CharField(blank=True, default="", max_length=500, verbose_name="Hivatkozás"),
         ),
     ]

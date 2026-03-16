@@ -29,15 +29,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "contact_person",
-                    models.CharField(
-                        max_length=100, verbose_name="Kapcsolattartó neve"
-                    ),
+                    models.CharField(max_length=100, verbose_name="Kapcsolattartó neve"),
                 ),
                 (
                     "contact_email",
-                    models.EmailField(
-                        max_length=254, verbose_name="Kapcsolattartó e-mail címe"
-                    ),
+                    models.EmailField(max_length=254, verbose_name="Kapcsolattartó e-mail címe"),
                 ),
                 (
                     "contact_phone",
@@ -50,9 +46,7 @@ class Migration(migrations.Migration):
                 ("website", models.URLField(blank=True, verbose_name="Weboldal")),
                 (
                     "description",
-                    models.TextField(
-                        blank=True, verbose_name="Tervezett feladatok / Pozíció leírása"
-                    ),
+                    models.TextField(blank=True, verbose_name="Tervezett feladatok / Pozíció leírása"),
                 ),
                 (
                     "status",

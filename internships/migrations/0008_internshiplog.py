@@ -33,33 +33,23 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "description",
-                    models.TextField(
-                        verbose_name="Beszámoló az aznapi tevékenységekről"
-                    ),
+                    models.TextField(verbose_name="Beszámoló az aznapi tevékenységekről"),
                 ),
                 (
                     "student_signed",
-                    models.BooleanField(
-                        default=False, verbose_name="Diák által hitelesítve"
-                    ),
+                    models.BooleanField(default=False, verbose_name="Diák által hitelesítve"),
                 ),
                 (
                     "student_signed_at",
-                    models.DateTimeField(
-                        blank=True, null=True, verbose_name="Diák hitelesítésének ideje"
-                    ),
+                    models.DateTimeField(blank=True, null=True, verbose_name="Diák hitelesítésének ideje"),
                 ),
                 (
                     "employer_signed",
-                    models.BooleanField(
-                        default=False, verbose_name="Cég által hitelesítve"
-                    ),
+                    models.BooleanField(default=False, verbose_name="Cég által hitelesítve"),
                 ),
                 (
                     "employer_signed_at",
-                    models.DateTimeField(
-                        blank=True, null=True, verbose_name="Cég hitelesítésének ideje"
-                    ),
+                    models.DateTimeField(blank=True, null=True, verbose_name="Cég hitelesítésének ideje"),
                 ),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),

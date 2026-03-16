@@ -12,22 +12,16 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="application",
             name="coordinator_approved",
-            field=models.BooleanField(
-                default=False, verbose_name="Koordinátor által véglegesítve"
-            ),
+            field=models.BooleanField(default=False, verbose_name="Koordinátor által véglegesítve"),
         ),
         migrations.AddField(
             model_name="application",
             name="coordinator_approved_at",
-            field=models.DateTimeField(
-                blank=True, null=True, verbose_name="Véglegesítés ideje"
-            ),
+            field=models.DateTimeField(blank=True, null=True, verbose_name="Véglegesítés ideje"),
         ),
         migrations.AddField(
             model_name="application",
             name="coordinator_comment",
-            field=models.TextField(
-                blank=True, verbose_name="Koordinátori záró megjegyzés"
-            ),
+            field=models.TextField(blank=True, verbose_name="Koordinátori záró megjegyzés"),
         ),
     ]

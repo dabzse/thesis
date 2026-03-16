@@ -167,9 +167,7 @@ REQUIRE_ACTIVE_SEMESTER = os.environ.get("REQUIRE_ACTIVE_SEMESTER", "False") == 
 SESSION_COOKIE_AGE = int(os.environ.get("SESSION_COOKIE_AGE", 900))
 
 # Minden kérésnél frissítjük a session lejáratát (sliding expiration).
-SESSION_SAVE_EVERY_REQUEST = (
-    os.environ.get("SESSION_SAVE_EVERY_REQUEST", "True") == "True"
-)
+SESSION_SAVE_EVERY_REQUEST = os.environ.get("SESSION_SAVE_EVERY_REQUEST", "True") == "True"
 
 # Cache (brute-force védelemhez / protection)
 CACHES = {

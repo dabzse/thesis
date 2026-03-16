@@ -180,9 +180,7 @@ urlpatterns = [
         name="coordinator_onboarding_action",
     ),
     # Értesítések  # Notifications
-    path(
-        "notifications/", views.NotificationListView.as_view(), name="notification_list"
-    ),
+    path("notifications/", views.NotificationListView.as_view(), name="notification_list"),
     path(
         "notifications/read-all/",
         views.MarkAllNotificationsReadView.as_view(),
