@@ -189,6 +189,16 @@ class Application(models.Model):
         self.full_clean()
         super().save(*args, **kwargs)
 
+    @property
+    def detailed_status_display(self):
+        """
+            HU: Kiegészített státusz megjelenítés, ami figyelembe veszi a lezártságot is.
+            EN: Extended status display that also takes finalization into account.
+        """
+        if self.status == self.StatusChoices.ACCEPTED and self.coordinator_approved:
+            return "Lezárva (Teljesítve)"
+        return self.get_status_display()
+
     def __str__(self):
         return f"{self.student.user.username} jelentkezése -> {self.job_offer.title}"
 
