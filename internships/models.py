@@ -61,20 +61,14 @@ class Semester(models.Model):
         Only one can be active at a time (is_current=True).
     """
 
-    name = models.CharField(
-        max_length=50, unique=True, verbose_name="Név", help_text="Pl.: 2025/2026/2"
-    )
-    is_current = models.BooleanField(
-        default=False, verbose_name="Jelenlegi aktív félév"
-    )
+    name = models.CharField(max_length=50, unique=True, verbose_name="Név", help_text="Pl.: 2025/2026/2")
+    is_current = models.BooleanField(default=False, verbose_name="Jelenlegi aktív félév")
 
     def save(self, *args, **kwargs):
         if self.is_current:
             # Csak egy aktív lehet a rendszerben
             # Only one active can be in the system
-            Semester.objects.filter(is_current=True).exclude(pk=self.pk).update(
-                is_current=False
-            )
+            Semester.objects.filter(is_current=True).exclude(pk=self.pk).update(is_current=False)
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -91,9 +85,7 @@ class JobOffer(models.Model):
         Currently only 'company' profiles can create these.
     """
 
-    company = models.ForeignKey(
-        CompanyProfile, on_delete=models.RESTRICT, related_name="job_offers"
-    )
+    company = models.ForeignKey(CompanyProfile, on_delete=models.RESTRICT, related_name="job_offers")
     title = models.CharField(max_length=200, verbose_name="Cím")
     description = models.TextField(verbose_name=DESCRIPTION_LABEL)
 
@@ -113,9 +105,7 @@ class JobOffer(models.Model):
 
     # Moderációs mezők
     # Moderation fields
-    is_approved = models.BooleanField(
-        default=False, verbose_name="Koordinátor által jóváhagyva"
-    )
+    is_approved = models.BooleanField(default=False, verbose_name="Koordinátor által jóváhagyva")
 
     approved_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -126,9 +116,7 @@ class JobOffer(models.Model):
         verbose_name="Jóváhagyta",
     )
 
-    approved_at = models.DateTimeField(
-        null=True, blank=True, verbose_name="Jóváhagyás ideje"
-    )
+    approved_at = models.DateTimeField(null=True, blank=True, verbose_name="Jóváhagyás ideje")
 
     # Felelős koordinátor
     # Responsible coordinator
@@ -168,13 +156,9 @@ class Application(models.Model):
         WITHDRAWN_AUTO = "withdrawn_auto", WITHDRAWN_AUTO_DISPLAY_LABEL
         MODIFIED_OFFER = "modified_offer", MODIFIED_OFFER_DISPLAY_LABEL
 
-    student = models.ForeignKey(
-        StudentProfile, on_delete=models.RESTRICT, related_name="applications"
-    )
+    student = models.ForeignKey(StudentProfile, on_delete=models.RESTRICT, related_name="applications")
 
-    job_offer = models.ForeignKey(
-        JobOffer, on_delete=models.RESTRICT, related_name="applications"
-    )
+    job_offer = models.ForeignKey(JobOffer, on_delete=models.RESTRICT, related_name="applications")
 
     semester = models.ForeignKey(
         Semester,
@@ -192,9 +176,7 @@ class Application(models.Model):
         verbose_name=STATUS_VERBOSE_NAME,
     )
 
-    rejection_reason = models.TextField(
-        blank=True, verbose_name="Elutasítás indoklása (kötelező, ha elutasítva)"
-    )
+    rejection_reason = models.TextField(blank=True, verbose_name="Elutasítás indoklása (kötelező, ha elutasítva)")
 
     # Szakmai gyakorlat lezárása és végleges koordinátori hitelesítés
     # Professional practice closure and final coordinator authentication
@@ -208,17 +190,11 @@ class Application(models.Model):
         COMPANY_WITHDRAWAL = "company_withdrawal", COMPANY_WITHDRAWAL_DISPLAY_LABEL
         OTHER = "other", OTHER_DISPLAY_LABEL
 
-    coordinator_approved = models.BooleanField(
-        default=False, verbose_name="Koordinátor által véglegesítve"
-    )
+    coordinator_approved = models.BooleanField(default=False, verbose_name="Koordinátor által véglegesítve")
 
-    coordinator_approved_at = models.DateTimeField(
-        null=True, blank=True, verbose_name="Véglegesítés ideje"
-    )
+    coordinator_approved_at = models.DateTimeField(null=True, blank=True, verbose_name="Véglegesítés ideje")
 
-    coordinator_comment = models.TextField(
-        blank=True, verbose_name="Koordinátori záró megjegyzés"
-    )
+    coordinator_comment = models.TextField(blank=True, verbose_name="Koordinátori záró megjegyzés")
 
     closure_reason = models.CharField(
         max_length=30,
@@ -228,17 +204,13 @@ class Application(models.Model):
         help_text="Választható kategória a koordinátori lezáráskor",
     )
 
-    created_at = models.DateTimeField(
-        auto_now_add=True, verbose_name="Jelentkezés ideje"
-    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Jelentkezés ideje")
 
     updated_at = models.DateTimeField(auto_now=True)
 
     # Egyedi azonosító a PDF/Biztonsági folyamathoz
     # Unique identifier for PDF/Security process
-    uuid_key = models.UUIDField(
-        default=uuid_pkg.uuid4, editable=False, unique=True, null=True
-    )
+    uuid_key = models.UUIDField(default=uuid_pkg.uuid4, editable=False, unique=True, null=True)
 
     class Meta:
         # Egy hallgató csak egyszer jelentkezhet egy adott hirdetésre az adott félévben
@@ -253,13 +225,8 @@ class Application(models.Model):
 
     def clean(self):
         super().clean()
-        if (
-            self.status == self.StatusChoices.REJECTED
-            and not self.rejection_reason.strip()
-        ):
-            raise ValidationError(
-                {"rejection_reason": "Elutasítás esetén kötelező az indoklás megadása!"}
-            )
+        if self.status == self.StatusChoices.REJECTED and not self.rejection_reason.strip():
+            raise ValidationError({"rejection_reason": "Elutasítás esetén kötelező az indoklás megadása!"})
 
     def save(self, *args, **kwargs):
         self.full_clean()
@@ -268,8 +235,8 @@ class Application(models.Model):
     @property
     def detailed_status_display(self):
         """
-            HU: Kiegészített státusz megjelenítés, ami figyelembe veszi a lezártságot is
-            EN: Extended status display that also takes finalization into account
+        HU: Kiegészített státusz megjelenítés, ami figyelembe veszi a lezártságot is
+        EN: Extended status display that also takes finalization into account
         """
         if self.status == self.StatusChoices.ACCEPTED and self.coordinator_approved:
             return "Lezárva (Teljesítve)"
@@ -296,28 +263,18 @@ class InternshipLog(models.Model):
         verbose_name="Jelentkezés (Gyakorlat)",
     )
     date = models.DateField(verbose_name="Munkavégzés napja")
-    hours_worked = models.DecimalField(
-        max_digits=4, decimal_places=1, verbose_name="Ledolgozott órák száma"
-    )
+    hours_worked = models.DecimalField(max_digits=4, decimal_places=1, verbose_name="Ledolgozott órák száma")
     description = models.TextField(verbose_name="Beszámoló az aznapi tevékenységekről")
 
     # Hitelesítési mezők (Student)
     # Authentication fields (Student)
-    student_signed = models.BooleanField(
-        default=False, verbose_name="Diák által hitelesítve"
-    )
-    student_signed_at = models.DateTimeField(
-        null=True, blank=True, verbose_name="Diák hitelesítésének ideje"
-    )
+    student_signed = models.BooleanField(default=False, verbose_name="Diák által hitelesítve")
+    student_signed_at = models.DateTimeField(null=True, blank=True, verbose_name="Diák hitelesítésének ideje")
 
     # Hitelesítési mezők (Employer)
     # Authentication fields (Employer)
-    employer_signed = models.BooleanField(
-        default=False, verbose_name="Cég által hitelesítve"
-    )
-    employer_signed_at = models.DateTimeField(
-        null=True, blank=True, verbose_name="Cég hitelesítésének ideje"
-    )
+    employer_signed = models.BooleanField(default=False, verbose_name="Cég által hitelesítve")
+    employer_signed_at = models.DateTimeField(null=True, blank=True, verbose_name="Cég hitelesítésének ideje")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -326,42 +283,25 @@ class InternshipLog(models.Model):
         verbose_name = "Gyakorlati napló bejegyzés"
         verbose_name_plural = "Gyakorlati napló bejegyzések"
         ordering = ["-date", "-created_at"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["application", "date"], name="unique_log_per_day"
-            )
-        ]
+        constraints = [models.UniqueConstraint(fields=["application", "date"], name="unique_log_per_day")]
 
     def clean(self):
         super().clean()
         if getattr(self, "application_id", None) is not None:
             if self.application.status != Application.StatusChoices.ACCEPTED:
-                raise ValidationError(
-                    "Naplóbejegyzést csak 'Elfogadva' "
-                    "státuszú jelentkezéshez lehet rögzíteni."
-                )
+                raise ValidationError("Naplóbejegyzést csak 'Elfogadva' státuszú jelentkezéshez lehet rögzíteni.")
         if self.hours_worked is not None:
             if self.hours_worked > 8:
-                raise ValidationError(
-                    {
-                        "hours_worked": "A napi ledolgozott órák száma "
-                        "nem haladhatja meg a 8 órát."
-                    }
-                )
+                raise ValidationError({"hours_worked": "A napi ledolgozott órák száma nem haladhatja meg a 8 órát."})
             if self.hours_worked < 0.5:
-                raise ValidationError(
-                    {"hours_worked": "A napi ledolgozott órák száma minimum 0.5 óra."}
-                )
+                raise ValidationError({"hours_worked": "A napi ledolgozott órák száma minimum 0.5 óra."})
 
     def save(self, *args, **kwargs):
         self.full_clean()
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return (
-            f"Napló: {self.application.student.user.username} - "
-            f"{self.date} ({self.hours_worked} óra)"
-        )
+        return f"Napló: {self.application.student.user.username} - {self.date} ({self.hours_worked} óra)"
 
 
 class JobOfferInvitation(models.Model):
@@ -419,10 +359,7 @@ class JobOfferInvitation(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return (
-            f"Meghívó: {self.job_offer.title} -> "
-            f"{self.student.user.username} ({self.get_status_display()})"
-        )
+        return f"Meghívó: {self.job_offer.title} -> {self.student.user.username} ({self.get_status_display()})"
 
 
 class CoordinatorRequest(models.Model):
@@ -477,15 +414,11 @@ class CoordinatorRequest(models.Model):
         verbose_name=STATUS_VERBOSE_NAME,
     )
 
-    rejection_reason = models.TextField(
-        blank=True, verbose_name="Elutasítás/Továbbítás indoklása"
-    )
+    rejection_reason = models.TextField(blank=True, verbose_name="Elutasítás/Továbbítás indoklása")
 
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Kérelem ideje")
     updated_at = models.DateTimeField(auto_now=True)
-    resolved_at = models.DateTimeField(
-        null=True, blank=True, verbose_name="Megoldás ideje"
-    )
+    resolved_at = models.DateTimeField(null=True, blank=True, verbose_name="Megoldás ideje")
 
     class Meta:
         verbose_name = "Koordinátori kérelem"
@@ -494,15 +427,14 @@ class CoordinatorRequest(models.Model):
 
     def __str__(self):
         return (
-            f"Koordinátori kérelem: {self.requester.username} -> "
-            f"{self.job_offer.title} ({self.get_status_display()})"
+            f"Koordinátori kérelem: {self.requester.username} -> {self.job_offer.title} ({self.get_status_display()})"
         )
 
 
 class Notification(models.Model):
     """
-        hu: Rendszerértesítések a felhasználók számára.
-        en: System notifications for users.
+    hu: Rendszerértesítések a felhasználók számára.
+    en: System notifications for users.
     """
 
     class CategoryChoices(models.TextChoices):
@@ -519,9 +451,7 @@ class Notification(models.Model):
     )
     title = models.CharField(max_length=200, verbose_name="Cím")
     message = models.TextField(verbose_name=MESSAGE_LABEL)
-    link = models.CharField(
-        max_length=500, blank=True, default="", verbose_name="Hivatkozás"
-    )
+    link = models.CharField(max_length=500, blank=True, default="", verbose_name="Hivatkozás")
     category = models.CharField(
         max_length=20,
         choices=CategoryChoices.choices,
@@ -544,8 +474,8 @@ class Notification(models.Model):
 
 class CompanyOnboarding(models.Model):
     """
-        hu: Hallgató által kezdeményezett cégregisztráció (Onboarding).
-        en: Student-initiated company registration (Onboarding).
+    hu: Hallgató által kezdeményezett cégregisztráció (Onboarding).
+    en: Student-initiated company registration (Onboarding).
     """
 
     class StatusChoices(models.TextChoices):
@@ -564,17 +494,11 @@ class CompanyOnboarding(models.Model):
     # Cég adatai (Feltételezett)
     # Company details (Assumed)
     company_name = models.CharField(max_length=150, verbose_name="Cég neve")
-    contact_person = models.CharField(
-        max_length=100, verbose_name="Kapcsolattartó neve"
-    )
+    contact_person = models.CharField(max_length=100, verbose_name="Kapcsolattartó neve")
     contact_email = models.EmailField(verbose_name="Kapcsolattartó e-mail címe")
-    contact_phone = models.CharField(
-        max_length=30, blank=True, verbose_name="Kapcsolattartó telefonszáma"
-    )
+    contact_phone = models.CharField(max_length=30, blank=True, verbose_name="Kapcsolattartó telefonszáma")
     website = models.URLField(blank=True, verbose_name="Weboldal")
-    description = models.TextField(
-        blank=True, verbose_name="Tervezett feladatok / Pozíció leírása"
-    )
+    description = models.TextField(blank=True, verbose_name="Tervezett feladatok / Pozíció leírása")
 
     status = models.CharField(
         max_length=20,

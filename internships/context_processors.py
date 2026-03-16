@@ -11,11 +11,7 @@ def company_navigation_context(request):
     user = getattr(request, "user", None)
     user_type = getattr(getattr(user, "user_type", None), "code", None)
 
-    if (
-        not getattr(user, "is_authenticated", False)
-        or user_type != "company"
-        or not hasattr(user, "company_profile")
-    ):
+    if not getattr(user, "is_authenticated", False) or user_type != "company" or not hasattr(user, "company_profile"):
         return {}
 
     company_profile = user.company_profile
@@ -54,9 +50,7 @@ def coordinator_navigation_context(request):
     user = getattr(request, "user", None)
     user_type = getattr(getattr(user, "user_type", None), "code", None)
 
-    if not getattr(user, "is_authenticated", False) or (
-        user_type != "coordinator" and not user.is_staff
-    ):
+    if not getattr(user, "is_authenticated", False) or (user_type != "coordinator" and not user.is_staff):
         return {}
 
     return {

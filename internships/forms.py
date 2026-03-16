@@ -47,9 +47,7 @@ class ApplicationStatusUpdateForm(forms.ModelForm):
         }
 
         widgets = {
-            "rejection_reason": forms.Textarea(
-                attrs={"rows": 5, "placeholder": "Ide írhatod az elutasítás okát..."}
-            ),
+            "rejection_reason": forms.Textarea(attrs={"rows": 5, "placeholder": "Ide írhatod az elutasítás okát..."}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -85,9 +83,7 @@ class InternshipLogForm(forms.ModelForm):
                     "placeholder": "Röviden írd le az aznapi tevékenységeidet...",
                 }
             ),
-            "hours_worked": forms.NumberInput(
-                attrs={"step": "0.5", "min": "0.5", "max": "8"}
-            ),
+            "hours_worked": forms.NumberInput(attrs={"step": "0.5", "min": "0.5", "max": "8"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -115,8 +111,7 @@ class InternshipLogForm(forms.ModelForm):
                 qs = qs.exclude(pk=self.instance.pk)
             if qs.exists():
                 raise forms.ValidationError(
-                    "Már létezik Gyakorlati napló bejegyzés ilyennel: "
-                    "Jelentkezés (Gyakorlat) és Munkavégzés napja."
+                    "Már létezik Gyakorlati napló bejegyzés ilyennel: Jelentkezés (Gyakorlat) és Munkavégzés napja."
                 )
 
         return cleaned_data
@@ -133,9 +128,7 @@ class CoordinatorDelegationForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if self.instance and self.instance.pk:
             # Ne választhassa ki saját magát
-            self.fields["delegates"].queryset = CoordinatorProfile.objects.exclude(
-                pk=self.instance.pk
-            )
+            self.fields["delegates"].queryset = CoordinatorProfile.objects.exclude(pk=self.instance.pk)
 
 
 class JobOfferTransferForm(forms.Form):
@@ -153,9 +146,9 @@ class JobOfferTransferForm(forms.Form):
     def __init__(self, my_jobs_qs, current_user, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["job_offer"].queryset = my_jobs_qs
-        self.fields["new_coordinator"].queryset = User.objects.filter(
-            user_type__code="coordinator"
-        ).exclude(pk=current_user.pk)
+        self.fields["new_coordinator"].queryset = User.objects.filter(user_type__code="coordinator").exclude(
+            pk=current_user.pk
+        )
 
 
 class CompanyTransferForm(forms.Form):
@@ -173,9 +166,9 @@ class CompanyTransferForm(forms.Form):
     def __init__(self, my_companies_qs, current_user, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["company"].queryset = my_companies_qs
-        self.fields["new_coordinator"].queryset = User.objects.filter(
-            user_type__code="coordinator"
-        ).exclude(pk=current_user.pk)
+        self.fields["new_coordinator"].queryset = User.objects.filter(user_type__code="coordinator").exclude(
+            pk=current_user.pk
+        )
 
 
 class CompanyOnboardingForm(forms.ModelForm):
@@ -199,8 +192,7 @@ class CompanyOnboardingForm(forms.ModelForm):
             "description": forms.Textarea(
                 attrs={
                     "rows": 4,
-                    "placeholder": "Milyen pozícióban fogsz dolgozni?"
-                    "Mire számíthatsz?",
+                    "placeholder": "Milyen pozícióban fogsz dolgozni?Mire számíthatsz?",
                 }
             ),
         }

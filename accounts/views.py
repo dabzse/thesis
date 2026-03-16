@@ -35,10 +35,7 @@ def _handle_lockout(request, is_ajax, retry_after):
     """
     minutes = retry_after // 60
     seconds = retry_after % 60
-    msg = (
-        f"Túl sok sikertelen bejelentkezési kísérlet. "
-        f"Próbáljon újra {minutes}:{seconds:02d} perc múlva."
-    )
+    msg = f"Túl sok sikertelen bejelentkezési kísérlet. Próbáljon újra {minutes}:{seconds:02d} perc múlva."
     if is_ajax:
         return JsonResponse(
             {
@@ -71,9 +68,7 @@ def _authenticate_user(request, identifier, password):
     return authenticate(request, username=identifier, password=password)
 
 
-def _handle_successful_login(
-    request, is_ajax, user, next_url, lockout_key, attempts_key
-):
+def _handle_successful_login(request, is_ajax, user, next_url, lockout_key, attempts_key):
     """
     hu: Sikeres bejelentkezés kezelése.
     en: Handle successful login response.
@@ -81,11 +76,7 @@ def _handle_successful_login(
     cache.delete(lockout_key)
     cache.delete(attempts_key)
     login(request, user)
-    safe_next = (
-        next_url
-        if (next_url and next_url.startswith("/") and not next_url.startswith("//"))
-        else None
-    )
+    safe_next = next_url if (next_url and next_url.startswith("/") and not next_url.startswith("//")) else None
     if safe_next:
         redirect_url = safe_next
     else:
@@ -98,9 +89,7 @@ def _handle_successful_login(
     return redirect(redirect_url)
 
 
-def _handle_failed_login(
-    request, is_ajax, attempts, max_attempts, lockout_key, attempts_key, lockout_seconds
-):
+def _handle_failed_login(request, is_ajax, attempts, max_attempts, lockout_key, attempts_key, lockout_seconds):
     """
     hu: Sikertelen bejelentkezés kezelése.
     en: Handle failed login response.
@@ -125,10 +114,7 @@ def _handle_failed_login(
     else:
         cache.set(attempts_key, attempts, lockout_seconds)
         remaining = max_attempts - attempts
-        msg = (
-            f"Hibás felhasználónév/e-mail vagy jelszó. "
-            f"Még {remaining} próbálkozása maradt."
-        )
+        msg = f"Hibás felhasználónév/e-mail vagy jelszó. Még {remaining} próbálkozása maradt."
         if is_ajax:
             return JsonResponse(
                 {
@@ -165,9 +151,7 @@ def login_view(request):
     user = _authenticate_user(request, identifier, password)
 
     if user:
-        return _handle_successful_login(
-            request, is_ajax, user, next_url, lockout_key, attempts_key
-        )
+        return _handle_successful_login(request, is_ajax, user, next_url, lockout_key, attempts_key)
 
     attempts = cache.get(attempts_key, 0) + 1
     return _handle_failed_login(
@@ -197,11 +181,7 @@ class CityListView(ListView):
 
         # Allekérdezés a legkisebb irányítószámra
         # Subquery for the smallest postal code
-        min_postal_subquery = (
-            PostalCode.objects.filter(city=OuterRef("pk"))
-            .order_by("code")
-            .values("code")[:1]
-        )
+        min_postal_subquery = PostalCode.objects.filter(city=OuterRef("pk")).order_by("code").values("code")[:1]
 
         queryset = (
             City.objects.select_related("country", "region")
@@ -232,10 +212,7 @@ class StudentProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateVi
     success_url = reverse_lazy(CORE_HOME)  # Ideiglenesen a főoldalra visz
 
     def test_func(self):
-        return (
-            self.request.user.is_authenticated
-            and self.request.user.user_type.code == "student"
-        )
+        return self.request.user.is_authenticated and self.request.user.user_type.code == "student"
 
     def get_object(self, queryset=None):
         return self.request.user.student_profile
@@ -262,10 +239,7 @@ class CompanyProfileUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateVi
     success_url = reverse_lazy("core:home")
 
     def test_func(self):
-        return (
-            self.request.user.is_authenticated
-            and self.request.user.user_type.code == "company"
-        )
+        return self.request.user.is_authenticated and self.request.user.user_type.code == "company"
 
     def get_object(self, queryset=None):
         return self.request.user.company_profile

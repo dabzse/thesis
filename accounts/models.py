@@ -264,9 +264,7 @@ class StudentProfile(models.Model):
     study_program = models.ForeignKey(StudyProgram, on_delete=models.PROTECT)
     graduation_year = models.PositiveIntegerField(null=True, blank=True)
     bio = models.TextField(blank=True)
-    postal_code = models.ForeignKey(
-        PostalCode, on_delete=models.PROTECT, null=True, blank=True
-    )
+    postal_code = models.ForeignKey(PostalCode, on_delete=models.PROTECT, null=True, blank=True)
     cv_file = models.FileField(upload_to="cvs/", blank=True, null=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -284,9 +282,7 @@ class StudentProfile(models.Model):
 
         current_semester = Semester.objects.filter(is_current=True).first()
         if current_semester:
-            return self.applications.filter(
-                semester=current_semester, status="accepted"
-            ).exists()
+            return self.applications.filter(semester=current_semester, status="accepted").exists()
         return self.applications.filter(status="accepted").exists()
 
     @property
@@ -313,14 +309,10 @@ class CompanyProfile(models.Model):
     logo = models.ImageField(upload_to="company_logos/", blank=True, null=True)
     website = models.URLField(blank=True)
     description = models.TextField(blank=True)
-    postal_code = models.ForeignKey(
-        PostalCode, on_delete=models.PROTECT, null=True, blank=True
-    )
+    postal_code = models.ForeignKey(PostalCode, on_delete=models.PROTECT, null=True, blank=True)
 
     # Cég jóváhagyása koordinátor által
-    is_approved = models.BooleanField(
-        default=False, verbose_name="Koordinátor által jóváhagyva"
-    )
+    is_approved = models.BooleanField(default=False, verbose_name="Koordinátor által jóváhagyva")
     approved_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -329,9 +321,7 @@ class CompanyProfile(models.Model):
         related_name="approved_companies",
         verbose_name="Jóváhagyta",
     )
-    approved_at = models.DateTimeField(
-        null=True, blank=True, verbose_name="Jóváhagyás ideje"
-    )
+    approved_at = models.DateTimeField(null=True, blank=True, verbose_name="Jóváhagyás ideje")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -15,9 +15,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="joboffer",
             name="approved_at",
-            field=models.DateTimeField(
-                blank=True, null=True, verbose_name="Jóváhagyás ideje"
-            ),
+            field=models.DateTimeField(blank=True, null=True, verbose_name="Jóváhagyás ideje"),
         ),
         migrations.AddField(
             model_name="joboffer",

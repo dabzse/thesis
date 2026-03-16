@@ -114,7 +114,11 @@ sample_users = [
         "city_name": "Tápiószentmárton",
         "postal_code": "2711",
         "country_code": "HU",
-        "company_description": "Ez egy teszt cég, amely kizárólag a rendszer bemutatása és az Edu_Jobs platform tesztelése céljából jött létre. A cég valójában (még) nem létezik, és az itt meghirdetett pozíciók is csupán fiktív lehetőségek a rendszer tesztelésére.",
+        "company_description": (
+            "Ez egy teszt cég, amely kizárólag a rendszer bemutatása és az Edu_Jobs platform tesztelése "
+            "céljából jött létre. A cég valójában (még) nem létezik, és az itt meghirdetett pozíciók is "
+            "csupán fiktív lehetőségek a rendszer tesztelésére."
+        ),
     },
     {
         "username": "bosch",
@@ -182,12 +186,8 @@ for _ in range(50):
             "username": username,
             "email": f"{username}@{email_domain}",
             "user_type_code": "student",
-            "study_mode_code": fake.random_element(
-                elements=["nappali", "levelező", "távoktatás"]
-            ),
-            "degree_level_name": fake.random_element(
-                elements=["FOSZ", "BA", "BSc", "MA", "MSc"]
-            ),
+            "study_mode_code": fake.random_element(elements=["nappali", "levelező", "távoktatás"]),
+            "degree_level_name": fake.random_element(elements=["FOSZ", "BA", "BSc", "MA", "MSc"]),
             "study_program_name": fake.random_element(
                 elements=[
                     "Programtervező informatikus",

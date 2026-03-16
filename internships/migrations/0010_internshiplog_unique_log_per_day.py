@@ -11,8 +11,6 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AddConstraint(
             model_name="internshiplog",
-            constraint=models.UniqueConstraint(
-                fields=("application", "date"), name="unique_log_per_day"
-            ),
+            constraint=models.UniqueConstraint(fields=("application", "date"), name="unique_log_per_day"),
         ),
     ]

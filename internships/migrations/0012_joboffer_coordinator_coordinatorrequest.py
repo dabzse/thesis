@@ -53,22 +53,16 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "rejection_reason",
-                    models.TextField(
-                        blank=True, verbose_name="Elutasítás/Továbbítás indoklása"
-                    ),
+                    models.TextField(blank=True, verbose_name="Elutasítás/Továbbítás indoklása"),
                 ),
                 (
                     "created_at",
-                    models.DateTimeField(
-                        auto_now_add=True, verbose_name="Kérelem ideje"
-                    ),
+                    models.DateTimeField(auto_now_add=True, verbose_name="Kérelem ideje"),
                 ),
                 ("updated_at", models.DateTimeField(auto_now=True)),
                 (
                     "resolved_at",
-                    models.DateTimeField(
-                        blank=True, null=True, verbose_name="Megoldás ideje"
-                    ),
+                    models.DateTimeField(blank=True, null=True, verbose_name="Megoldás ideje"),
                 ),
                 (
                     "current_reviewer",

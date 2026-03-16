@@ -28,9 +28,7 @@ class Migration(migrations.Migration):
                 ("message", models.TextField(verbose_name="Üzenet")),
                 (
                     "link",
-                    models.CharField(
-                        blank=True, max_length=500, null=True, verbose_name="Hivatkozás"
-                    ),
+                    models.CharField(blank=True, max_length=500, null=True, verbose_name="Hivatkozás"),
                 ),
                 (
                     "category",

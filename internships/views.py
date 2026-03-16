@@ -132,10 +132,7 @@ class CompanyRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     """
 
     def test_func(self):
-        return (
-            self.request.user.is_authenticated
-            and self.request.user.user_type.code == "company"
-        )
+        return self.request.user.is_authenticated and self.request.user.user_type.code == "company"
 
 
 class CompanyOrCoordinatorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -147,10 +144,7 @@ class CompanyOrCoordinatorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin)
     def test_func(self):
         if not self.request.user.is_authenticated:
             return False
-        return (
-            self.request.user.user_type.code in ["company", "coordinator"]
-            or self.request.user.is_superuser
-        )
+        return self.request.user.user_type.code in ["company", "coordinator"] or self.request.user.is_superuser
 
 
 class StudentRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -160,10 +154,7 @@ class StudentRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     """
 
     def test_func(self):
-        return (
-            self.request.user.is_authenticated
-            and self.request.user.user_type.code == "student"
-        )
+        return self.request.user.is_authenticated and self.request.user.user_type.code == "student"
 
 
 class CoordinatorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -173,10 +164,7 @@ class CoordinatorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     """
 
     def test_func(self):
-        return (
-            self.request.user.is_authenticated
-            and self.request.user.user_type.code == "coordinator"
-        )
+        return self.request.user.is_authenticated and self.request.user.user_type.code == "coordinator"
 
 
 class CanBrowseInternshipsMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -188,10 +176,7 @@ class CanBrowseInternshipsMixin(LoginRequiredMixin, UserPassesTestMixin):
     def test_func(self):
         if not self.request.user.is_authenticated:
             return False
-        return (
-            self.request.user.user_type.code in ["student", "coordinator"]
-            or self.request.user.is_superuser
-        )
+        return self.request.user.user_type.code in ["student", "coordinator"] or self.request.user.is_superuser
 
 
 # Céges hirdetéskezelés  # Corporate internship management
@@ -203,9 +188,7 @@ class JobOfferListView(CompanyRequiredMixin, ListView):
     context_object_name = "job_offers"
 
     def get_queryset(self):
-        return JobOffer.objects.filter(
-            company=self.request.user.company_profile
-        ).order_by("-created_at")
+        return JobOffer.objects.filter(company=self.request.user.company_profile).order_by("-created_at")
 
 
 class CompanyApplicantOverviewView(CompanyRequiredMixin, ListView):
@@ -215,16 +198,12 @@ class CompanyApplicantOverviewView(CompanyRequiredMixin, ListView):
 
     def get_queryset(self):
         return (
-            JobOffer.objects.filter(
-                company=self.request.user.company_profile, is_approved=True
-            )
+            JobOffer.objects.filter(company=self.request.user.company_profile, is_approved=True)
             .annotate(
                 application_count=Count("applications", distinct=True),
                 review_count=Count(
                     "applications",
-                    filter=Q(
-                        applications__status__in=ACTIVE_REVIEW_APPLICATION_STATUSES
-                    ),
+                    filter=Q(applications__status__in=ACTIVE_REVIEW_APPLICATION_STATUSES),
                     distinct=True,
                 ),
                 accepted_count=Count(
@@ -346,11 +325,11 @@ class JobOfferCreateView(CompanyRequiredMixin, CreateView):
             create_notification(
                 recipient=coord,
                 title="Új hirdetés moderálásra vár",
-                message=f"A(z) {self.request.user.company_profile.name} új hirdetést hozott létre: '{form.instance.title}'.",
-                category="warning",
-                link=reverse(
-                    MODERATION_DETAIL_URL_NAME, kwargs={"pk": form.instance.pk}
+                message=(
+                    f"A(z) {self.request.user.company_profile.name} új hirdetést hozott létre: '{form.instance.title}'."
                 ),
+                category="warning",
+                link=reverse(MODERATION_DETAIL_URL_NAME, kwargs={"pk": form.instance.pk}),
             )
 
         messages.success(self.request, "Az álláshirdetés sikeresen létrehozva!")
@@ -375,15 +354,17 @@ class JobOfferUpdateView(CompanyRequiredMixin, UpdateView):
         if has_applications:
             # 1. Lekérjük a "függőben" jelentkezéseket
             # 1. We request pending applications
-            pending_apps = Application.objects.filter(
-                job_offer=job_offer, status=Application.StatusChoices.PENDING
-            )
+            pending_apps = Application.objects.filter(job_offer=job_offer, status=Application.StatusChoices.PENDING)
 
             # Üzenet beállítása
             # Message settings
             for app in pending_apps:
                 app.status = Application.StatusChoices.MODIFIED_OFFER
-                app.rejection_reason = "A hirdetés feltételei jelentősen módosultak, ezért a korábbi jelentkezésed automatikusan visszavonásra került. Kérjük, vizsgáld felül az új feltételeket, és ha még mindig aktuális, jelentkezz újra az új hirdetésre!"
+                app.rejection_reason = (
+                    "A hirdetés feltételei jelentősen módosultak, ezért a korábbi jelentkezésed "
+                    "automatikusan visszavonásra került. Kérjük, vizsgáld felül az új feltételeket, "
+                    "és ha még mindig aktuális, jelentkezz újra az új hirdetésre!"
+                )
                 app.save()
 
                 # Értesítés a hallgatónak
@@ -391,16 +372,21 @@ class JobOfferUpdateView(CompanyRequiredMixin, UpdateView):
                 create_notification(
                     recipient=app.student.user,
                     title="Jelentkezés visszavonva (Hirdetés módosult)",
-                    message=f"A(z) '{job_offer.title}' hirdetés jelentősen módosult, ezért jelentkezésedet a rendszer visszavonta. Kérjük, nézd meg az új feltételeket!",
+                    message=(
+                        f"A(z) '{job_offer.title}' hirdetés jelentősen módosult, ezért jelentkezésedet "
+                        f"a rendszer visszavonta. Kérjük, nézd meg az új feltételeket!"
+                    ),
                     category="warning",
                     link=reverse(JOBOFFER_DETAIL_URL_NAME, kwargs={"pk": job_offer.pk}),
                 )
 
-            # (Email küldése a diákoknak és a koordinátornak később beköthető ide a Django mail modullal)
+            # (E-mail küldése a diákoknak és a koordinátornak később beköthető ide a Django mail modullal)
             # (Sending emails to students and the coordinator can be added later using the Django mail module)
 
-            # 3. Eredeti modell visszaállítása memóriában az eredeti állapotra a form mentése előtt, hogy az adatbázisban is érintetlen maradjon az archiváláshoz.
-            # 3. Restore the original model in memory to its original state before saving the form so that it remains intact in the database for archiving.
+            # 3. Eredeti modell visszaállítása memóriában az eredeti állapotra a form mentése előtt,
+            # hogy az adatbázisban is érintetlen maradjon az archiváláshoz.
+            # 3. Restore the original model in memory to its original state before saving the form
+            # so that it remains intact in the database for archiving.
             old_job_offer = JobOffer.objects.get(pk=job_offer.pk)
             old_job_offer.is_active = False
             old_job_offer.save()
@@ -408,18 +394,21 @@ class JobOfferUpdateView(CompanyRequiredMixin, UpdateView):
             # 4. Új pozíció létrehozása az űrlap adatai alapján
             # 4. Create a new position based on the form data
             new_job_offer = form.save(commit=False)
-            new_job_offer.pk = None  # Új bejegyzés létrehozása az adatbázisban  # Trigger a new insertion in the database
-            new_job_offer.is_active = True
-            new_job_offer.is_approved = (
-                False  # Újra jóvá kell hagyni  # Must be approved again
+            new_job_offer.pk = (
+                None  # Új bejegyzés létrehozása az adatbázisban  # Trigger a new insertion in the database
             )
+            new_job_offer.is_active = True
+            new_job_offer.is_approved = False  # Újra jóvá kell hagyni  # Must be approved again
             new_job_offer.approved_by = None
             new_job_offer.approved_at = None
             new_job_offer.save()
 
             messages.warning(
                 self.request,
-                "A hirdetésen már voltak jelentkezők, így azt archiváltuk és lejelentkeztettük őket. Egy teljesen új hirdetést hoztunk létre az adataiddal, ami koordinátori jóváhagyásra vár.",
+                (
+                    "A hirdetésen már voltak jelentkezők, így azt archiváltuk és lejelentkeztettük őket. "
+                    "Egy teljesen új hirdetést hoztunk létre az adataiddal, ami koordinátori jóváhagyásra vár."
+                ),
             )
             return redirect(self.success_url)
 
@@ -492,27 +481,22 @@ class ApplicationCreateView(StudentRequiredMixin, View):
             return redirect(next_url)
 
         try:
-            Application.objects.create(
-                student=student_profile, job_offer=job_offer, semester=current_semester
-            )
+            Application.objects.create(student=student_profile, job_offer=job_offer, semester=current_semester)
             # Értesítés a cégnek
             # Notification to company
             create_notification(
                 recipient=job_offer.company.user,
                 title="Új jelentkezés érkezett",
-                message=f"Új jelentkezés érkezett a(z) '{job_offer.title}' pozícióra {request.user.get_full_name() or request.user.username} hallgatótól.",
-                category="info",
-                link=reverse(
-                    "internships:joboffer_applicants", kwargs={"pk": job_offer.pk}
+                message=(
+                    f"Új jelentkezés érkezett a(z) '{job_offer.title}' pozícióra "
+                    f"{request.user.get_full_name() or request.user.username} hallgatótól."
                 ),
+                category="info",
+                link=reverse("internships:joboffer_applicants", kwargs={"pk": job_offer.pk}),
             )
-            messages.success(
-                request, f"Sikeresen jelentkeztél a(z) {job_offer.title} pozícióra!"
-            )
+            messages.success(request, f"Sikeresen jelentkeztél a(z) {job_offer.title} pozícióra!")
         except IntegrityError:
-            messages.warning(
-                request, "Erre az állásra már korábban leadtad a jelentkezésedet!"
-            )
+            messages.warning(request, "Erre az állásra már korábban leadtad a jelentkezésedet!")
 
         # Visszairányítunk oda, ahonnan a kérés jött (HTTP_REFERER), vagy a profilhoz
         # We redirect back to where the request came from (HTTP_REFERER) or to the profile.
@@ -532,9 +516,9 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
     company_jobs = None
 
     def get_queryset(self):
-        queryset = StudentProfile.objects.select_related(
-            "user", "study_program", "degree_level"
-        ).order_by("user__last_name", "user__first_name")
+        queryset = StudentProfile.objects.select_related("user", "study_program", "degree_level").order_by(
+            "user__last_name", "user__first_name"
+        )
 
         current_semester = Semester.objects.filter(is_current=True).first()
 
@@ -545,9 +529,7 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
 
         if is_company:
             company = user.company_profile
-            self.company_jobs = JobOffer.objects.filter(
-                company=company, is_active=True, is_approved=True
-            )
+            self.company_jobs = JobOffer.objects.filter(company=company, is_active=True, is_approved=True)
 
             it_job_filter = Q()
             for kw in IT_JOB_KEYWORDS:
@@ -557,9 +539,7 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
         else:
             # Koordinátor vagy admin esetén minden jóváhagyott pozíciót láthatunk kiajánláshoz
             # For coordinators or admins, we can see all approved positions for recommendations
-            self.company_jobs = JobOffer.objects.filter(
-                is_active=True, is_approved=True
-            )
+            self.company_jobs = JobOffer.objects.filter(is_active=True, is_approved=True)
             is_it_company = False  # Nincs automatikus szűrés
             company = None
 
@@ -621,9 +601,7 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
                 )
             )
         else:
-            queryset = queryset.annotate(
-                is_notified_today=Exists(Notification.objects.none())
-            )
+            queryset = queryset.annotate(is_notified_today=Exists(Notification.objects.none()))
 
         # 3. Manuális szűrések
         # 3. Manual filters
@@ -652,9 +630,7 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
         en: IT relevance-based pre-filtering (matchmaking).
         """
         show_all = self.request.GET.get("all") == "1"
-        has_search_or_filter = self.request.GET.get("program") or self.request.GET.get(
-            "q"
-        )
+        has_search_or_filter = self.request.GET.get("program") or self.request.GET.get("q")
 
         if not show_all and not has_search_or_filter:
             it_student_filter = Q()
@@ -672,9 +648,7 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
 
         # 1. Alap szűrő: Csak olyan szakok és szintek, amikhez tartozik diák
         # 1. Base filter: Only programs and degrees that have students
-        program_qs = StudyProgram.objects.filter(
-            studentprofile__isnull=False
-        ).distinct()
+        program_qs = StudyProgram.objects.filter(studentprofile__isnull=False).distinct()
         degree_qs = DegreeLevel.objects.filter(studentprofile__isnull=False).distinct()
 
         # 2. Relevancia szűrés a legördülőre is (hogy ne legyen zavaró)
@@ -689,9 +663,7 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
             company_profile = getattr(user, "company_profile", None)
             if company_profile:
                 is_it_company = (
-                    JobOffer.objects.filter(
-                        company=company_profile, is_active=True, is_approved=True
-                    )
+                    JobOffer.objects.filter(company=company_profile, is_active=True, is_approved=True)
                     .filter(it_job_filter)
                     .exists()
                 )
@@ -717,12 +689,7 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
             # hu: self.company_jobs már be van állítva a get_queryset-ben
             # en: Use self.company_jobs already fetched in get_queryset
             total_open_slots = (
-                (
-                    self.company_jobs.aggregate(
-                        total=models.Sum("available_positions")
-                    )["total"]
-                    or 0
-                )
+                (self.company_jobs.aggregate(total=models.Sum("available_positions"))["total"] or 0)
                 if self.company_jobs
                 else 0
             )
@@ -733,9 +700,9 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
 
             # Koordinátoroknak átadjuk a cégeket is a választáshoz
             # Coordinators are also given the companies to choose from
-            context["all_approved_jobs"] = JobOffer.objects.filter(
-                is_active=True, is_approved=True
-            ).select_related("company")
+            context["all_approved_jobs"] = JobOffer.objects.filter(is_active=True, is_approved=True).select_related(
+                "company"
+            )
 
         context["total_open_slots"] = total_open_slots
         context["search_query"] = self.request.GET.get("q", "")
@@ -762,9 +729,7 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
         is_coordinator = user.user_type.code == "coordinator"
 
         if is_coordinator:
-            notified_count = self._handle_coordinator_recommendation(
-                request, student_ids, job_offer_id
-            )
+            notified_count = self._handle_coordinator_recommendation(request, student_ids, job_offer_id)
         else:
             notified_count = self._handle_company_outreach(request, student_ids)
 
@@ -798,7 +763,10 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
                     student=student,
                     defaults={
                         "invited_by": request.user,
-                        "message": f"A(z) {request.user.get_full_name() or request.user.username} koordinátor javasolja Önnek ezt a pozíciót.",
+                        "message": (
+                            f"A(z) {request.user.get_full_name() or request.user.username} "
+                            f"koordinátor javasolja Önnek ezt a pozíciót."
+                        ),
                     },
                 )
 
@@ -807,7 +775,10 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
                 create_notification(
                     recipient=student.user,
                     title="Pozíció kiajánlás koordinátortól!",
-                    message=f"{request.user.get_full_name() or request.user.username} koordinátor figyelmébe ajánlja a(z) {job_offer.company.company_name} - {job_offer.title} pozícióját.",
+                    message=(
+                        f"{request.user.get_full_name() or request.user.username} koordinátor figyelmébe "
+                        f"ajánlja a(z) {job_offer.company.company_name} - {job_offer.title} pozícióját."
+                    ),
                     category="success",
                     link=reverse(JOBOFFER_DETAIL_URL_NAME, kwargs={"pk": job_offer.pk}),
                 )
@@ -817,11 +788,13 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
                 create_notification(
                     recipient=job_offer.company.user,
                     title="Hallgató kiajánlva koordinátor által!",
-                    message=f"{request.user.get_full_name() or request.user.username} koordinátor kiajánlotta {student.user.get_full_name() or student.user.username} hallgatót az Ön {job_offer.title} hirdetésére.",
-                    category="info",
-                    link=reverse(
-                        JOBOFFER_APPLICANTS_URL_NAME, kwargs={"pk": job_offer.pk}
+                    message=(
+                        f"{request.user.get_full_name() or request.user.username} koordinátor kiajánlotta "
+                        f"{student.user.get_full_name() or student.user.username} hallgatót az Ön "
+                        f"{job_offer.title} hirdetésére."
                     ),
+                    category="info",
+                    link=reverse(JOBOFFER_APPLICANTS_URL_NAME, kwargs={"pk": job_offer.pk}),
                 )
                 notified_count += 1
             except StudentProfile.DoesNotExist:
@@ -843,11 +816,12 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
                 create_notification(
                     recipient=student.user,
                     title="Egy cég érdeklődik Ön iránt!",
-                    message=f"A(z) {company.company_name} megtekintette az Ön profilját, és szeretné, ha megtekintené nyitott szakmai gyakorlati pozícióikat.",
-                    category="info",
-                    link=reverse(
-                        EMPLOYER_PROFILE_DETAIL_URL_NAME, kwargs={"pk": company.pk}
+                    message=(
+                        f"A(z) {company.company_name} megtekintette az Ön profilját, és szeretné, "
+                        f"ha megtekintené nyitott szakmai gyakorlati pozícióikat."
                     ),
+                    category="info",
+                    link=reverse(EMPLOYER_PROFILE_DETAIL_URL_NAME, kwargs={"pk": company.pk}),
                 )
                 notified_count += 1
             except StudentProfile.DoesNotExist:
@@ -879,12 +853,8 @@ class StudentJobOfferListView(CanBrowseInternshipsMixin, ListView):
 
         # IT képzések azonosítása a hallgató profiljából a matchmaking logikához
         # Identifying IT training courses based on student profiles for matchmaking logic
-        if self.request.user.is_authenticated and hasattr(
-            self.request.user, "student_profile"
-        ):
-            student_program = (
-                self.request.user.student_profile.study_program.name.lower()
-            )
+        if self.request.user.is_authenticated and hasattr(self.request.user, "student_profile"):
+            student_program = self.request.user.student_profile.study_program.name.lower()
 
             # Ellenőrizzük, hogy a hallgató szaka IT-re utal-e
             # Checking if the student's study program refers to IT topics
@@ -910,17 +880,13 @@ class StudentJobOfferListView(CanBrowseInternshipsMixin, ListView):
             student_app_status = Application.objects.filter(
                 student=self.request.user.student_profile, job_offer_id=OuterRef("pk")
             ).values("status")[:1]
-            queryset = queryset.annotate(
-                user_application_status=Subquery(student_app_status)
-            )
+            queryset = queryset.annotate(user_application_status=Subquery(student_app_status))
 
         # Keresés kulcsszó alapján (cím vagy leírás)
         # Search by keyword (Title or Description)
         q = self.request.GET.get("q", "").strip()
         if q:
-            queryset = queryset.filter(
-                Q(title__icontains=q) | Q(description__icontains=q)
-            )
+            queryset = queryset.filter(Q(title__icontains=q) | Q(description__icontains=q))
 
         # Megye / régió alapú szűrés (region paraméter: `region_id`)
         # County/region-based filtering (region parameter: `region_id`)
@@ -941,15 +907,11 @@ class StudentJobOfferListView(CanBrowseInternshipsMixin, ListView):
         # így a nézeten feltüntethető, hova lőtte el már a jelentkezését
         # To make it easier to customize the template, we send in the applications that have already been submitted
         # so that the view can show where the application has already been sent.
-        if self.request.user.is_authenticated and hasattr(
-            self.request.user, "student_profile"
-        ):
+        if self.request.user.is_authenticated and hasattr(self.request.user, "student_profile"):
             current_semester = Semester.objects.filter(is_current=True).first()
 
             context["max_active_applications"] = settings.MAX_ACTIVE_APPLICATIONS
-            context["has_accepted_application"] = (
-                self.request.user.student_profile.has_accepted_application
-            )
+            context["has_accepted_application"] = self.request.user.student_profile.has_accepted_application
             if current_semester:
                 context["active_applications_count"] = Application.objects.filter(
                     student=self.request.user.student_profile,
@@ -996,9 +958,7 @@ class StudentJobOfferDetailView(CanBrowseInternshipsMixin, View):
         if not (user.is_authenticated and user.user_type.code == "student"):
             return student_data
 
-        application = Application.objects.filter(
-            student=user.student_profile, job_offer=job_offer
-        ).first()
+        application = Application.objects.filter(student=user.student_profile, job_offer=job_offer).first()
 
         student_data["application"] = application
         student_data["has_applied"] = application is not None
@@ -1011,9 +971,7 @@ class StudentJobOfferDetailView(CanBrowseInternshipsMixin, View):
             Application.StatusChoices.RESERVED,
         ]
 
-        student_data["has_accepted_application"] = (
-            user.student_profile.has_accepted_application
-        )
+        student_data["has_accepted_application"] = user.student_profile.has_accepted_application
         if current_semester:
             student_data["active_applications_count"] = Application.objects.filter(
                 student=user.student_profile,
@@ -1044,42 +1002,29 @@ class StudentJobOfferDetailView(CanBrowseInternshipsMixin, View):
         for kw in IT_PROGRAM_KEYWORDS:
             it_program_filter |= Q(study_program__name__icontains=kw)
 
-        students_qs = StudentProfile.objects.annotate(
-            has_accepted=Exists(accepted_apps)
-        ).filter(has_accepted=False)
+        students_qs = StudentProfile.objects.annotate(has_accepted=Exists(accepted_apps)).filter(has_accepted=False)
 
         if is_it_job:
             eligible_students = students_qs.filter(it_program_filter)
         else:
             eligible_students = students_qs.exclude(it_program_filter)
 
-        return eligible_students.select_related("user", "study_program").order_by(
-            "user__last_name", "user__first_name"
-        )
+        return eligible_students.select_related("user", "study_program").order_by("user__last_name", "user__first_name")
 
     def get(self, request, pk):
         job_offer = get_object_or_404(
-            JobOffer.objects.select_related(
-                "company", "postal_code", "postal_code__city"
-            ),
+            JobOffer.objects.select_related("company", "postal_code", "postal_code__city"),
             pk=pk,
             is_active=True,
         )
 
-        is_coordinator = (
-            request.user.is_authenticated
-            and request.user.user_type.code == "coordinator"
-        )
+        is_coordinator = request.user.is_authenticated and request.user.user_type.code == "coordinator"
         current_semester = Semester.objects.filter(is_current=True).first()
 
         # Adatok lekérése segédmetódusokkal
         # Fetching data using helper methods
         student_ctx = self._get_student_context(request.user, job_offer)
-        eligible_students = (
-            self._get_eligible_students_for_job(job_offer, current_semester)
-            if is_coordinator
-            else None
-        )
+        eligible_students = self._get_eligible_students_for_job(job_offer, current_semester) if is_coordinator else None
 
         filled_positions = Application.objects.filter(
             job_offer=job_offer, status=Application.StatusChoices.ACCEPTED
@@ -1122,7 +1067,10 @@ class RecommendJobView(CoordinatorRequiredMixin, View):
             student=student,
             defaults={
                 "invited_by": request.user,
-                "message": f"A(z) {request.user.get_full_name() or request.user.username} koordinátor javasolja Önnek ezt a pozíciót.",
+                "message": (
+                    f"A(z) {request.user.get_full_name() or request.user.username} "
+                    f"koordinátor javasolja Önnek ezt a pozíciót."
+                ),
             },
         )
 
@@ -1131,7 +1079,10 @@ class RecommendJobView(CoordinatorRequiredMixin, View):
         create_notification(
             recipient=student.user,
             title="Pozíció kiajánlás",
-            message=f"{request.user.get_full_name() or request.user.username} koordinátor kiajánlotta neked a(z) {job_offer.company.company_name} - {job_offer.title} pozíciót!",
+            message=(
+                f"{request.user.get_full_name() or request.user.username} koordinátor kiajánlotta neked "
+                f"a(z) {job_offer.company.company_name} - {job_offer.title} pozíciót!"
+            ),
             link=reverse(JOBOFFER_DETAIL_URL_NAME, kwargs={"pk": job_offer.pk}),
             category="info",
         )
@@ -1141,7 +1092,11 @@ class RecommendJobView(CoordinatorRequiredMixin, View):
         create_notification(
             recipient=job_offer.company.user,
             title="Hallgató kiajánlva koordinátor által!",
-            message=f"{request.user.get_full_name() or request.user.username} koordinátor kiajánlotta {student.user.get_full_name() or student.user.username} hallgatót az Ön {job_offer.title} hirdetésére.",
+            message=(
+                f"{request.user.get_full_name() or request.user.username} koordinátor kiajánlotta "
+                f"{student.user.get_full_name() or student.user.username} hallgatót az Ön "
+                f"{job_offer.title} hirdetésére."
+            ),
             category="info",
             link=reverse(JOBOFFER_APPLICANTS_URL_NAME, kwargs={"pk": job_offer.pk}),
         )
@@ -1224,8 +1179,10 @@ class JobOfferApplicantListView(CompanyRequiredMixin, ListView):
             company=self.request.user.company_profile,
             is_approved=True,
         )
-        # Egy üres űrlap példányt is átadunk, amivel a POST kérésnél a státuszt lehet váltani modulárisan
-        # We also provide an empty form template that can be used to change the status in a modular way in the POST request.
+        # Egy üres űrlap példányt is átadunk, amivel a POST kérésnél
+        # a státuszt lehet váltani modulárisan
+        # We also provide an empty form template that can be used to change
+        # the status in a modular way in the POST request.
         context["status_form"] = ApplicationStatusUpdateForm()
         return context
 
@@ -1237,9 +1194,7 @@ class UpdateApplicationStatusView(CompanyRequiredMixin, View):
     """
 
     def post(self, request, pk, app_id):
-        job_offer = get_object_or_404(
-            JobOffer, pk=pk, company=request.user.company_profile
-        )
+        job_offer = get_object_or_404(JobOffer, pk=pk, company=request.user.company_profile)
 
         if not job_offer.is_approved:
             messages.error(
@@ -1252,9 +1207,7 @@ class UpdateApplicationStatusView(CompanyRequiredMixin, View):
         form = ApplicationStatusUpdateForm(request.POST, instance=application)
 
         if not form.is_valid():
-            error_msg = " ".join(
-                [error for errors in form.errors.values() for error in errors]
-            )
+            error_msg = " ".join([error for errors in form.errors.values() for error in errors])
             messages.error(request, f"Hiba a frissítés során: {error_msg}")
             return redirect(JOBOFFER_APPLICANTS_URL_NAME, pk=pk)
 
@@ -1270,10 +1223,7 @@ class UpdateApplicationStatusView(CompanyRequiredMixin, View):
         hu: ACCEPTED státusz esetén visszavonja a diák többi jelentkezését a félévben.
         en: In case of ACCEPTED status, it withdraws the student's other applications in the semester.
         """
-        if (
-            application.status == Application.StatusChoices.ACCEPTED
-            and application.semester
-        ):
+        if application.status == Application.StatusChoices.ACCEPTED and application.semester:
             other_apps = Application.objects.filter(
                 student=application.student,
                 semester=application.semester,
@@ -1286,13 +1236,18 @@ class UpdateApplicationStatusView(CompanyRequiredMixin, View):
 
             for other_app in other_apps:
                 other_app.status = Application.StatusChoices.WITHDRAWN_AUTO
-                other_app.rejection_reason = "A rendszer automatikusan visszavonta, mert a hallgató más pozícióban elfogadásra került."
+                other_app.rejection_reason = (
+                    "A rendszer automatikusan visszavonta, mert a hallgató más pozícióban elfogadásra került."
+                )
                 other_app.save()
 
                 create_notification(
                     recipient=other_app.student.user,
                     title="Jelentkezés automatikusan visszavonva",
-                    message=f"A(z) '{other_app.job_offer.title}' pozícióra leadott jelentkezésedet a rendszer visszavonta, mert egy másik helyen már elfogadtak.",
+                    message=(
+                        f"A(z) '{other_app.job_offer.title}' pozícióra leadott jelentkezésedet a rendszer "
+                        f"visszavonta, mert egy másik helyen már elfogadtak."
+                    ),
                     category="info",
                     link=reverse(STUDENT_APPLICATION_LIST_URL_NAME),
                 )
@@ -1312,7 +1267,10 @@ class UpdateApplicationStatusView(CompanyRequiredMixin, View):
         create_notification(
             recipient=application.student.user,
             title=f"Jelentkezés állapota: {status_display}",
-            message=f"A(z) '{application.job_offer.title}' pozícióra leadott jelentkezésed állapota megváltozott: {status_display}.",
+            message=(
+                f"A(z) '{application.job_offer.title}' pozícióra leadott jelentkezésed "
+                f"állapota megváltozott: {status_display}."
+            ),
             category=category,
             link=reverse(STUDENT_APPLICATION_LIST_URL_NAME),
         )
@@ -1349,27 +1307,16 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
             try:
                 selected_semester = Semester.objects.get(pk=semester_id)
             except Semester.DoesNotExist:
-                selected_semester = (
-                    semester_list.filter(is_current=True).first()
-                    or semester_list.first()
-                )
+                selected_semester = semester_list.filter(is_current=True).first() or semester_list.first()
         else:
-            selected_semester = (
-                semester_list.filter(is_current=True).first() or semester_list.first()
-            )
+            selected_semester = semester_list.filter(is_current=True).first() or semester_list.first()
 
         # Cégek kiválasztása, ahol a koordinátor jóváhagyó vagy felelős koordinátor.
         # Ez lefedi az "összes hozzám tartozó cég" elvárást.
         # Selection of companies where the coordinator is an approving or responsible coordinator.
         # This covers the "all companies belonging to me" requirement.
-        my_scope_filter = Q(job_offers__approved_by=request.user) | Q(
-            job_offers__coordinator=request.user
-        )
-        my_companies = (
-            CompanyProfile.objects.filter(my_scope_filter)
-            .distinct()
-            .order_by("company_name")
-        )
+        my_scope_filter = Q(job_offers__approved_by=request.user) | Q(job_offers__coordinator=request.user)
+        my_companies = CompanyProfile.objects.filter(my_scope_filter).distinct().order_by("company_name")
 
         # Delegált (akik engem helyettesnek jelöltek ki)
         # Delegates (who nominated me as their substitute)
@@ -1388,9 +1335,7 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
 
         # Függőben lévő cégek (még nem jóváhagyott cégek)
         # Pending companies (companies not yet approved)
-        pending_companies = CompanyProfile.objects.filter(is_approved=False).order_by(
-            "-created_at"
-        )
+        pending_companies = CompanyProfile.objects.filter(is_approved=False).order_by("-created_at")
 
         # Függőben lévő pozíciók (még nem jóváhagyott pozíciók)
         # Pending positions (job postings that have not yet been approved)
@@ -1402,17 +1347,15 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
 
         # Függőben lévő hallgatói cégjavaslatok (Onboarding)
         # Pending student company proposals (Onboarding)
-        pending_onboardings = CompanyOnboarding.objects.filter(
-            status=CompanyOnboarding.StatusChoices.PENDING
-        ).order_by("-created_at")
+        pending_onboardings = CompanyOnboarding.objects.filter(status=CompanyOnboarding.StatusChoices.PENDING).order_by(
+            "-created_at"
+        )
 
         def get_dashboard_data(companies_queryset, scope_q):
             data = []
             for company in companies_queryset:
                 applications = (
-                    Application.objects.filter(
-                        scope_q, job_offer__company=company, semester=selected_semester
-                    )
+                    Application.objects.filter(scope_q, job_offer__company=company, semester=selected_semester)
                     .select_related("student__user", "job_offer")
                     .order_by("job_offer__title", "-created_at")
                 )
@@ -1428,13 +1371,11 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
 
         my_dashboard_data = get_dashboard_data(
             my_companies,
-            Q(job_offer__approved_by=request.user)
-            | Q(job_offer__coordinator=request.user),
+            Q(job_offer__approved_by=request.user) | Q(job_offer__coordinator=request.user),
         )
         delegated_dashboard_data = get_dashboard_data(
             delegated_companies,
-            Q(job_offer__approved_by__in=delegator_users)
-            | Q(job_offer__coordinator__in=delegator_users),
+            Q(job_offer__approved_by__in=delegator_users) | Q(job_offer__coordinator__in=delegator_users),
         )
 
         # Koordinátori kérelmek, ahol én vagyok a `current_reviewer` és függő státuszban van
@@ -1451,16 +1392,12 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
         # Összes koordinátor és admin lista
         # List of all coordinators and administrators
         user_model = get_user_model()
-        all_coordinators = CoordinatorProfile.objects.select_related("user").order_by(
-            "user__username"
-        )
+        all_coordinators = CoordinatorProfile.objects.select_related("user").order_by("user__username")
         all_admins = user_model.objects.filter(is_staff=True).order_by("username")
 
         # Delegáló űrlap
         # Delegation form
-        delegation_form = CoordinatorDelegationForm(
-            instance=request.user.coordinator_profile
-        )
+        delegation_form = CoordinatorDelegationForm(instance=request.user.coordinator_profile)
 
         # Pozíció átadás űrlap
         # Position transfer form
@@ -1513,16 +1450,17 @@ class CoordinatorDelegationUpdateView(CoordinatorRequiredMixin, UpdateView):
             create_notification(
                 recipient=delegate_profile.user,
                 title="Helyettesítési megbízás",
-                message=f"{self.request.user.get_full_name() or self.request.user.username} koordinátor kijelölt téged helyettesítőnek.",
+                message=(
+                    f"{self.request.user.get_full_name() or self.request.user.username} "
+                    f"koordinátor kijelölt téged helyettesítőnek."
+                ),
                 category="info",
                 link=reverse(COORDINATOR_DASHBOARD_URL_NAME),
             )
         return response
 
     def get_success_url(self):
-        messages.success(
-            self.request, "A helyettesítők listája sikeresen frissítve lett."
-        )
+        messages.success(self.request, "A helyettesítők listája sikeresen frissítve lett.")
         return reverse(COORDINATOR_DASHBOARD_URL_NAME)
 
 
@@ -1554,7 +1492,9 @@ class JobOfferTransferView(CoordinatorRequiredMixin, View):
             create_notification(
                 recipient=new_coordinator,
                 title="Pozíció átvéve (Átadás)",
-                message=f"Felügyeleted alá került a(z) '{job_offer.title}' pozíció (Cég: {job_offer.company.company_name}).",
+                message=(
+                    f"Felügyeleted alá került a(z) '{job_offer.title}' pozíció (Cég: {job_offer.company.company_name})."
+                ),
                 category="info",
                 link=reverse(MODERATION_DETAIL_URL_NAME, kwargs={"pk": job_offer.pk}),
             )
@@ -1562,13 +1502,13 @@ class JobOfferTransferView(CoordinatorRequiredMixin, View):
             messages.success(
                 request,
                 mark_safe(
-                    f"A '<strong>{job_offer.title}</strong>' (Cég: <strong>{job_offer.company.company_name}</strong>) pozíció jóváhagyói kezelése sikeresen átadva <strong>{new_coordinator.username}</strong> részére."
+                    f"A '<strong>{job_offer.title}</strong>' (Cég: <strong>"
+                    f"{job_offer.company.company_name}</strong>) pozíció jóváhagyói kezelése "
+                    f"sikeresen átadva <strong>{new_coordinator.username}</strong> részére."
                 ),
             )
         else:
-            messages.error(
-                request, "Hiba a pozíció átadása során. Kérjük próbáld újra."
-            )
+            messages.error(request, "Hiba a pozíció átadása során. Kérjük próbáld újra.")
 
         return redirect(COORDINATOR_DASHBOARD_URL_NAME)
 
@@ -1587,8 +1527,7 @@ class CompanyTransferView(CoordinatorRequiredMixin, View):
 
     def post(self, request):
         my_companies = CompanyProfile.objects.filter(
-            Q(job_offers__approved_by=request.user)
-            | Q(job_offers__coordinator=request.user)
+            Q(job_offers__approved_by=request.user) | Q(job_offers__coordinator=request.user)
         ).distinct()
         form = CompanyTransferForm(my_companies, request.user, request.POST)
 
@@ -1607,25 +1546,22 @@ class CompanyTransferView(CoordinatorRequiredMixin, View):
 
         transferred_jobs_count = managed_jobs_qs.count()
         if transferred_jobs_count == 0:
-            messages.warning(
-                request, "A kiválasztott cégnél nincs átadható, hozzád rendelt pozíció."
-            )
+            messages.warning(request, "A kiválasztott cégnél nincs átadható, hozzád rendelt pozíció.")
             return redirect(COORDINATOR_DASHBOARD_URL_NAME)
 
         with transaction.atomic():
-            managed_jobs_qs.filter(approved_by=request.user).update(
-                approved_by=new_coordinator
-            )
-            managed_jobs_qs.filter(coordinator=request.user).update(
-                coordinator=new_coordinator
-            )
+            managed_jobs_qs.filter(approved_by=request.user).update(approved_by=new_coordinator)
+            managed_jobs_qs.filter(coordinator=request.user).update(coordinator=new_coordinator)
 
         # Értesítés az új koordinátornak
         # Notification to new coordinator
         create_notification(
             recipient=new_coordinator,
             title="Cég átvéve (Teljes átadás)",
-            message=f"A(z) {company.company_name} cég és összesen {transferred_jobs_count} pozíciója a te kezelésedbe került.",
+            message=(
+                f"A(z) {company.company_name} cég és összesen {transferred_jobs_count} "
+                f"pozíciója a te kezelésedbe került."
+            ),
             category="warning",
             link=reverse(COORDINATOR_DASHBOARD_URL_NAME),
         )
@@ -1676,18 +1612,14 @@ class CoordinatorJobOfferDetailView(CoordinatorRequiredMixin, View):
         en: Fetch detailed data for moderation.
         """
         job_offer = get_object_or_404(
-            JobOffer.objects.select_related(
-                "company", "postal_code", "postal_code__city", "company__user"
-            ),
+            JobOffer.objects.select_related("company", "postal_code", "postal_code__city", "company__user"),
             pk=pk,
         )
 
         # Cég összes koordinátorának listázása
         # List all coordinators in the company
         company_coordinators = (
-            JobOffer.objects.filter(
-                company=job_offer.company, coordinator__isnull=False
-            )
+            JobOffer.objects.filter(company=job_offer.company, coordinator__isnull=False)
             .select_related("coordinator", "coordinator__coordinator_profile")
             .values_list(
                 "coordinator",
@@ -1741,9 +1673,7 @@ class JobOfferApproveView(CoordinatorRequiredMixin, View):
 
         if action == "approve":
             if job_offer.is_approved:
-                messages.warning(
-                    request, f"A(z) '{job_offer.title}' hirdetés már jóvá van hagyva."
-                )
+                messages.warning(request, f"A(z) '{job_offer.title}' hirdetés már jóvá van hagyva.")
                 return redirect(JOB_OFFER_MODERATION_REDIRECT_URL)
 
             job_offer.is_approved = True
@@ -1756,14 +1686,15 @@ class JobOfferApproveView(CoordinatorRequiredMixin, View):
             create_notification(
                 recipient=job_offer.company.user,
                 title="Hirdetés jóváhagyva",
-                message=f"A(z) '{job_offer.title}' hirdetésedet a koordinátor jóváhagyta, mostantól jelentkezhetnek rá a hallgatók.",
+                message=(
+                    f"A(z) '{job_offer.title}' hirdetésedet a koordinátor jóváhagyta, "
+                    f"mostantól jelentkezhetnek rá a hallgatók."
+                ),
                 category="success",
                 link=reverse(JOBOFFER_LIST_URL_NAME),
             )
 
-            messages.success(
-                request, f"A(z) '{job_offer.title}' hirdetés sikeresen jóváhagyva."
-            )
+            messages.success(request, f"A(z) '{job_offer.title}' hirdetés sikeresen jóváhagyva.")
         elif action == "reject":
             job_offer.is_active = False
             job_offer.save()
@@ -1809,9 +1740,7 @@ class InternshipLogListView(StudentRequiredMixin, ListView):
             student=self.request.user.student_profile,
             status=Application.StatusChoices.ACCEPTED,
         )
-        return InternshipLog.objects.filter(application=self.application).order_by(
-            "-date", "-created_at"
-        )
+        return InternshipLog.objects.filter(application=self.application).order_by("-date", "-created_at")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1854,10 +1783,7 @@ class InternshipLogCreateView(StudentRequiredMixin, CreateView):
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        if (
-            not hasattr(kwargs.get("instance"), "application")
-            or kwargs["instance"].application is None
-        ):
+        if not hasattr(kwargs.get("instance"), "application") or kwargs["instance"].application is None:
             if "instance" not in kwargs or kwargs["instance"] is None:
                 kwargs["instance"] = self.model()
             kwargs["instance"].application = self.application
@@ -1968,7 +1894,9 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
             create_notification(
                 recipient=job_offer.company.user,
                 title="Napló hitelesítve (Hallgató)",
-                message=f"{user_name} hallgató hitelesítette a(z) {log.date} napi naplóbejegyzését. Kérjük, írd alá te is!",
+                message=(
+                    f"{user_name} hallgató hitelesítette a(z) {log.date} napi naplóbejegyzését. Kérjük, írd alá te is!"
+                ),
                 category="info",
                 link=reverse(
                     EMPLOYER_INTERNSHIP_LOGS_URL_NAME,
@@ -1981,7 +1909,10 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
                 create_notification(
                     recipient=coord,
                     title="Napló aláírva (Hallgató)",
-                    message=f"{log.application.student.user.get_full_name() or log.application.student.user.username} hallgató aláírt egy naplóbejegyzést ({log.date}).",
+                    message=(
+                        f"{log.application.student.user.get_full_name() or log.application.student.user.username} "
+                        f"hallgató aláírt egy naplóbejegyzést ({log.date})."
+                    ),
                     category="info",
                     link=reverse(
                         COORDINATOR_INTERNSHIP_LOGS_URL_NAME,
@@ -2007,7 +1938,11 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
                 create_notification(
                     recipient=coord,
                     title="Napló aláírva (Munkáltató)",
-                    message=f"A munkáltató aláírt egy naplóbejegyzést ({log.date}) {log.application.student.user.get_full_name() or log.application.student.user.username} hallgatóhoz.",
+                    message=(
+                        f"A munkáltató aláírt egy naplóbejegyzést ({log.date}) "
+                        f"{log.application.student.user.get_full_name() or log.application.student.user.username} "
+                        f"hallgatóhoz."
+                    ),
                     category="info",
                     link=reverse(
                         COORDINATOR_INTERNSHIP_LOGS_URL_NAME,
@@ -2032,9 +1967,7 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
         session_data = request.session.get(f"auth_code_{log_id}")
 
         if not session_data:
-            return False, JsonResponse(
-                {"success": False, "message": "Nem található érvényes kód. Kérj újat!"}
-            )
+            return False, JsonResponse({"success": False, "message": "Nem található érvényes kód. Kérj újat!"})
 
         # Lejárt-e az idő?
         # Is the time up?
@@ -2083,8 +2016,7 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
         # Jogosultság ellenőrzése
         # Authorization check
         is_student = (
-            hasattr(request.user, "student_profile")
-            and log.application.student == request.user.student_profile
+            hasattr(request.user, "student_profile") and log.application.student == request.user.student_profile
         )
         is_employer = (
             hasattr(request.user, "company_profile")
@@ -2092,9 +2024,7 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
         )
 
         if not (is_student or is_employer):
-            return JsonResponse(
-                {"error": "Nincs jogosultságod ehhez a bejegyzéshez."}, status=403
-            )
+            return JsonResponse({"error": "Nincs jogosultságod ehhez a bejegyzéshez."}, status=403)
 
         # Brute-force kizárás esetén új kód sem kérhető
         # In the event of a brute-force lockout, a new code cannot be requested.
@@ -2113,8 +2043,10 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
         # We generate a 6-digit code
         auth_code = str(random.randint(100000, 999999))
 
-        # Eltároljuk a session-ben a kódhoz tartozó log ID-t és a lejárati időt (20 másodperc = kb. 25-öt hagyunk hálózati késéssel)
-        # We store the log ID associated with the code and the expiration time (20 seconds = approx. 25 seconds for network delay) in the session
+        # Eltároljuk a session-ben a kódhoz tartozó log ID-t és a lejárati időt
+        # (20 másodperc = kb. 25-öt hagyunk hálózati késéssel)
+        # We store the log ID associated with the code and the expiration time
+        # (20 seconds = approx. 25 seconds for network delay) in the session
         expire_at = timezone.now() + timezone.timedelta(seconds=25)
 
         request.session[f"auth_code_{log_id}"] = {
@@ -2131,8 +2063,7 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
         submitted_code = request.POST.get("code")
 
         is_student = (
-            hasattr(request.user, "student_profile")
-            and log.application.student == request.user.student_profile
+            hasattr(request.user, "student_profile") and log.application.student == request.user.student_profile
         )
         is_employer = (
             hasattr(request.user, "company_profile")
@@ -2219,16 +2150,12 @@ class EmployerInternshipLogListView(CompanyRequiredMixin, ListView):
 
     def get_queryset(self):
         self.application = get_object_or_404(
-            Application.objects.select_related(
-                "student__user", "student__study_program", "job_offer"
-            ),
+            Application.objects.select_related("student__user", "student__study_program", "job_offer"),
             pk=self.kwargs["application_id"],
             job_offer__company=self.request.user.company_profile,
             status=Application.StatusChoices.ACCEPTED,
         )
-        return InternshipLog.objects.filter(application=self.application).order_by(
-            "-date", "-created_at"
-        )
+        return InternshipLog.objects.filter(application=self.application).order_by("-date", "-created_at")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -2260,9 +2187,7 @@ class CoordinatorInternshipLogListView(CoordinatorRequiredMixin, ListView):
 
     def get_queryset(self):
         self.application = get_object_or_404(
-            Application.objects.select_related(
-                "student__user", "student__study_program", "job_offer__company"
-            ),
+            Application.objects.select_related("student__user", "student__study_program", "job_offer__company"),
             pk=self.kwargs["application_id"],
             status=Application.StatusChoices.ACCEPTED,
         )
@@ -2270,9 +2195,7 @@ class CoordinatorInternshipLogListView(CoordinatorRequiredMixin, ListView):
         # Jogosultság ellenőrzése: láthatja a jóváhagyó, a felelős koordinátor, illetve ezek delegált helyettesítője
         # Authorization check: visible to the approver, the responsible coordinator, and their delegated substitutes
         approver = getattr(self.application.job_offer, "approved_by", None)
-        responsible_coordinator = getattr(
-            self.application.job_offer, "coordinator", None
-        )
+        responsible_coordinator = getattr(self.application.job_offer, "coordinator", None)
         allowed = False
 
         for authority_user in [approver, responsible_coordinator]:
@@ -2283,11 +2206,7 @@ class CoordinatorInternshipLogListView(CoordinatorRequiredMixin, ListView):
                 break
 
             authority_profile = getattr(authority_user, "coordinator_profile", None)
-            if (
-                authority_profile
-                and self.request.user.coordinator_profile
-                in authority_profile.delegates.all()
-            ):
+            if authority_profile and self.request.user.coordinator_profile in authority_profile.delegates.all():
                 allowed = True
                 break
 
@@ -2299,13 +2218,9 @@ class CoordinatorInternshipLogListView(CoordinatorRequiredMixin, ListView):
             allowed = True
 
         if not allowed:
-            raise PermissionDenied(
-                "Nincs jogosultságod ennek a gyakorlati naplónak a megtekintéséhez."
-            )
+            raise PermissionDenied("Nincs jogosultságod ennek a gyakorlati naplónak a megtekintéséhez.")
 
-        return InternshipLog.objects.filter(application=self.application).order_by(
-            "-date", "-created_at"
-        )
+        return InternshipLog.objects.filter(application=self.application).order_by("-date", "-created_at")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -2326,16 +2241,14 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
     """
 
     def post(self, request, application_id):
-        application = get_object_or_404(
-            Application, pk=application_id, status=Application.StatusChoices.ACCEPTED
-        )
+        application = get_object_or_404(Application, pk=application_id, status=Application.StatusChoices.ACCEPTED)
 
-        # Jogosultság ellenőrzése: lezárhatja a jóváhagyó, a felelős koordinátor, illetve ezek delegált helyettesítője.
-        # Authorization check: can be closed by the approver, the responsible coordinator, or their delegated substitute.
+        # Jogosultság ellenőrzése: lezárhatja a jóváhagyó, a felelős koordinátor,
+        # illetve ezek delegált helyettesítője.
+        # Authorization check: can be closed by the approver, the responsible coordinator,
+        # or their delegated substitute.
         if not hasattr(request.user, "coordinator_profile"):
-            return HttpResponseForbidden(
-                "Nincs jogosultságod lezárni ezt a gyakorlatot."
-            )
+            return HttpResponseForbidden("Nincs jogosultságod lezárni ezt a gyakorlatot.")
 
         approver = getattr(application.job_offer, "approved_by", None)
         responsible_coordinator = getattr(application.job_offer, "coordinator", None)
@@ -2349,11 +2262,7 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
                 break
 
             authority_profile = getattr(authority_user, "coordinator_profile", None)
-            if (
-                authority_profile
-                and request.user.coordinator_profile
-                in authority_profile.delegates.all()
-            ):
+            if authority_profile and request.user.coordinator_profile in authority_profile.delegates.all():
                 allowed = True
                 break
 
@@ -2362,9 +2271,7 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
                 request,
                 "Nincs jogosultságod a gyakorlat lezárására (nem te vagy a jóváhagyó, illetve nem vagy a delegáltja).",
             )
-            return redirect(
-                COORDINATOR_INTERNSHIP_LOGS_URL_NAME, application_id=application_id
-            )
+            return redirect(COORDINATOR_INTERNSHIP_LOGS_URL_NAME, application_id=application_id)
 
         comment = request.POST.get("coordinator_comment", "")
         closure_reason = request.POST.get("closure_reason", "")
@@ -2380,7 +2287,10 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
         create_notification(
             recipient=application.student.user,
             title="Gyakorlat lezárva",
-            message=f"A(z) '{application.job_offer.title}' pozíción végzett szakmai gyakorlatodat a koordinátor lezárta és hitelesítette.",
+            message=(
+                f"A(z) '{application.job_offer.title}' pozíción végzett szakmai "
+                f"gyakorlatodat a koordinátor lezárta és hitelesítette."
+            ),
             category="success",
             link=reverse(
                 STUDENT_INTERNSHIP_LOGS_URL_NAME,
@@ -2393,7 +2303,9 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
         create_notification(
             recipient=application.job_offer.company.user,
             title="Gyakorlat lezárva",
-            message=f"A(z) '{application.job_offer.title}' pozícióhoz kapcsolódó szakmai gyakorlatot a koordinátor lezárta.",
+            message=(
+                f"A(z) '{application.job_offer.title}' pozícióhoz kapcsolódó szakmai gyakorlatot a koordinátor lezárta."
+            ),
             category="info",
             link=reverse(
                 EMPLOYER_INTERNSHIP_LOGS_URL_NAME,
@@ -2405,9 +2317,7 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
         # We will notify the student and the company contact person by email (if an address has been set up)
         student_email = getattr(application.student.user, "email", None)
         employer_user = getattr(application.job_offer.company, "user", None)
-        employer_email = (
-            getattr(employer_user, "email", None) if employer_user else None
-        )
+        employer_email = getattr(employer_user, "email", None) if employer_user else None
 
         subject = f"Gyakorlat lezárva: {application.job_offer.title}"
         student_notification = (
@@ -2419,7 +2329,8 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
 
         employer_notification = (
             f"Tisztelt {application.job_offer.company.company_name},\n\n"
-            f"A(z) '{application.job_offer.title}' pozícióhoz kapcsolódó gyakorlati napló véglegesítésre került a koordinátor által.\n"
+            f"A(z) '{application.job_offer.title}' pozícióhoz kapcsolódó gyakorlati "
+            f"napló véglegesítésre került a koordinátor által.\n"
             f"Hallgató: {application.student.user.get_full_name()} ({application.student.user.username})\n"
             f"Megjegyzés: {comment}\n\n"
             "Köszönjük,\nEdu_Jobs csapata"
@@ -2431,22 +2342,14 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
         # Instead, we log what notifications would be sent (simulated).
         logger = logging.getLogger(__name__)
         if student_email:
-            logger.info(
-                "Simulated notification to student %s: %s", student_email, subject
-            )
+            logger.info("Simulated notification to student %s: %s", student_email, subject)
             logger.debug("Student notification content: %s", student_notification)
         if employer_email:
-            logger.info(
-                "Simulated notification to employer %s: %s", employer_email, subject
-            )
+            logger.info("Simulated notification to employer %s: %s", employer_email, subject)
             logger.debug("Employer notification content: %s", employer_notification)
 
-        messages.success(
-            request, "A szakmai gyakorlati napló sikeresen lezárva és hitelesítve lett!"
-        )
-        return redirect(
-            COORDINATOR_INTERNSHIP_LOGS_URL_NAME, application_id=application_id
-        )
+        messages.success(request, "A szakmai gyakorlati napló sikeresen lezárva és hitelesítve lett!")
+        return redirect(COORDINATOR_INTERNSHIP_LOGS_URL_NAME, application_id=application_id)
 
 
 class InternshipLogPDFPrintView(LoginRequiredMixin, View):
@@ -2465,9 +2368,7 @@ class InternshipLogPDFPrintView(LoginRequiredMixin, View):
         # Explicit munkamenet ellenőrzés: ha lejárt, hitelesítés nélkül nem nyomtathat
         # Explicit session check: if expired, cannot print without authentication
         if not request.user.is_authenticated:
-            return HttpResponseForbidden(
-                "Hitelesítésed lejárt! Kérjük, jelentkezz be újra a nyomtatáshoz."
-            )
+            return HttpResponseForbidden("Hitelesítésed lejárt! Kérjük, jelentkezz be újra a nyomtatáshoz.")
 
         application = get_object_or_404(
             Application.objects.select_related(
@@ -2482,13 +2383,9 @@ class InternshipLogPDFPrintView(LoginRequiredMixin, View):
 
         # Jogosultság ellenőrzése
         # Authorization check
-        is_student = (
-            hasattr(request.user, "student_profile")
-            and application.student == request.user.student_profile
-        )
+        is_student = hasattr(request.user, "student_profile") and application.student == request.user.student_profile
         is_employer = (
-            hasattr(request.user, "company_profile")
-            and application.job_offer.company == request.user.company_profile
+            hasattr(request.user, "company_profile") and application.job_offer.company == request.user.company_profile
         )
         is_coordinator = hasattr(request.user, "coordinator_profile")
 
@@ -2547,9 +2444,7 @@ class InternshipLogPDFPrintView(LoginRequiredMixin, View):
         # PDF GENERÁLÁS: Itt már True-ra állítjuk az export jelzőt
         # PDF GENERATION: Set the export flag to True
         context["is_pdf_export"] = True
-        html_string = render(
-            request, "internships/internship_log_print.html", context
-        ).content.decode("utf-8")
+        html_string = render(request, "internships/internship_log_print.html", context).content.decode("utf-8")
 
         # 2. Védelem beállítása: A tulajdonosi jelszó a hallgató Neptun kódja (kisbetűs!!)
         # 2. Protection: The owner password is the student's Neptun code (lowercase!!)
@@ -2567,9 +2462,7 @@ class InternshipLogPDFPrintView(LoginRequiredMixin, View):
             "/Producer": "WeasyPrint + pypdf",
         }
 
-        pdf_file = generate_protected_pdf(
-            html_string, password=password, metadata=metadata
-        )
+        pdf_file = generate_protected_pdf(html_string, password=password, metadata=metadata)
 
         response = FileResponse(pdf_file, content_type="application/pdf")
         response["Content-Disposition"] = f'inline; filename="{pdf_filename}"'
@@ -2607,9 +2500,7 @@ class VolunteerAsCoordinatorView(CoordinatorRequiredMixin, View):
         ).exists()
 
         if existing_request:
-            messages.warning(
-                request, "Már létezik függőben lévő kérelmed erre a pozícióra."
-            )
+            messages.warning(request, "Már létezik függőben lévő kérelmed erre a pozícióra.")
             return redirect(EMPLOYER_PROFILE_DETAIL_URL_NAME, pk=job_offer.company.pk)
 
         # Létrehozzuk a kérelmet
@@ -2617,7 +2508,8 @@ class VolunteerAsCoordinatorView(CoordinatorRequiredMixin, View):
         CoordinatorRequest.objects.create(
             job_offer=job_offer,
             requester=request.user,
-            current_reviewer=request.user,  # Kezdetben saját magát értesíti, de ez lehet más is  # Initially, it notifies itself, but it could be someone else
+            current_reviewer=request.user,  # Kezdetben saját magát értesíti, de ez lehet más is
+            # Initially, it notifies itself, but it could be someone else
             status=CoordinatorRequest.StatusChoices.PENDING,
         )
 
@@ -2683,7 +2575,10 @@ class AcceptCoordinatorRequestView(CoordinatorRequiredMixin, View):
         create_notification(
             recipient=coord_request.requester,
             title="Koordinátori kérelem elfogadva",
-            message=f"A(z) '{coord_request.job_offer.title}' pozícióra vonatkozó koordinátori vállalásodat a rendszer elfogadta.",
+            message=(
+                f"A(z) '{coord_request.job_offer.title}' pozícióra vonatkozó "
+                f"koordinátori vállalásodat a rendszer elfogadta."
+            ),
             category="success",
             link=reverse(COORDINATOR_DASHBOARD_URL_NAME),
         )
@@ -2694,16 +2589,20 @@ class AcceptCoordinatorRequestView(CoordinatorRequiredMixin, View):
         )
         # Minden egyéb pending kérelem erre a pozícióra "elkelt" státuszt kap
         # All other pending applications for this position will be given "filled" status
-        CoordinatorRequest.objects.filter(
-            job_offer=job_offer, status=CoordinatorRequest.StatusChoices.PENDING
-        ).exclude(pk=coord_request.pk).update(
+        CoordinatorRequest.objects.filter(job_offer=job_offer, status=CoordinatorRequest.StatusChoices.PENDING).exclude(
+            pk=coord_request.pk
+        ).update(
             status=CoordinatorRequest.StatusChoices.WITHDRAWN,
             resolved_at=timezone.now(),
         )
 
         messages.success(
             request,
-            f"Sikeresen elfogadtad a kérelmet! {coord_request.requester.get_full_name() or coord_request.requester.username} lett a pozíció koordinátora.",
+            (
+                f"Sikeresen elfogadtad a kérelmet! "
+                f"{coord_request.requester.get_full_name() or coord_request.requester.username} "
+                f"lett a pozíció koordinátora."
+            ),
         )
         return redirect(COORDINATOR_DASHBOARD_URL_NAME)
 
@@ -2748,7 +2647,10 @@ class RejectCoordinatorRequestView(CoordinatorRequiredMixin, View):
         create_notification(
             recipient=coord_request.requester,
             title="Koordinátori kérelem elutasítva",
-            message=f"A(z) '{coord_request.job_offer.title}' pozícióra vonatkozó koordinátori vállalásodat elutasították. Indoklás: {rejection_reason}",
+            message=(
+                f"A(z) '{coord_request.job_offer.title}' pozícióra vonatkozó koordinátori "
+                f"vállalásodat elutasították. Indoklás: {rejection_reason}"
+            ),
             category="danger",
             link=reverse(COORDINATOR_DASHBOARD_URL_NAME),
         )
@@ -2790,9 +2692,7 @@ class ForwardCoordinatorRequestView(CoordinatorRequiredMixin, View):
         forward_reason = request.POST.get("forward_reason", "").strip()
 
         if not new_reviewer_id:
-            messages.error(
-                request, "Válassz ki egy koordinátort, akinek továbbítod a kérelmet."
-            )
+            messages.error(request, "Válassz ki egy koordinátort, akinek továbbítod a kérelmet.")
             return redirect(COORDINATOR_DASHBOARD_URL_NAME)
 
         user_model = get_user_model()
@@ -2812,9 +2712,7 @@ class ForwardCoordinatorRequestView(CoordinatorRequiredMixin, View):
         # Továbbítás
         # Forwarding
         coord_request.current_reviewer = new_reviewer
-        coord_request.rejection_reason = (
-            f"Továbbítva: {forward_reason}" if forward_reason else "Továbbítva"
-        )
+        coord_request.rejection_reason = f"Továbbítva: {forward_reason}" if forward_reason else "Továbbítva"
         coord_request.status = (
             CoordinatorRequest.StatusChoices.PENDING
         )  # Marad pending, csak új reviewer  # Remains pending, only new reviewer
@@ -2825,7 +2723,11 @@ class ForwardCoordinatorRequestView(CoordinatorRequiredMixin, View):
         create_notification(
             recipient=coord_request.requester,
             title="Kérelem továbbítva",
-            message=f"A(z) '{coord_request.job_offer.title}' pozícióra vonatkozó koordinátori kérelmedet továbbították egy másik koordinátornak ({new_reviewer.get_full_name() or new_reviewer.username}).",
+            message=(
+                f"A(z) '{coord_request.job_offer.title}' pozícióra vonatkozó koordinátori "
+                f"kérelmedet továbbították egy másik koordinátornak "
+                f"({new_reviewer.get_full_name() or new_reviewer.username})."
+            ),
             category="info",
             link=reverse(COORDINATOR_DASHBOARD_URL_NAME),
         )
@@ -2859,9 +2761,7 @@ class NotificationListView(LoginRequiredMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        return Notification.objects.filter(
-            recipient=self.request.user, is_deleted=False
-        ).order_by("-created_at")
+        return Notification.objects.filter(recipient=self.request.user, is_deleted=False).order_by("-created_at")
 
 
 @method_decorator(csrf_exempt, name="dispatch")
@@ -2872,9 +2772,7 @@ class MarkAllNotificationsReadView(LoginRequiredMixin, View):
     """
 
     def post(self, request):
-        Notification.objects.filter(
-            recipient=request.user, is_read=False, is_deleted=False
-        ).update(is_read=True)
+        Notification.objects.filter(recipient=request.user, is_read=False, is_deleted=False).update(is_read=True)
         return JsonResponse({"success": True})
 
 
@@ -2886,9 +2784,7 @@ class MarkNotificationReadView(LoginRequiredMixin, View):
     """
 
     def post(self, request, pk):
-        notification = get_object_or_404(
-            Notification, pk=pk, recipient=request.user, is_deleted=False
-        )
+        notification = get_object_or_404(Notification, pk=pk, recipient=request.user, is_deleted=False)
         notification.is_read = True
         notification.save()
         return JsonResponse({"success": True})
@@ -2901,9 +2797,7 @@ class NotificationUnreadCountView(LoginRequiredMixin, View):
     """
 
     def get(self, request):
-        count = Notification.objects.filter(
-            recipient=request.user, is_read=False, is_deleted=False
-        ).count()
+        count = Notification.objects.filter(recipient=request.user, is_read=False, is_deleted=False).count()
         return JsonResponse({"count": count})
 
 
@@ -2915,9 +2809,7 @@ class DeleteNotificationView(LoginRequiredMixin, View):
     """
 
     def post(self, request, pk):
-        notification = get_object_or_404(
-            Notification, pk=pk, recipient=request.user, is_deleted=False
-        )
+        notification = get_object_or_404(Notification, pk=pk, recipient=request.user, is_deleted=False)
         notification.is_deleted = True
         notification.save()
         return JsonResponse({"success": True})
@@ -2938,9 +2830,7 @@ class CompanyOnboardingListView(StudentRequiredMixin, ListView):
     context_object_name = "onboardings"
 
     def get_queryset(self):
-        return CompanyOnboarding.objects.filter(
-            student=self.request.user.student_profile
-        )
+        return CompanyOnboarding.objects.filter(student=self.request.user.student_profile)
 
 
 class CompanyOnboardingCreateView(StudentRequiredMixin, CreateView):
@@ -2970,7 +2860,10 @@ class CompanyOnboardingCreateView(StudentRequiredMixin, CreateView):
             create_notification(
                 recipient=coord.user,
                 title="Új hallgatói cég-propozíció!",
-                message=f"{self.request.user.get_full_name() or self.request.user.username} új gyakorlati helyet javasolt: {onboarding.company_name}",
+                message=(
+                    f"{self.request.user.get_full_name() or self.request.user.username} "
+                    f"új gyakorlati helyet javasolt: {onboarding.company_name}"
+                ),
                 category="info",
                 link=reverse(COORDINATOR_ONBOARDING_LIST_URL_NAME),
             )
@@ -3009,16 +2902,17 @@ class CoordinatorCompanyOnboardingActionView(CoordinatorRequiredMixin, View):
 
         if action == "approve":
             onboarding.status = CompanyOnboarding.StatusChoices.APPROVED
-            messages.success(
-                request, f"A(z) {onboarding.company_name} kérelmét jóváhagytad."
-            )
+            messages.success(request, f"A(z) {onboarding.company_name} kérelmét jóváhagytad.")
 
             # Értesítés a diáknak
             # Notification to the student
             create_notification(
                 recipient=onboarding.student.user,
                 title="Cég propozíció jóváhagyva",
-                message=f"A(z) {onboarding.company_name} regisztrációs kérelmedet egy koordinátor jóváhagyta. Hamarosan felvesszük velük a kapcsolatot.",
+                message=(
+                    f"A(z) {onboarding.company_name} regisztrációs kérelmedet egy "
+                    f"koordinátor jóváhagyta. Hamarosan felvesszük velük a kapcsolatot."
+                ),
                 category="success",
             )
         elif action == "reject":
@@ -3028,16 +2922,16 @@ class CoordinatorCompanyOnboardingActionView(CoordinatorRequiredMixin, View):
 
             onboarding.status = CompanyOnboarding.StatusChoices.REJECTED
             onboarding.rejection_reason = reason
-            messages.warning(
-                request, f"A(z) {onboarding.company_name} kérelmét elutasítottad."
-            )
+            messages.warning(request, f"A(z) {onboarding.company_name} kérelmét elutasítottad.")
 
             # Értesítés a diáknak
             # Notification to the student
             create_notification(
                 recipient=onboarding.student.user,
                 title="Cég propozíció elutasítva",
-                message=f"A(z) {onboarding.company_name} regisztrációs kérelmedet sajnos elutasították. Indoklás: {reason}",
+                message=(
+                    f"A(z) {onboarding.company_name} regisztrációs kérelmedet sajnos elutasították. Indoklás: {reason}"
+                ),
                 category="danger",
             )
 

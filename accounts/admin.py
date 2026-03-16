@@ -85,13 +85,9 @@ class CustomUserAdmin(UserAdmin):
     list_filter = ("user_type", "is_active", "is_staff", "is_deleted")
     search_fields = ("username", "email")
 
-    fieldsets = UserAdmin.fieldsets + (
-        ("Extra Fields", {"fields": ("user_type", "phone_number", "is_deleted")}),
-    )
+    fieldsets = UserAdmin.fieldsets + (("Extra Fields", {"fields": ("user_type", "phone_number", "is_deleted")}),)
 
-    add_fieldsets = UserAdmin.add_fieldsets + (
-        ("Extra Fields", {"fields": ("user_type", "phone_number")}),
-    )
+    add_fieldsets = UserAdmin.add_fieldsets + (("Extra Fields", {"fields": ("user_type", "phone_number")}),)
 
     def get_inline_instances(self, request, obj=None):
         if not obj:

@@ -20,18 +20,10 @@ from FAKER_TOOLS.job_faker import generate_fake_job_offers
 from FAKER_TOOLS.user_faker import sample_users
 from internships.models import JobOffer
 
-DEFAULT_ADMIN_PASSWORD = os.environ.get(
-    "EDUJOBS_ADMIN_PASSWORD", "82EduJobs85"
-)
-DEFAULT_STUDENT_PASSWORD = os.environ.get(
-    "EDUJOBS_STUDENT_PASSWORD", "82stdpasswd85"
-)
-DEFAULT_COORDINATOR_PASSWORD = os.environ.get(
-    "EDUJOBS_COORDINATOR_PASSWORD", "82coordpasswd85"
-)
-DEFAULT_COMPANY_PASSWORD = os.environ.get(
-    "EDUJOBS_COMPANY_PASSWORD", "82companypasswd85"
-)
+DEFAULT_ADMIN_PASSWORD = os.environ.get("EDUJOBS_ADMIN_PASSWORD", "82EduJobs85")
+DEFAULT_STUDENT_PASSWORD = os.environ.get("EDUJOBS_STUDENT_PASSWORD", "82stdpasswd85")
+DEFAULT_COORDINATOR_PASSWORD = os.environ.get("EDUJOBS_COORDINATOR_PASSWORD", "82coordpasswd85")
+DEFAULT_COMPANY_PASSWORD = os.environ.get("EDUJOBS_COMPANY_PASSWORD", "82companypasswd85")
 
 
 class Command(BaseCommand):
@@ -78,14 +70,8 @@ class Command(BaseCommand):
         # HU: Kitöröljük a régieket a biztonság kedvéért, de a clean kapcsoló is elég
         # EN: We delete the old ones for safety, but the clean switch is enough
         JobOffer.objects.all().delete()
-        coordinators_qs = User.objects.filter(
-            user_type__code="coordinator"
-        ).order_by(
-            "id"
-        )
-        generate_fake_job_offers(
-            CompanyProfile, JobOffer, PostalCode, coordinators_qs, count=30
-        )
+        coordinators_qs = User.objects.filter(user_type__code="coordinator").order_by("id")
+        generate_fake_job_offers(CompanyProfile, JobOffer, PostalCode, coordinators_qs, count=30)
 
     def _create_lookup_data(self):
         self.stdout.write("Creating lookup tables (UserType, StudyMode, etc.)...")
@@ -177,9 +163,7 @@ class Command(BaseCommand):
             postal_code = None
 
             if "postal_code" in user_data:
-                postal_code = PostalCode.objects.filter(
-                    code=user_data["postal_code"]
-                ).first()
+                postal_code = PostalCode.objects.filter(code=user_data["postal_code"]).first()
 
             if not postal_code:
                 # Random valid postal code from DB that does NOT have the '1187' code
@@ -190,16 +174,10 @@ class Command(BaseCommand):
                 StudentProfile.objects.create(
                     user=user,
                     study_mode=StudyMode.objects.get(name=user_data["study_mode_code"]),
-                    degree_level=DegreeLevel.objects.get(
-                        name=user_data["degree_level_name"]
-                    ),
-                    study_program=StudyProgram.objects.get(
-                        name=user_data["study_program_name"]
-                    ),
+                    degree_level=DegreeLevel.objects.get(name=user_data["degree_level_name"]),
+                    study_program=StudyProgram.objects.get(name=user_data["study_program_name"]),
                     postal_code=postal_code,
-                    graduation_year=user_data.get(
-                        "graduation_year", random.randint(2026, 2030)
-                    ),
+                    graduation_year=user_data.get("graduation_year", random.randint(2026, 2030)),
                 )
 
             elif user_type.code == "coordinator":

@@ -11,7 +11,7 @@
 # en: Line length (PEP 8 recommendation)
 # line-length = 100
 
-line-length = 88
+line-length = 120
 
 [tool.ruff.lint]
 # hu: Aktív szabálycsoportok (C: kódminőség, E: stílus, F: alapvető logikai hibák, I: importok)
