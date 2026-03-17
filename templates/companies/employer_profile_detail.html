@@ -17,7 +17,7 @@
                     <p class="text-muted mb-1 small">
                         <i class="bi bi-geo-alt"></i>
                         {% if company.postal_code %}
-                            {{ company.postal_code.city.name }}, {{ company.postal_code.code }}
+                            {{ company.postal_code.code }}, {{ company.postal_code.city.name }}
                         {% else %}
                             Nincs megadva helyszín
                         {% endif %}
@@ -104,10 +104,38 @@
                                         {% else %}
                                             <a href="{% url 'internships:joboffer_detail' job.pk %}" class="btn btn-sm btn-outline-primary">Részletek</a>
                                         {% endif %}
-                                        {% if job.pk in applied_job_ids %}
-                                            <span class="badge bg-success rounded-pill shadow-sm">
-                                                <i class="bi bi-check-circle"></i> Jelentkezve
-                                            </span>
+                                        {% if job.user_application_status %}
+                                            {% if job.user_application_status == 'called' %}
+                                                <span class="badge bg-info text-dark rounded-pill shadow-sm">
+                                                    <i class="bi bi-telephone-fill"></i> Behívva
+                                                </span>
+                                            {% elif job.user_application_status == 'reserved' %}
+                                                <span class="badge bg-primary rounded-pill shadow-sm">
+                                                    <i class="bi bi-bookmark-star-fill"></i> Tartalékolt
+                                                </span>
+                                            {% elif job.user_application_status == 'accepted' %}
+                                                {% if job.user_application_closed %}
+                                                    <span class="badge bg-secondary rounded-pill shadow-sm">
+                                                        <i class="bi bi-check-all"></i> Lezárva
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge bg-success rounded-pill shadow-sm text-white">
+                                                        <i class="bi bi-star-fill"></i> Elfogadva
+                                                    </span>
+                                                {% endif %}
+                                            {% elif job.user_application_status == 'withdrawn_auto' %}
+                                                <span class="badge bg-secondary rounded-pill shadow-sm">
+                                                    <i class="bi bi-info-circle-fill"></i> Visszavonva (Másik miatt)
+                                                </span>
+                                            {% elif job.user_application_status == 'rejected' %}
+                                                <span class="badge bg-danger rounded-pill shadow-sm">
+                                                    <i class="bi bi-x-circle-fill"></i> Elutasítva
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-warning text-dark rounded-pill shadow-sm">
+                                                    <i class="bi bi-check-circle"></i> Jelentkezve
+                                                </span>
+                                            {% endif %}
                                         {% endif %}
                                     </div>
                                 </div>

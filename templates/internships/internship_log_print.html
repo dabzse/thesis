@@ -143,24 +143,6 @@
 
                 <h6 class="fw-bold mb-3">Hiányzó feltételek:</h6>
                 <ul class="list-unstyled mb-0">
-                    {% if not has_logs and not application.coordinator_approved %}
-                        <li class="mb-2">
-                            <i class="bi bi-x-circle-fill text-danger me-2"></i>
-                            <span class="text-danger fw-bold">Nincs rögzített naplóbejegyzés</span>
-                        </li>
-                    {% endif %}
-                    {% if not all_student_signed %}
-                        <li class="mb-2">
-                            <i class="bi bi-x-circle-fill text-danger me-2"></i>
-                            <span class="text-danger fw-bold">Nem minden napló hallgató által hitelesítve</span>
-                        </li>
-                    {% endif %}
-                    {% if not all_employer_signed %}
-                        <li class="mb-2">
-                            <i class="bi bi-x-circle-fill text-danger me-2"></i>
-                            <span class="text-danger fw-bold">Nem minden napló munkáltató által hitelesítve</span>
-                        </li>
-                    {% endif %}
                     {% if not application.coordinator_approved %}
                         <li class="mb-2">
                             <i class="bi bi-x-circle-fill text-danger me-2"></i>
@@ -192,7 +174,7 @@
 {% if not is_pdf_export %}
 <script>
     // Biztonsági ellenőrzés: nyomtatást csak akkor engedélyezünk, ha minden feltétel teljesül
-    {% if not all_student_signed or not all_employer_signed or not application.coordinator_approved %}
+    {% if not application.coordinator_approved %}
     document.addEventListener('DOMContentLoaded', function() {
         const securityModal = new bootstrap.Modal(document.getElementById('securityWarningModal'));
 
@@ -218,7 +200,7 @@
 
 {% if not is_pdf_export %}
 <div class="text-center mt-4 mb-4 no-print">
-    {% if all_student_signed and all_employer_signed and application.coordinator_approved %}
+    {% if application.coordinator_approved %}
         <a id="printBtn" class="btn btn-primary fw-bold px-5 py-3 shadow border" href="?export=pdf">
             <i class="bi bi-file-earmark-pdf me-2"></i> Hivatalos napló generálása (PDF)
         </a>
@@ -226,17 +208,14 @@
             A gombra kattintva a rendszer legenerálja a jelszóval védett, hitelesített PDF dokumentumot.
         </div>
     {% else %}
-        <button class="btn btn-secondary fw-bold px-5 py-3 shadow border" disabled title="A nyomtatás csak teljes hitelesítés után érhető el">
-            <i class="bi bi-lock-fill me-2"></i> Nyomtatás letiltva
+        <button class="btn btn-secondary fw-bold px-5 py-3 shadow border" disabled title="A nyomtatás csak a koordinátori lezárás után érhető el">
+            <i class="bi bi-lock-fill me-2"></i> Nyomtatás letiltva (Folyamatban)
         </button>
         <div class="alert alert-warning mt-3 mx-auto warning-box">
-            <h6 class="fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-1"></i> Biztonsági követelmény</h6>
-            <p class="mb-2 small">A PDF nyomtatás/mentés csak akkor érhető el, ha az alábbi feltételek MIND teljesülnek:</p>
+            <h6 class="fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-1"></i> Dokumentum véglegesítése szükséges</h6>
+            <p class="mb-2 small">A PDF nyomtatás/mentés csak akkor érhető el, ha a koordinátor lezárta és hitelesítette a gyakorlatot.</p>
             <ul class="small mb-0 text-start">
-                <li>{% if has_logs or application.coordinator_approved %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle-fill text-danger"></i>{% endif %} Van rögzített naplóbejegyzés (Vagy lezárva)</li>
-                <li>{% if all_student_signed %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle-fill text-danger"></i>{% endif %} Minden napló hallgató által hitelesítve</li>
-                <li>{% if all_employer_signed %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle-fill text-danger"></i>{% endif %} Minden napló munkáltató által hitelesítve</li>
-                <li>{% if application.coordinator_approved %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle-fill text-danger"></i>{% endif %} Koordinátor lezárta a gyakorlatot</li>
+                <li><i class="bi bi-info-circle text-primary"></i> A hiányzó aláírások (hallgató/mentor) mellett is lezárható a gyakorlat a koordinátor által, ha az indokolt.</li>
             </ul>
         </div>
     {% endif %}
@@ -420,17 +399,21 @@
             </td>
             <td class="w-33p sig-cell-R">
                 <div class="sig-label-margin">
-                    <span class="fw-bold fs-6">Tantárgyfelelős / Koordinátor</span>
-                    {% if not application.coordinator_approved %}
+                    {% if application.coordinator_approved %}
+                        <span class="fw-bold fs-6">
+                            {% if application.coordinator_approved_by.get_full_name %}{{ application.coordinator_approved_by.get_full_name }}{% else %}{{ application.coordinator_approved_by.username }}{% endif %}
+                        </span>
+                    {% else %}
+                        <span class="fw-bold fs-6">Tantárgyfelelős / Koordinátor</span>
                         <br><small class="text-danger fst-italic fs-075">(még nem hitelesítette)</small>
                     {% endif %}
                 </div>
                 <div class="doc-border-top pt-2">
                     {% if application.coordinator_approved %}
-                        <small class="text-muted d-block fw-bold">Rendszerben jóváhagyva:</small><br>
+                        <small class="text-muted d-block fw-bold">Intézményi jóváhagyás:</small><br>
                         <small class="text-muted fs-075">{{ application.coordinator_approved_at|date:"Y. m. d. H:i" }}</small>
                     {% else %}
-                        <small class="text-muted d-block fw-bold">Intézményi jóváhagyás</small>
+                        <small class="text-muted d-block fw-bold">Várakozás koordinátorra</small>
                     {% endif %}
                 </div>
             </td>

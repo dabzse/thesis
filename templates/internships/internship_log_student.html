@@ -12,12 +12,20 @@
         <a href="{% url 'internships:student_application_list' %}" class="btn btn-outline-secondary me-2">
             <i class="bi bi-arrow-left me-1"></i> Vissza
         </a>
-        <a href="{% url 'internships:internship_log_print' application.id %}" target="_blank" class="btn btn-outline-danger shadow-sm me-2" title="Nyomtatható PDF / Üres sablon">
-            <i class="bi bi-file-earmark-pdf-fill"></i>
+        {% if application.coordinator_approved %}
+        <a href="{% url 'internships:internship_log_print' application.id %}" target="_blank" class="btn btn-outline-danger shadow-sm me-2" title="Nyomtatható szakmai gyakorlati napló">
+            <i class="bi bi-file-earmark-pdf-fill"></i> Nyomtatás
         </a>
+        {% else %}
+        <button type="button" class="btn btn-outline-secondary me-2" disabled title="A napló csak a koordinátori lezárás után nyomtatható">
+            <i class="bi bi-file-earmark-pdf-fill"></i> Nyomtatás
+        </button>
+        {% endif %}
+        {% if not application.coordinator_approved %}
         <a href="{% url 'internships:student_internship_log_create' application.id %}" class="btn btn-primary shadow-sm">
             <i class="bi bi-plus-circle me-1"></i> Új bejegyzés
         </a>
+        {% endif %}
     </div>
 </div>
 
@@ -81,16 +89,24 @@
                             {% endif %}
                         </td>
                         <td class="text-end pe-4">
-                            {% if not log.employer_signed and not log.student_signed %}
-                                <a href="{% url 'internships:student_internship_log_update' log.id %}" class="btn btn-sm btn-outline-primary">
-                                    <i class="bi bi-pencil-square"></i>
-                                </a>
-                                <!-- Aláírás gomb modal hívással -->
-                                <button type="button" class="btn btn-sm btn-primary ms-1" data-bs-toggle="modal" data-bs-target="#signatureModal" data-log-id="{{ log.id }}">
-                                    <i class="bi bi-vector-pen"></i> Aláírás
-                                </button>
+                            {% if not application.coordinator_approved %}
+                                {% if not log.employer_signed and not log.student_signed %}
+                                    <a href="{% url 'internships:student_internship_log_update' log.id %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+                                    <!-- Aláírás gomb modal hívással -->
+                                    <button type="button" class="btn btn-sm btn-primary ms-1" data-bs-toggle="modal" data-bs-target="#signatureModal" data-log-id="{{ log.id }}">
+                                        <i class="bi bi-vector-pen"></i> Aláírás
+                                    </button>
+                                {% else %}
+                                    <span class="text-muted small">
+                                        <i class="bi bi-lock-fill"></i> Lezárva
+                                    </span>
+                                {% endif %}
                             {% else %}
-                                <span class="text-muted small"><i class="bi bi-lock-fill"></i> Lezárva</span>
+                                <span class="text-muted small" title="A gyakorlatot a koordinátor lezárta">
+                                    <i class="bi bi-lock-fill"></i> Lezárt gyakorlat
+                                </span>
                             {% endif %}
                         </td>
                     </tr>

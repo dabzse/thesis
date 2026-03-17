@@ -44,8 +44,10 @@
         {% if user.is_authenticated and max_active_applications and active_applications_count is not None %}
             <div class="alert alert-info shadow-sm mb-4 border-0">
                 <h5 class="alert-heading text-primary"><i class="bi bi-info-circle-fill me-2"></i>Jelentkezési információk</h5>
-                {% if user.student_profile.has_accepted_application %}
-                    <p class="mb-0 text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Téged már felvettek egy pozícióra! Nem jelentkezhetsz további állásokra.</p>
+                {% if has_active_internship %}
+                    <p class="mb-0 text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Jelenleg van egy folyamatban lévő szakmai gyakorlatod! Amíg nincs lezárva vagy el nem éred a kívánt óraszámot, nem jelentkezhetsz további állásokra.</p>
+                {% elif has_accepted_application %}
+                    <p class="mb-0 text-info fw-bold"><i class="bi bi-info-circle-fill me-1"></i> Már van teljesített szakmai gyakorlatod, de jelentkezhetsz továbbiakra is, ha a szabályzat engedi.</p>
                 {% elif active_applications_count == 0 %}
                     <p class="mb-0">Összesen maximum <strong>{{ max_active_applications }}</strong> helyen lehet aktív a jelentkezésed. Ez azt jelenti, ha valahol elutasítanak, akkor jelentkezhetsz helyette máshová (a rendszer jelzi, hogy honnan utasítottak el, indoklással), ha pedig elfogadnak, akkor a rendszer automatikusan lejelentkeztet az összes többiről. Te magad nem tudod visszavonni a jelentkezésed. Úgyhogy csak okosan! Ész a fejbe!</p>
                 {% elif active_applications_count < max_active_applications %}
@@ -79,6 +81,22 @@
                             <p class="card-text text-truncate desc-truncate">
                                 {{ job.description }}
                             </p>
+
+                            {% if is_coordinator %}
+                                <div class="mt-3 bg-light p-2 rounded border-start border-4 {% if job.accepted_count >= job.available_positions %}border-danger{% else %}border-success{% endif %}">
+                                    <div class="d-flex justify-content-between align-items-center small">
+                                        <span class="text-muted"><i class="bi bi-people-fill me-1"></i> Foglalt helyek:</span>
+                                        <span class="fw-bold {% if job.accepted_count >= job.available_positions %}text-danger{% else %}text-success{% endif %}">
+                                            {{ job.accepted_count }} / {{ job.available_positions }}
+                                        </span>
+                                    </div>
+                                    {% if not job.is_active %}
+                                        <div class="mt-1 small text-secondary">
+                                            <i class="bi bi-eye-slash-fill me-1"></i> Inaktív (hallgató lejelentkeztetve)
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
                         </div>
                         <div class="card-footer bg-white border-top-0 d-flex justify-content-between align-items-center">
                             <small class="text-muted">Feladva: {{ job.created_at|date:"Y-m-d" }}</small>
@@ -94,9 +112,15 @@
                                         <i class="bi bi-bookmark-star-fill"></i> Tartalékolt
                                     </span>
                                 {% elif job.user_application_status == 'accepted' %}
-                                    <span class="badge bg-success rounded-pill shadow-sm">
-                                        <i class="bi bi-star-fill"></i> Elfogadva
-                                    </span>
+                                    {% if job.user_application_closed %}
+                                        <span class="badge bg-secondary rounded-pill shadow-sm">
+                                            <i class="bi bi-check-all"></i> Lezárva
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-success rounded-pill shadow-sm">
+                                            <i class="bi bi-star-fill"></i> Elfogadva
+                                        </span>
+                                    {% endif %}
                                 {% elif job.user_application_status == 'withdrawn_auto' %}
                                     <span class="badge bg-secondary rounded-pill shadow-sm">
                                         <i class="bi bi-info-circle-fill"></i> Lejelentkeztetve

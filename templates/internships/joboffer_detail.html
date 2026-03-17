@@ -52,6 +52,11 @@
                             <i class="bi bi-people-fill"></i> Helyek: {{ filled_positions }}/{{ job.available_positions }} foglalt
                             </span>
                         {% endif %}
+                        {% if not job.is_active and is_coordinator %}
+                            <span class="badge bg-secondary fs-6 shadow-sm ms-2">
+                                <i class="bi bi-eye-slash-fill"></i> Inaktív (hallgató lejelentkeztetve)
+                            </span>
+                        {% endif %}
                     </div>
                     {% if is_full %}
                         <div class="alert alert-warning py-2 small mb-3 shadow-sm border-0">
@@ -88,6 +93,7 @@
                             <p class="mb-0">Az alábbi gomb megnyomásával kiajánlhatod ezt a pozíciót valamelyik diáknak. A diák értesítést kap a kiajánlásról és egy közvetlen hivatkozást kap erre az adatlapra.</p>
                         </div>
 
+                        {% if job.is_active %}
                         <form method="post" action="{% url 'internships:recommend_job' job.pk %}" class="row g-3 justify-content-center px-lg-5">
                             {% csrf_token %}
                             <div class="col-md-8">
@@ -104,6 +110,12 @@
                                 </button>
                             </div>
                         </form>
+                        {% else %}
+                            <div class="alert alert-warning mb-0 border-0 shadow-sm mx-lg-5">
+                                <i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>
+                                <strong>Ez a hirdetés jelenleg inaktív</strong>, ezért nem lehet hallgatókat ajánlani hozzá.
+                            </div>
+                        {% endif %}
                     {% elif user.user_type.code == 'student' %}
                         {% if has_applied %}
                             {% if application_status == 'called' %}
@@ -127,15 +139,37 @@
                                     </a>
                                 </div>
                             {% elif application_status == 'accepted' %}
-                                <div class="alert alert-success d-inline-block px-5 py-3 mb-0 shadow-sm w-100">
-                                    <i class="bi bi-star-fill fs-5"></i>
-                                    <h5 class="alert-heading mt-2">Ide vettek fel!</h5>
-                                    <p class="mb-0">Gratulálunk, a cég téged választott erre a pozícióra.</p>
-                                    <hr>
-                                    <a href="{% url 'internships:student_application_list' %}" class="btn btn-outline-success btn-sm mt-2">
-                                        Tovább a jelentkezéseimhez
-                                    </a>
-                                </div>
+                                {% if application.coordinator_approved %}
+                                    <div class="alert alert-secondary d-inline-block px-5 py-3 mb-0 shadow-sm w-100">
+                                        <i class="bi bi-check-all fs-4 mb-2"></i>
+                                        <h5 class="alert-heading fw-bold">Szakmai gyakorlat lezárva</h5>
+                                        <p class="mb-0">Ezt a gyakorlatot a koordinátor már hitelesítette és véglegesen lezárta.</p>
+                                        <hr>
+                                        <a href="{% url 'internships:student_internship_logs' application.id %}" class="btn btn-outline-secondary btn-sm mt-2 text-dark fw-bold">
+                                            Vissza a munkaplóhoz
+                                        </a>
+                                    </div>
+                                {% elif application.is_completed %}
+                                    <div class="alert alert-info d-inline-block px-5 py-3 mb-0 shadow-sm w-100">
+                                        <i class="bi bi-award-fill fs-5"></i>
+                                        <h5 class="alert-heading mt-2">Gyakorlat teljesítve!</h5>
+                                        <p class="mb-0">Elérted a szükséges óraszámot. A gyakorlatod most koordinátori jóváhagyásra vár.</p>
+                                        <hr>
+                                        <a href="{% url 'internships:student_internship_logs' application.id %}" class="btn btn-outline-info btn-sm mt-2 text-dark">
+                                            Vissza a munkaplóhoz
+                                        </a>
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-success d-inline-block px-5 py-3 mb-0 shadow-sm w-100">
+                                        <i class="bi bi-star-fill fs-5"></i>
+                                        <h5 class="alert-heading mt-2">Ide vettek fel!</h5>
+                                        <p class="mb-0">Gratulálunk, a cég téged választott erre a pozícióra.</p>
+                                        <hr>
+                                        <a href="{% url 'internships:student_application_list' %}" class="btn btn-outline-success btn-sm mt-2">
+                                            Tovább a jelentkezéseimhez
+                                        </a>
+                                    </div>
+                                {% endif %}
                             {% elif application_status == 'withdrawn_auto' %}
                                 <div class="alert alert-info d-inline-block px-5 py-3 mb-0 shadow-sm w-100">
                                     <i class="bi bi-info-circle-fill fs-5"></i>
@@ -181,8 +215,10 @@
                             {# Jelentkezési limit infó #}
                             {% if active_applications_count is not None and max_active_applications %}
                                 <div class="alert alert-info text-start small mb-3 border-0">
-                                    {% if has_accepted_application %}
-                                        <strong class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Téged már felvettek egy pozícióra!</strong> Most nem jelentkezhetsz további pozícióra.
+                                    {% if has_active_internship %}
+                                        <strong class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Jelenleg van egy folyamatban lévő szakmai gyakorlatod!</strong> Amíg nincs lezárva vagy el nem éred a kívánt óraszámot, nem jelentkezhetsz további állásokra.
+                                    {% elif has_accepted_application %}
+                                        <strong class="text-info"><i class="bi bi-info-circle-fill me-1"></i> Már van teljesített szakmai gyakorlatod.</strong> Úgy tűnik, újra jelentkezhetsz, ha szükséges.
                                     {% elif active_applications_count == 0 %}
                                         <strong class="text-primary"><i class="bi bi-info-circle-fill me-1"></i> Fontos:</strong> Összesen maximum {{ max_active_applications }} pozícióra lehet aktív a jelentkezésed. Ez azt jelenti, ha valahol elutasítanak, akkor jelentkezhetsz helyette máshová (a rendszer jelzi, hogy honnan utasítottak el, indoklással), ha pedig elfogadnak, akkor a rendszer automatikusan lejelentkeztet az összes többiről. Te magad nem tudod visszavonni a jelentkezésed. Úgyhogy csak okosan! Ész a fejbe!
                                     {% elif active_applications_count < max_active_applications %}
@@ -196,7 +232,7 @@
                             <form method="post" action="{% url 'internships:apply_for_job' job.pk %}">
                                 {% csrf_token %}
                                     <button type="submit" class="btn btn-primary btn-lg shadow fw-bold px-5 w-100 p-3"
-                                        {% if active_applications_count >= max_active_applications or has_accepted_application %}disabled{% endif %}
+                                        {% if active_applications_count >= max_active_applications or has_active_internship %}disabled{% endif %}
                                         data-confirm="Biztosan jelentkezel erre az állásra? Ezt a műveletet később nem vonhatod vissza (a profilod automatikusan továbbításra kerül a cégnek).">
                                     <i class="bi bi-send"></i> Jelentkezés leadása
                                 </button>

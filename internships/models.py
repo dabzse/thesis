@@ -142,6 +142,33 @@ class JobOffer(models.Model):
         return f"{self.title} - {self.company.company_name}"
 
 
+# Relevancia kulcsszavak az IT matchmaking logikához
+# Relevance keyword constants for matching logic
+IT_PROGRAM_KEYWORDS = [
+    "informatikus",
+    "informatika",
+    "programtervező",
+    "szoftver",
+    "rendszergazda",
+]
+IT_JOB_KEYWORDS = [
+    "fejlesztő",
+    "developer",
+    "dev",
+    "mérnök",
+    "engineer",
+    "tesztelő",
+    "adminisztrátor",
+    "cyber",
+    "data",
+    "programozó",
+    "coder",
+    "webdesign",
+    "hálózat",
+    "network",
+]
+
+
 class Application(models.Model):
     """
     Hallgatói jelentkezés egy hirdetésre.
@@ -194,6 +221,15 @@ class Application(models.Model):
 
     coordinator_approved_at = models.DateTimeField(null=True, blank=True, verbose_name="Véglegesítés ideje")
 
+    coordinator_approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="approved_applications",
+        verbose_name="Véglegesítette (Koordinátor)",
+    )
+
     coordinator_comment = models.TextField(blank=True, verbose_name="Koordinátori záró megjegyzés")
 
     closure_reason = models.CharField(
@@ -233,13 +269,58 @@ class Application(models.Model):
         super().save(*args, **kwargs)
 
     @property
+    def total_verified_hours(self):
+        """
+        HU: Az összes, munkáltató által már hitelesített óra.
+        EN: Total hours already verified by the employer.
+        """
+        return self.internship_logs.filter(employer_signed=True).aggregate(
+            total=models.Sum("hours_worked")
+        )["total"] or 0
+
+    @property
+    def is_completed(self):
+        """
+        HU: A gyakorlat lezártnak tekinthető, ha a koordinátor lezárta,
+            VAGY ha megvan a szükséges óraszám munkáltatói hitelesítéssel.
+        EN: The internship can be considered completed if the coordinator closed it,
+            OR if the required hours are met with employer verification.
+        """
+        if self.coordinator_approved:
+            return True
+        
+        # Ha nincs meg az összes szükséges óra, akkor még nem lezárt (hacsak nem koordinátori döntés)
+        # If all necessary hours are not available, it is not yet closed (unless it is a coordinator's decision)
+        required = self.student.required_internship_hours
+        return self.total_verified_hours >= required
+
+    @property
     def detailed_status_display(self):
         """
         HU: Kiegészített státusz megjelenítés, ami figyelembe veszi a lezártságot is
         EN: Extended status display that also takes finalization into account
         """
-        if self.status == self.StatusChoices.ACCEPTED and self.coordinator_approved:
-            return "Lezárva (Teljesítve)"
+        if self.status == self.StatusChoices.ACCEPTED:
+            if self.coordinator_approved:
+                # Csak akkor "Teljesítve", ha tényleg megvan a szükséges óraszám.
+                # Only "Fulfilled" if the required hours are actually met.
+                required = self.student.required_internship_hours
+                if self.total_verified_hours >= required:
+                    return "Lezárva (Teljesítve)"
+
+                # Speciális eset: Ha a koordinátor "Teljesítve"-vel zárta le, de nincs meg az óra,
+                # akkor a feliratban jelezzük, hogy valójában nem teljesített / hiányos.
+                if self.closure_reason == self.ClosureReasonChoices.COMPLETED:
+                    return "Lezárva (Nem teljesített)"
+
+                # Egyéb okok esetén mutassuk a választott okot
+                reason_label = self.get_closure_reason_display()
+                if reason_label:
+                    return f"Lezárva ({reason_label})"
+                return "Lezárva"
+            
+            if self.is_completed:
+                return "Teljesítve (Hitelesítve)"
         return self.get_status_display()
 
     def __str__(self):
@@ -290,11 +371,19 @@ class InternshipLog(models.Model):
         if getattr(self, "application_id", None) is not None:
             if self.application.status != Application.StatusChoices.ACCEPTED:
                 raise ValidationError("Naplóbejegyzést csak 'Elfogadva' státuszú jelentkezéshez lehet rögzíteni.")
+            if self.application.coordinator_approved:
+                raise ValidationError(
+                    "Lezárt gyakorlathoz nem lehet új naplóbejegyzést rögzíteni vagy meglévőt módosítani."
+                )
         if self.hours_worked is not None:
             if self.hours_worked > 8:
-                raise ValidationError({"hours_worked": "A napi ledolgozott órák száma nem haladhatja meg a 8 órát."})
+                raise ValidationError(
+                    {"hours_worked": "A napi ledolgozott órák száma nem haladhatja meg a 8 órát."}
+                )
             if self.hours_worked < 0.5:
-                raise ValidationError({"hours_worked": "A napi ledolgozott órák száma minimum 0.5 óra."})
+                raise ValidationError(
+                    {"hours_worked": "A napi ledolgozott órák száma minimum 0.5 óra."}
+                )
 
     def save(self, *args, **kwargs):
         self.full_clean()

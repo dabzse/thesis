@@ -64,6 +64,8 @@ from .forms import (
     JobOfferTransferForm,
 )
 from .models import (
+    IT_JOB_KEYWORDS,
+    IT_PROGRAM_KEYWORDS,
     Application,
     CompanyOnboarding,
     CoordinatorRequest,
@@ -100,29 +102,40 @@ ACTIVE_REVIEW_APPLICATION_STATUSES = [
     Application.StatusChoices.RESERVED,
 ]
 
-# Relevancia kulcsszavak az IT matchmaking logikához
-# Relevance keyword constants for matching logic
-IT_PROGRAM_KEYWORDS = [
-    "informatikus",
-    "informatika",
-    "programtervező",
-    "szoftver",
-    "rendszergazda",
-]
-IT_JOB_KEYWORDS = [
-    "fejlesztő",
-    "developer",
-    "mérnök",
-    "engineer",
-    "tesztelő",
-    "adminisztrátor",
-    "cyber",
-    "data",
-    "programozó",
-    "coder",
-    "webdesig",
-    "hálózat",
-]
+
+def is_coordinator_authorized_for_application(user, application):
+    """
+    hu: Ellenőrzi, hogy a koordinátor jogosult-e kezelni az adott jelentkezést (gyakorlatot).
+        Figyelembe veszi a rekurzív (láncolt) delegálást is.
+    en: Checks if the coordinator is authorized to manage the given application (internship).
+        Takes recursive (chained) delegation into account.
+    """
+    if not hasattr(user, "coordinator_profile"):
+        return False
+
+    approver = getattr(application.job_offer, "approved_by", None)
+    responsible_coordinator = getattr(application.job_offer, "coordinator", None)
+
+    # Az összes rendelt felelőst és azok rekurzív delegáltjait ellenőrizzük
+    # We check all assigned responsible persons and their recursive delegates
+    authorities = []
+    if responsible_coordinator:
+        authorities.append(responsible_coordinator)
+    if approver:
+        authorities.append(approver)
+
+    if not authorities:
+        return False
+
+    for auth_user in authorities:
+        if user == auth_user:
+            return True
+        auth_profile = getattr(auth_user, "coordinator_profile", None)
+        if auth_profile and user.coordinator_profile in auth_profile.get_recursive_delegates():
+            return True
+
+    return False
+
 
 
 class CompanyRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -326,7 +339,8 @@ class JobOfferCreateView(CompanyRequiredMixin, CreateView):
                 recipient=coord,
                 title="Új hirdetés moderálásra vár",
                 message=(
-                    f"A(z) {self.request.user.company_profile.name} új hirdetést hozott létre: '{form.instance.title}'."
+                    f"A(z) {self.request.user.company_profile.company_name} "
+                    f"új hirdetést hozott létre: '{form.instance.title}'."
                 ),
                 category="warning",
                 link=reverse(MODERATION_DETAIL_URL_NAME, kwargs={"pk": form.instance.pk}),
@@ -350,43 +364,46 @@ class JobOfferUpdateView(CompanyRequiredMixin, UpdateView):
     def form_valid(self, form):
         job_offer = self.get_object()
         has_applications = Application.objects.filter(job_offer=job_offer).exists()
+        # HU: Ha a hirdetés elutasított (nem aktív és nincs jóváhagyva)
+        # EN: If the job offer is rejected (not active and not approved)
+        is_rejected = not job_offer.is_active and not job_offer.is_approved
 
-        if has_applications:
-            # 1. Lekérjük a "függőben" jelentkezéseket
-            # 1. We request pending applications
-            pending_apps = Application.objects.filter(job_offer=job_offer, status=Application.StatusChoices.PENDING)
-
-            # Üzenet beállítása
-            # Message settings
-            for app in pending_apps:
-                app.status = Application.StatusChoices.MODIFIED_OFFER
-                app.rejection_reason = (
-                    "A hirdetés feltételei jelentősen módosultak, ezért a korábbi jelentkezésed "
-                    "automatikusan visszavonásra került. Kérjük, vizsgáld felül az új feltételeket, "
-                    "és ha még mindig aktuális, jelentkezz újra az új hirdetésre!"
-                )
-                app.save()
-
-                # Értesítés a hallgatónak
-                # Notification to student
-                create_notification(
-                    recipient=app.student.user,
-                    title="Jelentkezés visszavonva (Hirdetés módosult)",
-                    message=(
-                        f"A(z) '{job_offer.title}' hirdetés jelentősen módosult, ezért jelentkezésedet "
-                        f"a rendszer visszavonta. Kérjük, nézd meg az új feltételeket!"
-                    ),
-                    category="warning",
-                    link=reverse(JOBOFFER_DETAIL_URL_NAME, kwargs={"pk": job_offer.pk}),
+        if has_applications or is_rejected:
+            if has_applications:
+                # 1. Lekérjük a "függőben" jelentkezéseket
+                # 1. We request pending applications
+                pending_apps = Application.objects.filter(
+                    job_offer=job_offer, status=Application.StatusChoices.PENDING
                 )
 
-            # (E-mail küldése a diákoknak és a koordinátornak később beköthető ide a Django mail modullal)
-            # (Sending emails to students and the coordinator can be added later using the Django mail module)
+                # Üzenet beállítása
+                # Message settings
+                for app in pending_apps:
+                    app.status = Application.StatusChoices.MODIFIED_OFFER
+                    app.rejection_reason = (
+                        "A hirdetés feltételei jelentősen módosultak, ezért a korábbi jelentkezésed "
+                        "automatikusan visszavonásra került. Kérjük, vizsgáld felül az új feltételeket, "
+                        "és ha még mindig aktuális, jelentkezz újra az új hirdetésre!"
+                    )
+                    app.save()
+
+                    # Értesítés a hallgatónak
+                    # Notification to student
+                    create_notification(
+                        recipient=app.student.user,
+                        title="Jelentkezés visszavonva (Hirdetés módosult)",
+                        message=(
+                            f"A(z) '{job_offer.title}' hirdetés jelentősen módosult, ezért jelentkezésedet "
+                            f"a rendszer visszavonta. Kérjük, nézd meg az új feltételeket!"
+                        ),
+                        category="warning",
+                        link=reverse(JOBOFFER_DETAIL_URL_NAME, kwargs={"pk": job_offer.pk}),
+                    )
 
             # 3. Eredeti modell visszaállítása memóriában az eredeti állapotra a form mentése előtt,
-            # hogy az adatbázisban is érintetlen maradjon az archiváláshoz.
+            # hogy az adatbázisban is érintetlen maradjon az archiváláshoz/elutasítva spóroláshoz.
             # 3. Restore the original model in memory to its original state before saving the form
-            # so that it remains intact in the database for archiving.
+            # so that it remains intact in the database for archive/rejection tracking.
             old_job_offer = JobOffer.objects.get(pk=job_offer.pk)
             old_job_offer.is_active = False
             old_job_offer.save()
@@ -403,13 +420,33 @@ class JobOfferUpdateView(CompanyRequiredMixin, UpdateView):
             new_job_offer.approved_at = None
             new_job_offer.save()
 
-            messages.warning(
-                self.request,
-                (
+            # Értesítés a koordinátoroknak (mint az új létrehozásnál)
+            # Notify coordinators (as in create view)
+            coordinators = get_user_model().objects.filter(user_type__code="coordinator")
+            for coord in coordinators:
+                create_notification(
+                    recipient=coord,
+                    title="Új hirdetés (módosítás/újraküldés) moderálásra vár",
+                    message=(
+                        f"A(z) {self.request.user.company_profile.company_name} "
+                        f"új hirdetést küldött be: '{new_job_offer.title}'."
+                    ),
+                    category="warning",
+                    link=reverse(MODERATION_DETAIL_URL_NAME, kwargs={"pk": new_job_offer.pk}),
+                )
+
+            if has_applications:
+                msg = (
                     "A hirdetésen már voltak jelentkezők, így azt archiváltuk és lejelentkeztettük őket. "
                     "Egy teljesen új hirdetést hoztunk létre az adataiddal, ami koordinátori jóváhagyásra vár."
-                ),
-            )
+                )
+            else:
+                msg = (
+                    "Mivel ez a hirdetés korábban elutasított állapotban volt, nem felülírtuk, "
+                    "hanem egy teljesen új hirdetést hoztunk létre, ami újra koordinátori jóváhagyásra vár."
+                )
+
+            messages.warning(self.request, msg)
             return redirect(self.success_url)
 
         messages.success(self.request, "Az álláshirdetés sikeresen frissítve!")
@@ -440,10 +477,11 @@ class ApplicationCreateView(StudentRequiredMixin, View):
         job_offer = get_object_or_404(JobOffer, pk=pk, is_active=True)
         student_profile = request.user.student_profile
 
-        if student_profile.has_accepted_application:
+        if student_profile.has_active_internship:
             messages.error(
                 request,
-                "Téged már felvettek egy pozícióra! Nem jelentkezhetsz további állásokra.",
+                "Jelenleg van egy folyamatban lévő (elfogadott) szakmai gyakorlatod! "
+                "Amíg az nincs lezárva vagy nem teljesítetted az óraszámot, nem jelentkezhetsz további állásokra.",
             )
             return redirect(next_url)
 
@@ -540,7 +578,9 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
             # Koordinátor vagy admin esetén minden jóváhagyott pozíciót láthatunk kiajánláshoz
             # For coordinators or admins, we can see all approved positions for recommendations
             self.company_jobs = JobOffer.objects.filter(is_active=True, is_approved=True)
-            is_it_company = False  # Nincs automatikus szűrés
+            # A koordinátoroknak nem akarunk alapértelmezett szakos szűrést (látniuk kell mindenkit)
+            # We don't want default program filtering for coordinators (they should see everyone)
+            is_it_company = None
             company = None
 
         # Ha a felhasználó nem kért konkrét szűrést, és nem az "összes" nézetet akarja
@@ -632,7 +672,7 @@ class StudentBrowseView(CompanyOrCoordinatorRequiredMixin, ListView):
         show_all = self.request.GET.get("all") == "1"
         has_search_or_filter = self.request.GET.get("program") or self.request.GET.get("q")
 
-        if not show_all and not has_search_or_filter:
+        if not show_all and not has_search_or_filter and is_it_company is not None:
             it_student_filter = Q()
             for kw in IT_PROGRAM_KEYWORDS:
                 it_student_filter |= Q(study_program__name__icontains=kw)
@@ -843,11 +883,39 @@ class StudentJobOfferListView(CanBrowseInternshipsMixin, ListView):
     paginate_by = 12
 
     def get_queryset(self):
-        # Alapból csak az aktív (jelentkezhető) és jóváhagyott pozíciók
-        # Only active (available) and approved positions by default
+        # Alapból az aktív és jóváhagyott pozíciók,
+        # VAGY amikre a hallgatónak már van "Elfogadva" státuszú jelentkezése
+        # (hogy lássa akkor is ha a cég időközben deaktiválta - pl. módosítás miatt)
+        # Active and approved positions by default,
+        # OR those for which the student already has an "Accepted" application
+        # (so they can see it even if the company has deactivated it in the meantime - e.g. due to modification)
+        user = self.request.user
+        base_filter = Q(is_active=True, is_approved=True)
+
+        if user.is_authenticated:
+            # Koordinátorok és adminok az összes jóváhagyott pozíciót láthatják,
+            # akkor is ha inaktívak (pl. beteltek/archiváltak)
+            # Coordinators and admins can see all approved positions,
+            # even if inactive (e.g. filled/archived)
+            if user.user_type.code == "coordinator" or user.is_superuser:
+                base_filter = Q(is_approved=True)
+            elif hasattr(user, "student_profile"):
+                base_filter |= Q(
+                    applications__student=user.student_profile,
+                    applications__status=Application.StatusChoices.ACCEPTED
+                )
+
         queryset = (
-            JobOffer.objects.filter(is_active=True, is_approved=True)
+            JobOffer.objects.filter(base_filter)
             .select_related("company", "postal_code", "postal_code__city")
+            .annotate(
+                accepted_count=Count(
+                    "applications",
+                    filter=Q(applications__status=Application.StatusChoices.ACCEPTED),
+                    distinct=True,
+                )
+            )
+            .distinct()
             .order_by("-created_at")
         )
 
@@ -867,20 +935,36 @@ class StudentJobOfferListView(CanBrowseInternshipsMixin, ListView):
                 it_filter |= Q(title__icontains=kw)
 
             if is_it_student:
-                # IT szakos csak IT munkákat lát (IT-exclusive view)
-                queryset = queryset.filter(it_filter)
+                # IT szakos csak IT munkákat lát VAGY amire már elfogadták
+                # IT specialized students see IT jobs OR those where they are already accepted
+                queryset = queryset.filter(
+                    it_filter
+                    | Q(
+                        applications__student=user.student_profile,
+                        applications__status=Application.StatusChoices.ACCEPTED,
+                    )
+                ).distinct()
             else:
-                # Nem IT szakos nem lát IT munkákat (pl. pedagógus a tanári állásokat látja)
-                # Non-IT specialists do not see IT jobs (e.g., teachers see teaching positions).
-                queryset = queryset.exclude(it_filter)
+                # Nem IT szakos nem lát IT munkákat, KIVÉVE amire már elfogadták
+                # Non-IT specialists do not see IT jobs EXCEPT those where they are already accepted
+                queryset = queryset.filter(
+                    ~it_filter
+                    | Q(
+                        applications__student=user.student_profile,
+                        applications__status=Application.StatusChoices.ACCEPTED,
+                    )
+                ).distinct()
 
             # A hallgató jelentkezésének konkrét státuszának lekérése a gyakorlatra vonatkozóan
             # Checking the specific status of the student's application for the internship
 
-            student_app_status = Application.objects.filter(
+            student_app_query = Application.objects.filter(
                 student=self.request.user.student_profile, job_offer_id=OuterRef("pk")
-            ).values("status")[:1]
-            queryset = queryset.annotate(user_application_status=Subquery(student_app_status))
+            )
+            queryset = queryset.annotate(
+                user_application_status=Subquery(student_app_query.values("status")[:1]),
+                user_application_closed=Subquery(student_app_query.values("coordinator_approved")[:1]),
+            )
 
         # Keresés kulcsszó alapján (cím vagy leírás)
         # Search by keyword (Title or Description)
@@ -912,6 +996,7 @@ class StudentJobOfferListView(CanBrowseInternshipsMixin, ListView):
 
             context["max_active_applications"] = settings.MAX_ACTIVE_APPLICATIONS
             context["has_accepted_application"] = self.request.user.student_profile.has_accepted_application
+            context["has_active_internship"] = self.request.user.student_profile.has_active_internship
             if current_semester:
                 context["active_applications_count"] = Application.objects.filter(
                     student=self.request.user.student_profile,
@@ -933,6 +1018,10 @@ class StudentJobOfferListView(CanBrowseInternshipsMixin, ListView):
                 ).count()
         else:
             context["active_applications_count"] = 0
+            
+        context["is_coordinator"] = self.request.user.is_authenticated and (
+            self.request.user.user_type.code == "coordinator" or self.request.user.is_superuser
+        )
         return context
 
 
@@ -952,6 +1041,7 @@ class StudentJobOfferDetailView(CanBrowseInternshipsMixin, View):
             "has_applied": False,
             "application_status": None,
             "has_accepted_application": False,
+            "has_active_internship": False,
             "active_applications_count": 0,
         }
 
@@ -972,6 +1062,7 @@ class StudentJobOfferDetailView(CanBrowseInternshipsMixin, View):
         ]
 
         student_data["has_accepted_application"] = user.student_profile.has_accepted_application
+        student_data["has_active_internship"] = user.student_profile.has_active_internship
         if current_semester:
             student_data["active_applications_count"] = Application.objects.filter(
                 student=user.student_profile,
@@ -996,13 +1087,23 @@ class StudentJobOfferDetailView(CanBrowseInternshipsMixin, View):
             status=Application.StatusChoices.ACCEPTED,
         )
 
+        # AH: Új: Ne ajánljuk ki azt, aki már kapott meghívót erre a pozícióra
+        # AH: New: Don't recommend someone who already received an invitation for this position
+        existing_invitations = JobOfferInvitation.objects.filter(
+            student=OuterRef("pk"),
+            job_offer=job_offer
+        )
+
         is_it_job = any(kw.lower() in job_offer.title.lower() for kw in IT_JOB_KEYWORDS)
 
         it_program_filter = Q()
         for kw in IT_PROGRAM_KEYWORDS:
             it_program_filter |= Q(study_program__name__icontains=kw)
 
-        students_qs = StudentProfile.objects.annotate(has_accepted=Exists(accepted_apps)).filter(has_accepted=False)
+        students_qs = StudentProfile.objects.annotate(
+            has_accepted=Exists(accepted_apps),
+            already_invited=Exists(existing_invitations)
+        ).filter(has_accepted=False, already_invited=False)
 
         if is_it_job:
             eligible_students = students_qs.filter(it_program_filter)
@@ -1011,12 +1112,51 @@ class StudentJobOfferDetailView(CanBrowseInternshipsMixin, View):
 
         return eligible_students.select_related("user", "study_program").order_by("user__last_name", "user__first_name")
 
+    def _get_job_offer_queryset(self):
+        """
+        hu: Segédmetódus a hirdetések szűrt lekérdezéséhez (koordinátorok mindent, diákok csak az engedélyezettet).
+        en: Helper method for filtered job offer query (coordinators see everything, students only approved).
+        """
+        user = self.request.user
+        base_filter = Q(is_active=True, is_approved=True)
+
+        # Koordinátor és admin mindent láthat
+        # Coordinator and admin can see everything
+        if user.is_authenticated and (user.user_type.code == "coordinator" or user.is_superuser):
+            return JobOffer.objects.select_related("company", "postal_code", "postal_code__city")
+
+        # Diákoknak a ListView-val megegyező szűrési logika
+        # Filtering logic for students identical to ListView
+        if user.is_authenticated and hasattr(user, "student_profile"):
+            base_filter |= Q(
+                applications__student=user.student_profile,
+                applications__status=Application.StatusChoices.ACCEPTED
+            )
+
+        queryset = JobOffer.objects.select_related(
+            "company", "postal_code", "postal_code__city"
+        ).filter(base_filter)
+
+        # Matchmaking szűrés diákoknak
+        # Matchmaking filtering for students
+        if user.is_authenticated and hasattr(user, "student_profile"):
+            student_program = user.student_profile.study_program.name.lower()
+            is_it_student = any(kw in student_program for kw in IT_PROGRAM_KEYWORDS)
+
+            it_filter = Q()
+            for kw in IT_JOB_KEYWORDS:
+                it_filter |= Q(title__icontains=kw)
+
+            if is_it_student:
+                queryset = queryset.filter(it_filter)
+            else:
+                queryset = queryset.exclude(it_filter)
+
+        return queryset.distinct()
+
     def get(self, request, pk):
-        job_offer = get_object_or_404(
-            JobOffer.objects.select_related("company", "postal_code", "postal_code__city"),
-            pk=pk,
-            is_active=True,
-        )
+        queryset = self._get_job_offer_queryset()
+        job_offer = get_object_or_404(queryset, pk=pk)
 
         is_coordinator = request.user.is_authenticated and request.user.user_type.code == "coordinator"
         current_semester = Semester.objects.filter(is_current=True).first()
@@ -1024,7 +1164,9 @@ class StudentJobOfferDetailView(CanBrowseInternshipsMixin, View):
         # Adatok lekérése segédmetódusokkal
         # Fetching data using helper methods
         student_ctx = self._get_student_context(request.user, job_offer)
-        eligible_students = self._get_eligible_students_for_job(job_offer, current_semester) if is_coordinator else None
+        eligible_students = None
+        if is_coordinator:
+            eligible_students = self._get_eligible_students_for_job(job_offer, current_semester)
 
         filled_positions = Application.objects.filter(
             job_offer=job_offer, status=Application.StatusChoices.ACCEPTED
@@ -1053,6 +1195,10 @@ class RecommendJobView(CoordinatorRequiredMixin, View):
 
     def post(self, request, pk):
         job_offer = get_object_or_404(JobOffer, pk=pk, is_approved=True)
+
+        if not job_offer.is_active:
+            messages.error(request, "Inaktív hirdetéshez nem lehet hallgatót ajánlani.")
+            return redirect(JOBOFFER_DETAIL_URL_NAME, pk=pk)
         student_id = request.POST.get("student_id")
         if not student_id:
             messages.warning(request, "Nincs kiválasztva hallgató.")
@@ -1220,13 +1366,14 @@ class UpdateApplicationStatusView(CompanyRequiredMixin, View):
 
     def _handle_accepted_status(self, application):
         """
-        hu: ACCEPTED státusz esetén visszavonja a diák többi jelentkezését a félévben.
-        en: In case of ACCEPTED status, it withdraws the student's other applications in the semester.
+        hu: ACCEPTED státusz esetén visszavonja a diák többi jelentkezését.
+        en: In case of ACCEPTED status, it withdraws the student's other applications.
         """
-        if application.status == Application.StatusChoices.ACCEPTED and application.semester:
+        if application.status == Application.StatusChoices.ACCEPTED:
+            # Minden bírálat alatt álló egyéb jelentkezés keresése (globálisan, nem csak féléven belül)
+            # Find all other pending applications (globally, not just within a semester)
             other_apps = Application.objects.filter(
                 student=application.student,
-                semester=application.semester,
                 status__in=[
                     Application.StatusChoices.PENDING,
                     Application.StatusChoices.CALLED,
@@ -1311,25 +1458,24 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
         else:
             selected_semester = semester_list.filter(is_current=True).first() or semester_list.first()
 
-        # Cégek kiválasztása, ahol a koordinátor jóváhagyó vagy felelős koordinátor.
-        # Ez lefedi az "összes hozzám tartozó cég" elvárást.
-        # Selection of companies where the coordinator is an approving or responsible coordinator.
-        # This covers the "all companies belonging to me" requirement.
-        my_scope_filter = Q(job_offers__approved_by=request.user) | Q(job_offers__coordinator=request.user)
-        my_companies = CompanyProfile.objects.filter(my_scope_filter).distinct().order_by("company_name")
+        # 1. Saját kör (saját felelősség)
+        # 1. Own scope (own responsibility)
+        own_scope_q = Q(job_offers__approved_by=request.user) | Q(
+            job_offers__coordinator=request.user
+        )
+        own_companies_qs = CompanyProfile.objects.filter(own_scope_q).distinct().order_by("company_name")
 
-        # Delegált (akik engem helyettesnek jelöltek ki)
-        # Delegates (who nominated me as their substitute)
-        delegators = request.user.coordinator_profile.delegated_from.all()
+        # 2. Delegált kör (helyettesítés) - rekurzívan (láncolt delegálás támogatása)
+        # 2. Delegated scope (substitution) - recursively (supporting chained delegation)
+        delegators = request.user.coordinator_profile.get_recursive_delegators()
         delegator_users = [d.user for d in delegators]
 
-        delegated_scope_filter = Q(job_offers__approved_by__in=delegator_users) | Q(
+        delegated_scope_q = Q(job_offers__approved_by__in=delegator_users) | Q(
             job_offers__coordinator__in=delegator_users
         )
-        delegated_companies = (
-            CompanyProfile.objects.filter(delegated_scope_filter)
+        delegated_companies_qs = (
+            CompanyProfile.objects.filter(delegated_scope_q)
             .distinct()
-            .exclude(id__in=my_companies.values_list("id", flat=True))
             .order_by("company_name")
         )
 
@@ -1337,10 +1483,10 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
         # Pending companies (companies not yet approved)
         pending_companies = CompanyProfile.objects.filter(is_approved=False).order_by("-created_at")
 
-        # Függőben lévő pozíciók (még nem jóváhagyott pozíciók)
-        # Pending positions (job postings that have not yet been approved)
+        # Függőben lévő pozíciók (még nem jóváhagyott, de aktív pozíciók)
+        # Pending positions (unapproved but active job postings)
         pending_job_offers = (
-            JobOffer.objects.filter(is_approved=False)
+            JobOffer.objects.filter(is_approved=False, is_active=True)
             .select_related("company", "postal_code", "postal_code__city")
             .order_by("-created_at")
         )
@@ -1369,14 +1515,19 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
                 )
             return data
 
-        my_dashboard_data = get_dashboard_data(
-            my_companies,
-            Q(job_offer__approved_by=request.user) | Q(job_offer__coordinator=request.user),
+        # Saját jelentkezések szűrése
+        # Own applications filtering
+        own_app_scope_q = Q(job_offer__approved_by=request.user) | Q(
+            job_offer__coordinator=request.user
         )
-        delegated_dashboard_data = get_dashboard_data(
-            delegated_companies,
-            Q(job_offer__approved_by__in=delegator_users) | Q(job_offer__coordinator__in=delegator_users),
+        own_dashboard_data = get_dashboard_data(own_companies_qs, own_app_scope_q)
+
+        # Delegált jelentkezések szűrése
+        # Delegated applications filtering
+        delegated_app_scope_q = Q(job_offer__approved_by__in=delegator_users) | Q(
+            job_offer__coordinator__in=delegator_users
         )
+        delegated_dashboard_data = get_dashboard_data(delegated_companies_qs, delegated_app_scope_q)
 
         # Koordinátori kérelmek, ahol én vagyok a `current_reviewer` és függő státuszban van
         # Coordinator requests where I am the `current_reviewer` and the status is pending
@@ -1407,12 +1558,12 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
             .order_by("company__company_name", "title")
         )
         transfer_form = JobOfferTransferForm(my_jobs, request.user)
-        company_transfer_form = CompanyTransferForm(my_companies, request.user)
+        company_transfer_form = CompanyTransferForm(own_companies_qs, request.user)
 
         context = {
             "semesters": semester_list,
             "selected_semester": selected_semester,
-            "dashboard_data": my_dashboard_data,
+            "own_dashboard_data": own_dashboard_data,
             "delegated_dashboard_data": delegated_dashboard_data,
             "delegators": delegators,
             "delegation_form": delegation_form,
@@ -1429,6 +1580,7 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
         return render(request, "internships/coordinator_dashboard.html", context)
 
 
+
 class CoordinatorDelegationUpdateView(CoordinatorRequiredMixin, UpdateView):
     """
     hu: Kiválasztott helyettesítők frissítése a koordinátor számára.
@@ -1437,6 +1589,16 @@ class CoordinatorDelegationUpdateView(CoordinatorRequiredMixin, UpdateView):
 
     model = CoordinatorProfile
     form_class = CoordinatorDelegationForm
+
+    def get(self, request, *args, **kwargs):
+        return redirect(COORDINATOR_DASHBOARD_URL_NAME)
+
+    def get_object(self, queryset=None):
+        return self.request.user.coordinator_profile
+
+    def form_invalid(self, form):
+        messages.error(self.request, "Hiba történt a helyettesítők kijelölése során.")
+        return redirect(COORDINATOR_DASHBOARD_URL_NAME)
 
     def form_valid(self, form):
         # Megnézzük kik voltak korábban és kik az újak
@@ -1590,11 +1752,11 @@ class JobOfferModerationListView(CoordinatorRequiredMixin, ListView):
 
     def get_queryset(self):
         """
-        hu: Csak a jóvá nem hagyott hirdetéseket kérdezzük le.
-        en: Fetch only unapproved job offers.
+        hu: Csak a jóvá nem hagyott, de aktív (nem elutasított) hirdetéseket kérdezzük le.
+        en: Fetch only unapproved but active (not rejected) job offers.
         """
         return (
-            JobOffer.objects.filter(is_approved=False)
+            JobOffer.objects.filter(is_approved=False, is_active=True)
             .select_related("company", "postal_code", "postal_code__city")
             .order_by("-created_at")
         )
@@ -1779,6 +1941,12 @@ class InternshipLogCreateView(StudentRequiredMixin, CreateView):
             student=self.request.user.student_profile,
             status=Application.StatusChoices.ACCEPTED,
         )
+        if self.application.coordinator_approved:
+            messages.error(request, "Ez a szakmai gyakorlat már le van zárva, új bejegyzés nem rögzíthető.")
+            return redirect(
+                STUDENT_INTERNSHIP_LOGS_URL_NAME,
+                application_id=self.application.pk,
+            )
         return super().dispatch(request, *args, **kwargs)
 
     def get_form_kwargs(self):
@@ -1823,6 +1991,7 @@ class InternshipLogUpdateView(StudentRequiredMixin, UpdateView):
         """
         return InternshipLog.objects.filter(
             application__student=self.request.user.student_profile,
+            application__coordinator_approved=False,
             employer_signed=False,
             student_signed=False,
         )
@@ -2026,6 +2195,9 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
         if not (is_student or is_employer):
             return JsonResponse({"error": "Nincs jogosultságod ehhez a bejegyzéshez."}, status=403)
 
+        if log.application.coordinator_approved:
+            return JsonResponse({"error": "Ez a szakmai gyakorlat már le van zárva."}, status=403)
+
         # Brute-force kizárás esetén új kód sem kérhető
         # In the event of a brute-force lockout, a new code cannot be requested.
         retry_after = self._get_lockout_seconds_left(request, log_id)
@@ -2075,6 +2247,15 @@ class SignatureGenerateVerifyView(LoginRequiredMixin, View):
                 {
                     "success": False,
                     "message": "Nincs jogosultságod ehhez a bejegyzéshez.",
+                },
+                status=403,
+            )
+
+        if log.application.coordinator_approved:
+            return JsonResponse(
+                {
+                    "success": False,
+                    "message": "Ez a szakmai gyakorlat már le van zárva.",
                 },
                 status=403,
             )
@@ -2187,37 +2368,16 @@ class CoordinatorInternshipLogListView(CoordinatorRequiredMixin, ListView):
 
     def get_queryset(self):
         self.application = get_object_or_404(
-            Application.objects.select_related("student__user", "student__study_program", "job_offer__company"),
+            Application.objects.select_related(
+                "student__user", "student__study_program", "job_offer__company", "coordinator_approved_by"
+            ),
             pk=self.kwargs["application_id"],
             status=Application.StatusChoices.ACCEPTED,
         )
 
-        # Jogosultság ellenőrzése: láthatja a jóváhagyó, a felelős koordinátor, illetve ezek delegált helyettesítője
-        # Authorization check: visible to the approver, the responsible coordinator, and their delegated substitutes
-        approver = getattr(self.application.job_offer, "approved_by", None)
-        responsible_coordinator = getattr(self.application.job_offer, "coordinator", None)
-        allowed = False
-
-        for authority_user in [approver, responsible_coordinator]:
-            if not authority_user:
-                continue
-            if self.request.user == authority_user:
-                allowed = True
-                break
-
-            authority_profile = getattr(authority_user, "coordinator_profile", None)
-            if authority_profile and self.request.user.coordinator_profile in authority_profile.delegates.all():
-                allowed = True
-                break
-
-        if approver is None and responsible_coordinator is None:
-            # Ha sem jóváhagyó, sem felelős koordinátor nincs rendelve,
-            # marad az általános koordinátori jogosultság.
-            # If neither an approver nor a responsible coordinator has been assigned,
-            # the general coordinator's rights remain in effect.
-            allowed = True
-
-        if not allowed:
+        # Jogosultság ellenőrzése a rekurzív delegálást is támogató helperrel
+        # Authorization check with helper that also supports recursive delegation
+        if not is_coordinator_authorized_for_application(self.request.user, self.application):
             raise PermissionDenied("Nincs jogosultságod ennek a gyakorlati naplónak a megtekintéséhez.")
 
         return InternshipLog.objects.filter(application=self.application).order_by("-date", "-created_at")
@@ -2231,6 +2391,10 @@ class CoordinatorInternshipLogListView(CoordinatorRequiredMixin, ListView):
 
         context["required_hours"] = self.application.student.required_internship_hours
 
+        # A template számára is átadjuk, hogy lezárhatja-e (bár a View is védi)
+        # We also pass it to the template if they can close it (although the View also protects it)
+        context["can_finalize"] = not self.application.coordinator_approved
+
         return context
 
 
@@ -2243,33 +2407,13 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
     def post(self, request, application_id):
         application = get_object_or_404(Application, pk=application_id, status=Application.StatusChoices.ACCEPTED)
 
-        # Jogosultság ellenőrzése: lezárhatja a jóváhagyó, a felelős koordinátor,
-        # illetve ezek delegált helyettesítője.
-        # Authorization check: can be closed by the approver, the responsible coordinator,
-        # or their delegated substitute.
-        if not hasattr(request.user, "coordinator_profile"):
-            return HttpResponseForbidden("Nincs jogosultságod lezárni ezt a gyakorlatot.")
-
-        approver = getattr(application.job_offer, "approved_by", None)
-        responsible_coordinator = getattr(application.job_offer, "coordinator", None)
-        allowed = False
-
-        for authority_user in [approver, responsible_coordinator]:
-            if not authority_user:
-                continue
-            if request.user == authority_user:
-                allowed = True
-                break
-
-            authority_profile = getattr(authority_user, "coordinator_profile", None)
-            if authority_profile and request.user.coordinator_profile in authority_profile.delegates.all():
-                allowed = True
-                break
-
-        if not allowed:
+        # Jogosultság ellenőrzése a rekurzív delegálást is támogató helperrel
+        # Authorization check with helper that also supports recursive delegation
+        if not is_coordinator_authorized_for_application(request.user, application):
             messages.error(
                 request,
-                "Nincs jogosultságod a gyakorlat lezárására (nem te vagy a jóváhagyó, illetve nem vagy a delegáltja).",
+                "Nincs jogosultságod a gyakorlat lezárására (nem te vagy a felelős "
+                "koordinátor/jóváhagyó, illetve nem vagy a delegáltja).",
             )
             return redirect(COORDINATOR_INTERNSHIP_LOGS_URL_NAME, application_id=application_id)
 
@@ -2279,6 +2423,7 @@ class CoordinatorInternshipLogFinalizeView(CoordinatorRequiredMixin, View):
         application.closure_reason = closure_reason
         application.coordinator_approved = True
         application.coordinator_approved_at = timezone.now()
+        application.coordinator_approved_by = request.user
         application.coordinator_comment = comment
         application.save()
 
@@ -2376,6 +2521,8 @@ class InternshipLogPDFPrintView(LoginRequiredMixin, View):
                 "student__study_program",
                 "job_offer__company",
                 "job_offer__company__user",
+                "coordinator_approved_by",
+                "coordinator_approved_by__coordinator_profile",
             ),
             pk=application_id,
             status=Application.StatusChoices.ACCEPTED,
@@ -2391,6 +2538,11 @@ class InternshipLogPDFPrintView(LoginRequiredMixin, View):
 
         if not (is_student or is_employer or is_coordinator):
             return HttpResponseForbidden("Nincs jogosultságod ehhez a dokumentumhoz.")
+
+        # Üzleti szabály: A nyomtatható napló csak a koordinátori lezárás után érhető el a hallgató/munkáltató számára
+        # Business rule: The printable log is only available to the student/employer after coordinator closure
+        if not application.coordinator_approved and not is_coordinator:
+            return HttpResponseForbidden("A szakmai gyakorlati napló csak a koordinátori lezárás után nyomtatható.")
 
         if is_student:
             return_to_url = reverse(
@@ -2886,7 +3038,10 @@ class CoordinatorCompanyOnboardingListView(CoordinatorRequiredMixin, ListView):
     context_object_name = "onboardings"
 
     def get_queryset(self):
-        return CompanyOnboarding.objects.all().select_related("student__user")
+        return (
+            CompanyOnboarding.objects.filter(status=CompanyOnboarding.StatusChoices.PENDING)
+            .select_related("student__user")
+        )
 
 
 class CoordinatorCompanyOnboardingActionView(CoordinatorRequiredMixin, View):

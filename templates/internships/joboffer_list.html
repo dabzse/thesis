@@ -20,7 +20,7 @@
             Még nem adtál fel álláshirdetést.
         </div>
     {% else %}
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
             {% for job in job_offers %}
                 <div class="col">
                     <div class="card h-100 shadow-sm">
@@ -37,12 +37,19 @@
                         </div>
                         <div class="card-footer bg-transparent border-top-0">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="badge {% if job.is_active %}bg-success{% else %}bg-secondary{% endif %}">
-                                    {% if job.is_active %}Aktív{% else %}Lezárt{% endif %}
-                                </span>
-                                <span class="badge {% if job.is_approved %}bg-primary{% else %}bg-warning text-dark{% endif %}">
-                                    {% if job.is_approved %}Jóváhagyva{% else %}Jóváhagyásra vár{% endif %}
-                                </span>
+                                {% if job.is_active %}
+                                    {% if job.is_approved %}
+                                        <span class="badge bg-success">Aktív</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">Jóváhagyásra vár</span>
+                                    {% endif %}
+                                {% else %}
+                                    {% if job.is_approved %}
+                                        <span class="badge bg-secondary">Lezárt</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Elutasítva</span>
+                                    {% endif %}
+                                {% endif %}
                             </div>
                             <div class="d-grid gap-2">
                                 <a href="{% url 'internships:joboffer_applicants' job.pk %}" class="btn btn-outline-primary btn-sm">Jelentkezők megtekintése</a>

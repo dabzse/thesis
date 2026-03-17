@@ -8,13 +8,19 @@
         <h2 class="mb-1"><i class="bi bi-person-workspace me-2 text-primary"></i>Gyakornoki napló</h2>
         <p class="text-muted mb-0"><strong>{{ application.student.user.get_full_name }}</strong> (<span class="fw-bold">{{ application.student.user.username|upper }}</span>) ({{ application.job_offer.title }}) munkanaplója.</p>
     </div>
-    <div class="col-md-4 text-md-end mt-3 mt-md-0 d-flex align-items-center justify-content-md-end">
+    <div class="col-md-4 text-md-end mt-3 pe-4 mt-md-0 d-flex align-items-center justify-content-md-end">
         <a href="{% url 'internships:joboffer_applicants' application.job_offer.id %}" class="btn btn-outline-secondary me-2">
             <i class="bi bi-arrow-left me-1"></i> Vissza a jelentkezőkhöz
         </a>
-        <a href="{% url 'internships:internship_log_print' application.id %}" target="_blank" class="btn btn-outline-danger shadow-sm" title="Nyomtatható PDF / Üres sablon">
-            <i class="bi bi-file-earmark-pdf-fill me-1"></i> PDF Sablon
+        {% if application.coordinator_approved %}
+        <a href="{% url 'internships:internship_log_print' application.id %}" target="_blank" class="btn btn-outline-danger shadow-sm" title="Nyomtatható szakmai gyakorlati napló">
+            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Nyomtatás
         </a>
+        {% else %}
+        <button type="button" class="btn btn-outline-secondary" disabled title="A napló csak a koordinátori lezárás után nyomtatható">
+            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Nyomtatás
+        </button>
+        {% endif %}
     </div>
 </div>
 
@@ -79,19 +85,23 @@
                             {% endif %}
                         </td>
                         <td class="text-end pe-4">
-                            {% if not log.employer_signed %}
-                                {% if log.student_signed %}
-                                <!-- Aláírás gomb modal hívással -->
-                                <button type="button" class="btn btn-sm btn-success shadow-sm" data-bs-toggle="modal" data-bs-target="#signatureModal" data-log-id="{{ log.id }}">
-                                    <i class="bi bi-vector-pen"></i> Jóváhagyás
-                                </button>
+                            {% if not application.coordinator_approved %}
+                                {% if not log.employer_signed %}
+                                    {% if log.student_signed %}
+                                    <!-- Aláírás gomb modal hívással -->
+                                    <button type="button" class="btn btn-sm btn-success shadow-sm" data-bs-toggle="modal" data-bs-target="#signatureModal" data-log-id="{{ log.id }}">
+                                        <i class="bi bi-vector-pen"></i> Jóváhagyás
+                                    </button>
+                                    {% else %}
+                                    <button type="button" class="btn btn-sm btn-outline-secondary disabled" title="A diák még nem véglegesítette a bejegyzést">
+                                        <i class="bi bi-clock"></i> Jóváhagyás
+                                    </button>
+                                    {% endif %}
                                 {% else %}
-                                <button type="button" class="btn btn-sm btn-outline-secondary disabled" title="A diák még nem véglegesítette a bejegyzést">
-                                    <i class="bi bi-clock"></i> Jóváhagyás
-                                </button>
+                                    <span class="text-muted small"><i class="bi bi-shield-check text-success"></i> Kész</span>
                                 {% endif %}
                             {% else %}
-                                <span class="text-muted small"><i class="bi bi-shield-check text-success"></i> Kész</span>
+                                <span class="text-muted small" title="A gyakorlatot a koordinátor lezárta"><i class="bi bi-lock-fill"></i> Lezárt gyakorlat</span>
                             {% endif %}
                         </td>
                     </tr>

@@ -11,7 +11,7 @@
                 <p class="text-muted mb-0">Ebben a nézetben csak a koordinátor által lezárt gyakorlati naplók láthatók.</p>
             {% else %}
                 <h2 class="mb-1"><i class="bi bi-journal-check me-2 text-primary"></i>Munkanaplók</h2>
-                <p class="text-muted mb-0">Itt gyorsan átnézheted, mely hallgatók naplóiban van új, céges jóváhagyásra váró bejegyzés.</p>
+                <p class="text-muted mb-0">Itt gyorsan átnézheted, mely hallgatók naplóiban van új, céges hitelesítésre váró bejegyzés.</p>
             {% endif %}
         </div>
         <a href="{% url 'internships:joboffer_list' %}" class="btn btn-outline-secondary align-self-start align-self-md-auto">
@@ -40,7 +40,7 @@
                                     <p class="text-muted mb-2">{{ app.job_offer.title }}</p>
                                     <div class="d-flex flex-wrap gap-2 mb-3">
                                         {% if app.pending_log_count %}
-                                            <span class="badge bg-warning text-dark fs-6">Jóváhagyásra vár: {{ app.pending_log_count }}</span>
+                                            <span class="badge bg-warning text-dark fs-6">Nem hitelesített: {{ app.pending_log_count }}</span>
                                         {% elif app.coordinator_approved %}
                                             <span class="badge bg-success fs-6">Lezárt gyakorlat</span>
                                         {% elif app.log_count %}
@@ -52,7 +52,7 @@
                                     </div>
                                     {% if app.latest_pending_signature_at %}
                                         <p class="text-muted mb-0 small">
-                                            <i class="bi bi-hourglass-split me-1"></i>Legutóbb jóváhagyásra váró bejegyzés: {{ app.latest_pending_signature_at|date:"Y.m.d. H:i" }}
+                                            <i class="bi bi-hourglass-split me-1"></i>Legutóbb hitelesítésre váró bejegyzés: {{ app.latest_pending_signature_at|date:"Y.m.d. H:i" }}
                                         </p>
                                     {% elif app.coordinator_approved and app.coordinator_approved_at %}
                                         <p class="text-muted mb-0 small">

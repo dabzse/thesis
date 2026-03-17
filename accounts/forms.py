@@ -17,7 +17,7 @@ class StudentProfileForm(forms.ModelForm):
             "study_mode": "Munkarend",
             "degree_level": "Képzési szint",
             "study_program": "Szak",
-            "postal_code": "Város, Irányítószám",
+            "postal_code": "Irányítószám, város",
             "graduation_year": "Várható végzés éve",
         }
 
@@ -38,7 +38,7 @@ class CompanyProfileForm(forms.ModelForm):
             "logo": "Céglogó",
             "website": "Weboldal címe",
             "description": "Cégismertető / Bemutatkozás",
-            "postal_code": "Székhely (Város, Irányítószám)",
+            "postal_code": "Székhely (Irányítószám, város)",
         }
 
 

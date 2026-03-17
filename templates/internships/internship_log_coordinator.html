@@ -16,10 +16,16 @@
         <h2 class="mb-1"><i class="bi bi-eye text-primary me-2"></i>Gyakornoki napló betekintés</h2>
         <p class="text-muted mb-0"><strong>{{ application.student.user.get_full_name }}</strong> (<a href="{% url 'accounts:student_profile_detail' application.student.user.username %}" class="text-decoration-none fw-bold">{{ application.student.user.username|upper }}</a>) hallgató ({{ application.job_offer.title }} - {{ application.job_offer.company.company_name }}) jelenlegi előrehaladása.</p>
     </div>
-    <div class="col-md-4 text-md-end mt-3 mt-md-0 d-flex align-items-center justify-content-md-end">
-        <a href="{% url 'internships:internship_log_print' application.id %}" target="_blank" class="btn btn-outline-danger shadow-sm" title="Nyomtatható PDF / Üres sablon">
-            <i class="bi bi-file-earmark-pdf-fill me-1"></i> PDF Sablon
+    <div class="col-md-4 text-md-end mt-3 pe-4 mt-md-0 d-flex align-items-center justify-content-md-end">
+        {% if application.coordinator_approved %}
+        <a href="{% url 'internships:internship_log_print' application.id %}" target="_blank" class="btn btn-outline-danger shadow-sm" title="Nyomtatható szakmai gyakorlati napló">
+            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Nyomtatás
         </a>
+        {% else %}
+        <a href="{% url 'internships:internship_log_print' application.id %}" target="_blank" class="btn btn-outline-secondary shadow-sm" title="Előnézet a lezárás előtt">
+            <i class="bi bi-eye-fill me-1"></i> Előnézet
+        </a>
+        {% endif %}
     </div>
 </div>
 
@@ -143,7 +149,12 @@
             <i class="bi bi-check-circle-fill text-success fs-huge"></i>
         </div>
         <h3 class="fw-bold text-success mb-2">Szakmai gyakorlat hitelesítve és lezárva</h3>
-        <p class="text-muted mb-4">A napló tartalma rögzítve lett a koordinátor által (<strong>{{ application.coordinator_approved_at|date:"Y. m. d. H:i" }}</strong>). A dokumentációból PDF irat generálható a hivatal számára.</p>
+        <p class="text-muted mb-4">
+            A napló tartalma rögzítve lett a koordinátor által:
+            <strong>{% if application.coordinator_approved_by.get_full_name %}{{ application.coordinator_approved_by.get_full_name }}{% else %}{{ application.coordinator_approved_by.username }}{% endif %}</strong> 
+            (<strong>{{ application.coordinator_approved_at|date:"Y. m. d. H:i" }}</strong>).
+            A dokumentációból PDF irat generálható a hivatal számára.
+        </p>
 
         {% if application.coordinator_comment %}
         <div class="alert alert-light text-start mx-auto shadow-sm border mw-700">

@@ -278,12 +278,32 @@ class StudentProfile(models.Model):
 
     @property
     def has_accepted_application(self):
+        """
+        HU: Van-e a hallgatónak bármilyen elfogadott jelentkezése (akár lezárt is).
+        EN: Does the student have any accepted application (even closed ones).
+        """
         from internships.models import Semester
 
         current_semester = Semester.objects.filter(is_current=True).first()
         if current_semester:
             return self.applications.filter(semester=current_semester, status="accepted").exists()
         return self.applications.filter(status="accepted").exists()
+
+    @property
+    def has_active_internship(self):
+        """
+        HU: Van-e a hallgatónak olyan elfogadott gyakorlata, ami még nem zárult le
+            (se koordinátori elismeréssel, se a hitelesített óraszám elérésével).
+        EN: Does the student have an accepted internship that has not yet been closed
+            (neither by coordinator recognition nor by reaching the verified number of hours).
+        """
+        # Megnézzük az összes elfogadott jelentkezést
+        # Let's check all accepted applications
+        accepted_apps = self.applications.filter(status="accepted")
+        for app in accepted_apps:
+            if not app.is_completed:
+                return True
+        return False
 
     @property
     def accepted_application_id(self):
@@ -354,6 +374,37 @@ class CoordinatorProfile(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def get_recursive_delegates(self, visited=None):
+        """
+        HU: Visszaadja az összes olyan koordinátort (rekurzívan), aki helyettesítheti ezt a koordinátort.
+        EN: Returns all coordinators (recursively) who can substitute this coordinator.
+        """
+        if visited is None:
+            visited = set()
+        visited.add(self.pk)
+        results = set()
+        for delegate in self.delegates.all():
+            if delegate.pk not in visited:
+                results.add(delegate)
+                results.update(delegate.get_recursive_delegates(visited))
+        return results
+
+    def get_recursive_delegators(self, visited=None):
+        """
+        HU: Visszaadja az összes olyan koordinátort (rekurzívan), akit ez a koordinátor helyettesíthet.
+        EN: Returns all coordinators (recursively) whom this coordinator can substitute.
+        """
+        if visited is None:
+            visited = set()
+        visited.add(self.pk)
+        results = set()
+        # delegated_from is the related_name for delegates
+        for delegator in self.delegated_from.all():
+            if delegator.pk not in visited:
+                results.add(delegator)
+                results.update(delegator.get_recursive_delegators(visited))
+        return results
 
     def __str__(self):
         return f"Koordinátor: {self.user.username}"

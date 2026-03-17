@@ -35,7 +35,7 @@
                         <div class="col-md-3">
                             <h6 class="text-muted mb-2">Jelenlegi státusz:</h6>
                             {% if app.coordinator_approved %}
-                                <span class="badge bg-secondary fs-6">Lezárva (Teljesítve)</span>
+                                <span class="badge bg-secondary fs-6">{{ app.detailed_status_display }}</span>
                             {% elif app.status == 'pending' %}
                                 <span class="badge bg-warning text-dark fs-6">Bírálatra vár</span>
                             {% elif app.status == 'called' %}
