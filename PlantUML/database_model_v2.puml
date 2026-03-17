@@ -1,0 +1,96 @@
+@startuml DatabaseModel
+!define Table(name,desc) class name as "desc" << (T,#FFAAAA) >>
+!define primary_key(x) <b>PK: x</b>
+!define foreign_key(x) <i>FK: x</i>
+
+hide methods
+hide stereotypes
+
+Table(User, "accounts_user\n(Custom User)") {
+  primary_key(id)
+  username
+  email
+  foreign_key(user_type_id)
+  is_active
+  date_joined
+}
+
+Table(UserType, "accounts_usertype") {
+  primary_key(id)
+  code (student/company/coordinator)
+  name
+}
+
+Table(StudentProfile, "accounts_studentprofile") {
+  primary_key(id)
+  foreign_key(user_id)
+  foreign_key(study_program_id)
+  foreign_key(postal_code_id)
+  graduation_year
+  cv_file
+}
+
+Table(CompanyProfile, "accounts_companyprofile") {
+  primary_key(id)
+  foreign_key(user_id)
+  company_name
+  logo
+  website
+  is_approved
+}
+
+Table(JobOffer, "internships_joboffer") {
+  primary_key(id)
+  foreign_key(company_id)
+  title
+  description
+  foreign_key(postal_code_id)
+  is_active
+  is_approved
+}
+
+Table(Application, "internships_application") {
+  primary_key(id)
+  foreign_key(student_id)
+  foreign_key(job_offer_id)
+  foreign_key(semester_id)
+  status (pending/accepted/...)
+  uuid_key (Hitelesítéshez)
+  coordinator_approved
+}
+
+Table(InternshipLog, "internships_internshiplog") {
+  primary_key(id)
+  foreign_key(application_id)
+  date
+  hours_worked
+  description
+  student_signed
+  employer_signed
+}
+
+Table(Notification, "internships_notification") {
+  primary_key(id)
+  foreign_key(recipient_id)
+  title
+  message
+  is_read
+}
+
+Table(Semester, "internships_semester") {
+  primary_key(id)
+  name (e.g. 2025/2026/2)
+  is_current
+}
+
+User "1" -- "1" StudentProfile
+User "1" -- "1" CompanyProfile
+User "*" -- "1" UserType
+StudentProfile "1" -- "*" Application
+JobOffer "1" -- "*" Application
+Application "1" -- "*" InternshipLog
+Application "*" -- "1" Semester
+User "1" -- "*" Notification
+CompanyProfile "1" -- "*" JobOffer
+
+@enduml

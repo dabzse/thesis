@@ -1,0 +1,131 @@
+@startuml name="db_model"
+hide methods
+hide stereotypes
+
+skinparam linetype ortho
+skinparam entity {
+    BackgroundColor #F9F9F9
+    BorderColor #333
+}
+
+' =====================
+' USER & AUTH
+' =====================
+
+entity User {
+    +id : PK
+    --
+    username : varchar
+    email : varchar
+    phone_number : varchar
+    is_deleted : boolean
+}
+
+entity UserType {
+    +id : PK
+    --
+    code : varchar
+    name : varchar
+}
+
+User }o--|| UserType : "user_type"
+
+
+' =====================
+' STUDY LOOKUP TABLES
+' =====================
+
+entity StudyMode {
+    +id : PK
+    --
+    name : varchar
+}
+
+entity DegreeLevel {
+    +id : PK
+    --
+    name : varchar
+}
+
+entity StudyProgram {
+    +id : PK
+    --
+    name : varchar
+}
+
+
+' =====================
+' GEOGRAPHICAL DATA
+' =====================
+
+entity Country {
+    +id : PK
+    --
+    code : char(2)
+    name : varchar
+    is_still_exists : boolean
+}
+
+entity Region {
+    +id : PK
+    --
+    name : varchar
+}
+
+entity City {
+    +id : PK
+    --
+    name : varchar
+}
+
+entity PostalCode {
+    +id : PK
+    --
+    code : varchar
+}
+
+Country ||--o{ Region : has
+Country ||--o{ City : has
+Region ||--o{ City : has
+City ||--o{ PostalCode : has
+
+
+' =====================
+' PROFILES
+' =====================
+
+entity StudentProfile {
+    +id : PK
+    --
+    graduation_year : int
+    bio : text
+    cv_file : file
+}
+
+entity CompanyProfile {
+    +id : PK
+    --
+    company_name : varchar
+    website : url
+    description : text
+}
+
+entity CoordinatorProfile {
+    +id : PK
+    --
+    organization : varchar
+    title : varchar
+}
+
+User ||--|| StudentProfile : has
+User ||--|| CompanyProfile : has
+User ||--|| CoordinatorProfile : has
+
+StudentProfile }o--|| StudyMode
+StudentProfile }o--|| DegreeLevel
+StudentProfile }o--|| StudyProgram
+StudentProfile }o--o| City
+
+CompanyProfile }o--o| City
+
+@enduml

@@ -1,0 +1,40 @@
+@startuml HitelesitesFolyamat
+actor "Hallgató" as Student
+actor "Munkáltató" as Employer
+actor "Koordinátor" as Coordinator
+participant "Edu_Jobs Szerver" as Server
+database "Adatbázis" as DB
+
+== Napi naplózás ==
+Student -> Server: Naplóbejegyzés rögzítése
+Server -> DB: Bejegyzés mentése
+
+== Hitelesítési lánc ==
+Student -> Server: Digitális aláírás (2FA Modal)
+Server -> DB: Student_signed = True
+
+Employer -> Server: Napló ellenőrzése és aláírása
+Server -> DB: Employer_signed = True
+
+== Lezárás (Akár 0 órával is) ==
+Coordinator -> Server: Gyakorlat lezárása / Véglegesítés
+Server -> DB: Coordinator_approved = True
+
+== PDF Generálás (Logika) ==
+note over Student, Server
+  Feltétel:
+  (Minden meglévő log aláírva) 
+  ÉS (Koordinátor lezárta)
+end note
+
+Student -> Server: PDF generálás kérése (?export=pdf)
+Server -> DB: Aláírások és lezárás ellenőrzése
+alt Siker
+    Server -> Server: WeasyPrint (HTML -> PDF)
+    Server -> Server: PyPDF (Jelszavas védelem: Neptun)
+    Server -> Student: Hitelesített PDF letöltése
+else Hiba (Nincs aláírva / Nincs lezárva)
+    Server -> Student: Hibaüzenet (Nyomtatás letiltva)
+end
+
+@enduml

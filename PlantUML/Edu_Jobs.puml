@@ -1,0 +1,54 @@
+@startuml name edu_jobs_system
+left to right direction
+
+actor Hallgató as Student
+actor Szervezet as Organization
+actor "Kapcsolattartó tanár" as Teacher
+actor Admin
+
+rectangle "Szakmai gyakorlati hely kereső rendszer" {
+
+  ' --- Közös ---
+  Student --> (Regisztráció)
+  Organization --> (Regisztráció)
+
+  Student --> (Bejelentkezés)
+  Organization --> (Bejelentkezés)
+  Teacher --> (Bejelentkezés)
+  Admin --> (Bejelentkezés)
+
+  ' --- Hallgató ---
+  Student --> (Profil létrehozása)
+  Student --> (Profil módosítása)
+  Student --> (Gyakorlati helyek böngészése)
+  Student --> (Szűrés szakterület alapján)
+  Student --> (Jelentkezés gyakorlati helyre)
+  Student --> (Jelentkezések státuszának megtekintése)
+
+  ' --- Szervezet ---
+  Organization --> (Szervezeti profil kezelése)
+  Organization --> (Gyakorlati hely / pozíció létrehozása)
+  Organization --> (Pozíció módosítása)
+  Organization --> (Pozíció archiválása)
+  Organization --> (Hallgatók keresése szakterület alapján)
+  Organization --> (Jelentkezések megtekintése)
+  Organization --> (Jelentkezések elfogadása)
+  Organization --> (Jelentkezések elutasítása)
+
+  ' --- Kapcsolattartó tanár ---
+  Teacher --> (Hallgatók listájának megtekintése)
+  Teacher --> (Hallgató szakmai gyakorlatának nyomon követése)
+  Teacher --> (Gyakorlati helyek megtekintése)
+  Teacher --> (Gyakorlati helyek jóváhagyása)
+  Teacher --> (Kapcsolattartás szervezetekkel)
+
+  ' --- Admin ---
+  Admin --> (Felhasználók kezelése)
+  Admin --> (Szervezetek jóváhagyása)
+  Admin --> (Szakterületek kezelése)
+  Admin --> (Gyakorlati helyek / pozíciók moderálása)
+  Admin --> (Rendszerfelügyelet)
+
+}
+
+@enduml

@@ -1,0 +1,29 @@
+@startuml UseCasesMunkaltato
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Munkáltató / Mentor" as Employer
+
+rectangle "Edu_Jobs Rendszer - Munkáltatói Funkciók" {
+  usecase "Céges profil kezelése és Logó feltöltés" as UC_CompanyProfile
+  usecase "Álláshirdetés létrehozása és kezelése" as UC_JobCRUD
+  usecase "Hirdetés automatikus archiválása módosításkor" as UC_Archive
+  usecase "Jelentkezők listázása és szűrése" as UC_Applicants
+  usecase "Jelentkezés elfogadása / elutasítása" as UC_Decide
+  usecase "Talent Pool keresés (Hallgatók böngészése)" as UC_Talent
+  usecase "Meghívás / Ajánlat küldése hallgatónak" as UC_Invite
+  usecase "Gyakorlati napló ellenőrzése és jóváhagyása" as UC_VerifyLog
+  usecase "Értesítések fogadása" as UC_Notify
+}
+
+Employer -- UC_CompanyProfile
+Employer -- UC_JobCRUD
+UC_JobCRUD ..> UC_Archive : <<include>>
+Employer -- UC_Applicants
+Employer -- UC_Decide
+Employer -- UC_Talent
+Employer -- UC_Invite
+Employer -- UC_VerifyLog
+Employer -- UC_Notify
+
+@enduml

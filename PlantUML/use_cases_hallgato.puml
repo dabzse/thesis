@@ -1,0 +1,33 @@
+@startuml UseCasesHallgato
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Hallgató" as Student
+
+rectangle "Edu_Jobs Rendszer - Hallgatói Funkciók" {
+  usecase "Regisztráció és Profil kezelés" as UC_Profile
+  usecase "Önéletrajz (CV) feltöltése" as UC_CV
+  usecase "Álláshirdetések böngészése és keresése" as UC_Browse
+  usecase "Szűrés szakterület és régió alapján" as UC_Filter
+  usecase "Jelentkezés benyújtása (max 5 aktív)" as UC_Apply
+  usecase "Jelentkezési státusz nyomon követése" as UC_Status
+  usecase "Gyakorlati napló vezetése" as UC_Log
+  usecase "Naplóbejegyzés digitális aláírása" as UC_Sign
+  usecase "Hitelesített PDF letöltése (jelszóval védett)" as UC_PDF
+  usecase "Cég ajánlása (Onboarding kezdeményezés)" as UC_Onboard
+  usecase "Értesítések megtekintése" as UC_Notify
+}
+
+Student -- UC_Profile
+Student -- UC_CV
+Student -- UC_Browse
+UC_Browse ..> UC_Filter : <<include>>
+Student -- UC_Apply
+Student -- UC_Status
+Student -- UC_Log
+UC_Log ..> UC_Sign : <<include>>
+Student -- UC_PDF
+Student -- UC_Onboard
+Student -- UC_Notify
+
+@enduml

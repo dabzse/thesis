@@ -1,0 +1,27 @@
+@startuml UseCasesKoordinator
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Koordinátor" as Coordinator
+
+rectangle "Edu_Jobs Rendszer - Koordinátori Funkciók" {
+  usecase "Dashboard: Hallgatók és Cégek áttekintése" as UC_Dash
+  usecase "Szemeszter alapú statisztikák és szűrés" as UC_Semester
+  usecase "Álláshirdetések moderálása (Jóváhagyás)" as UC_Moderate
+  usecase "Cégregisztrációs kérelmek (Onboarding) elbírálása" as UC_Onboarding
+  usecase "Koordinátori feladatok delegálása és átvétele" as UC_Delegate
+  usecase "Gyakorlat végleges lezárása és értékelése" as UC_Finalize
+  usecase "Hallgatói naplók betekintése (Read-only)" as UC_ReviewLogs
+  usecase "Rendszerszintű értesítések kezelése" as UC_Notify
+}
+
+Coordinator -- UC_Dash
+UC_Dash ..> UC_Semester : <<include>>
+Coordinator -- UC_Moderate
+Coordinator -- UC_Onboarding
+Coordinator -- UC_Delegate
+Coordinator -- UC_Finalize
+Coordinator -- UC_ReviewLogs
+Coordinator -- UC_Notify
+
+@enduml
