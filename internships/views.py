@@ -956,7 +956,7 @@ class StudentJobOfferListView(CanBrowseInternshipsMixin, ListView):
 
             student_app_query = Application.objects.filter(
                 student=self.request.user.student_profile, job_offer_id=OuterRef("pk")
-            )
+            ).order_by("-created_at")
             queryset = queryset.annotate(
                 user_application_status=Subquery(student_app_query.values("status")[:1]),
                 user_application_closed=Subquery(student_app_query.values("coordinator_approved")[:1]),
@@ -1044,7 +1044,11 @@ class StudentJobOfferDetailView(CanBrowseInternshipsMixin, View):
         if not (user.is_authenticated and user.user_type.code == "student"):
             return student_data
 
-        application = Application.objects.filter(student=user.student_profile, job_offer=job_offer).first()
+        application = (
+            Application.objects.filter(student=user.student_profile, job_offer=job_offer)
+            .order_by("-created_at")
+            .first()
+        )
 
         student_data["application"] = application
         student_data["has_applied"] = application is not None

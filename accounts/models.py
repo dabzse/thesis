@@ -277,6 +277,19 @@ class StudentProfile(models.Model):
         return 160
 
     @property
+    def total_verified_hours(self):
+        total = 0
+        accepted_apps = self.applications.filter(status="accepted")
+        for app in accepted_apps:
+            total += app.total_verified_hours
+        return total
+
+    @property
+    def missing_hours(self):
+        diff = self.required_internship_hours - self.total_verified_hours
+        return diff if diff > 0 else 0
+
+    @property
     def has_accepted_application(self):
         """
         HU: Van-e a hallgatónak bármilyen elfogadott jelentkezése (akár lezárt is).

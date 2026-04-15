@@ -47,7 +47,13 @@
                 {% if has_active_internship %}
                     <p class="mb-0 text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Jelenleg van egy folyamatban lévő szakmai gyakorlatod! Amíg nincs lezárva vagy el nem éred a kívánt óraszámot, nem jelentkezhetsz további állásokra.</p>
                 {% elif has_accepted_application %}
-                    <p class="mb-0 text-info fw-bold"><i class="bi bi-info-circle-fill me-1"></i> Már van teljesített szakmai gyakorlatod, de jelentkezhetsz továbbiakra is, ha a szabályzat engedi.</p>
+                    {% with profile=user.student_profile %}
+                        {% if profile.missing_hours > 0 %}
+                            <p class="mb-0 text-warning fw-bold"><i class="bi bi-exclamation-circle-fill me-1"></i> Már van lezárt naplód. Összesen {{ profile.total_verified_hours|floatformat:"0" }} órát teljesítettél, még {{ profile.missing_hours|floatformat:"0" }} óra hiányzik. Jelentkezhetsz további állásokra!</p>
+                        {% else %}
+                            <p class="mb-0 text-info fw-bold"><i class="bi bi-info-circle-fill me-1"></i> Már teljesítetted a kötelező minimális óraszámot, de folytathatod a jelentkezéseket, ha a szabályzat engedi.</p>
+                        {% endif %}
+                    {% endwith %}
                 {% elif active_applications_count == 0 %}
                     <p class="mb-0">Összesen maximum <strong>{{ max_active_applications }}</strong> helyen lehet aktív a jelentkezésed. Ez azt jelenti, ha valahol elutasítanak, akkor jelentkezhetsz helyette máshová (a rendszer jelzi, hogy honnan utasítottak el, indoklással), ha pedig elfogadnak, akkor a rendszer automatikusan lejelentkeztet az összes többiről. Te magad nem tudod visszavonni a jelentkezésed. Úgyhogy csak okosan! Ész a fejbe!</p>
                 {% elif active_applications_count < max_active_applications %}
