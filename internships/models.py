@@ -261,6 +261,26 @@ class Application(models.Model):
 
     def clean(self):
         super().clean()
+        # Null szemeszter mellett az adatbázis-level unique constraint nem véd,
+        # ezért model szinten is tiltjuk a duplikált jelentkezést.
+        # With null semester, the DB-level unique constraint doesn't protect,
+        # so we also block duplicate applications at model level.
+        if self.student_id and self.job_offer_id:
+            duplicate_qs = Application.objects.filter(
+                student=self.student,
+                job_offer=self.job_offer,
+            )
+            if self.semester_id is None:
+                duplicate_qs = duplicate_qs.filter(semester__isnull=True)
+            else:
+                duplicate_qs = duplicate_qs.filter(semester=self.semester)
+
+            if self.pk:
+                duplicate_qs = duplicate_qs.exclude(pk=self.pk)
+
+            if duplicate_qs.exists():
+                raise ValidationError("Már létezik Application ilyennel.")
+
         if self.status == self.StatusChoices.REJECTED and not self.rejection_reason.strip():
             raise ValidationError({"rejection_reason": "Elutasítás esetén kötelező az indoklás megadása!"})
 
@@ -274,9 +294,9 @@ class Application(models.Model):
         HU: Az összes, munkáltató által már hitelesített óra.
         EN: Total hours already verified by the employer.
         """
-        return self.internship_logs.filter(employer_signed=True).aggregate(
-            total=models.Sum("hours_worked")
-        )["total"] or 0
+        return (
+            self.internship_logs.filter(employer_signed=True).aggregate(total=models.Sum("hours_worked"))["total"] or 0
+        )
 
     @property
     def is_completed(self):
@@ -288,7 +308,7 @@ class Application(models.Model):
         """
         if self.coordinator_approved:
             return True
-        
+
         # Ha nincs meg az összes szükséges óra, akkor még nem lezárt (hacsak nem koordinátori döntés)
         # If all necessary hours are not available, it is not yet closed (unless it is a coordinator's decision)
         required = self.student.required_internship_hours
@@ -318,7 +338,7 @@ class Application(models.Model):
                 if reason_label:
                     return f"Lezárva ({reason_label})"
                 return "Lezárva"
-            
+
             if self.is_completed:
                 return "Teljesítve (Hitelesítve)"
         return self.get_status_display()
@@ -377,13 +397,9 @@ class InternshipLog(models.Model):
                 )
         if self.hours_worked is not None:
             if self.hours_worked > 8:
-                raise ValidationError(
-                    {"hours_worked": "A napi ledolgozott órák száma nem haladhatja meg a 8 órát."}
-                )
+                raise ValidationError({"hours_worked": "A napi ledolgozott órák száma nem haladhatja meg a 8 órát."})
             if self.hours_worked < 0.5:
-                raise ValidationError(
-                    {"hours_worked": "A napi ledolgozott órák száma minimum 0.5 óra."}
-                )
+                raise ValidationError({"hours_worked": "A napi ledolgozott órák száma minimum 0.5 óra."})
 
     def save(self, *args, **kwargs):
         self.full_clean()

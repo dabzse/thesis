@@ -137,7 +137,6 @@ def is_coordinator_authorized_for_application(user, application):
     return False
 
 
-
 class CompanyRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     """
     hu: Csak cégek számára engedélyezett hozzáférés.
@@ -372,9 +371,7 @@ class JobOfferUpdateView(CompanyRequiredMixin, UpdateView):
             if has_applications:
                 # 1. Lekérjük a "függőben" jelentkezéseket
                 # 1. We request pending applications
-                pending_apps = Application.objects.filter(
-                    job_offer=job_offer, status=Application.StatusChoices.PENDING
-                )
+                pending_apps = Application.objects.filter(job_offer=job_offer, status=Application.StatusChoices.PENDING)
 
                 # Üzenet beállítása
                 # Message settings
@@ -901,8 +898,7 @@ class StudentJobOfferListView(CanBrowseInternshipsMixin, ListView):
                 base_filter = Q(is_approved=True)
             elif hasattr(user, "student_profile"):
                 base_filter |= Q(
-                    applications__student=user.student_profile,
-                    applications__status=Application.StatusChoices.ACCEPTED
+                    applications__student=user.student_profile, applications__status=Application.StatusChoices.ACCEPTED
                 )
 
         queryset = (
@@ -1018,7 +1014,7 @@ class StudentJobOfferListView(CanBrowseInternshipsMixin, ListView):
                 ).count()
         else:
             context["active_applications_count"] = 0
-            
+
         context["is_coordinator"] = self.request.user.is_authenticated and (
             self.request.user.user_type.code == "coordinator" or self.request.user.is_superuser
         )
@@ -1089,10 +1085,7 @@ class StudentJobOfferDetailView(CanBrowseInternshipsMixin, View):
 
         # AH: Új: Ne ajánljuk ki azt, aki már kapott meghívót erre a pozícióra
         # AH: New: Don't recommend someone who already received an invitation for this position
-        existing_invitations = JobOfferInvitation.objects.filter(
-            student=OuterRef("pk"),
-            job_offer=job_offer
-        )
+        existing_invitations = JobOfferInvitation.objects.filter(student=OuterRef("pk"), job_offer=job_offer)
 
         is_it_job = any(kw.lower() in job_offer.title.lower() for kw in IT_JOB_KEYWORDS)
 
@@ -1101,8 +1094,7 @@ class StudentJobOfferDetailView(CanBrowseInternshipsMixin, View):
             it_program_filter |= Q(study_program__name__icontains=kw)
 
         students_qs = StudentProfile.objects.annotate(
-            has_accepted=Exists(accepted_apps),
-            already_invited=Exists(existing_invitations)
+            has_accepted=Exists(accepted_apps), already_invited=Exists(existing_invitations)
         ).filter(has_accepted=False, already_invited=False)
 
         if is_it_job:
@@ -1129,13 +1121,10 @@ class StudentJobOfferDetailView(CanBrowseInternshipsMixin, View):
         # Filtering logic for students identical to ListView
         if user.is_authenticated and hasattr(user, "student_profile"):
             base_filter |= Q(
-                applications__student=user.student_profile,
-                applications__status=Application.StatusChoices.ACCEPTED
+                applications__student=user.student_profile, applications__status=Application.StatusChoices.ACCEPTED
             )
 
-        queryset = JobOffer.objects.select_related(
-            "company", "postal_code", "postal_code__city"
-        ).filter(base_filter)
+        queryset = JobOffer.objects.select_related("company", "postal_code", "postal_code__city").filter(base_filter)
 
         # Matchmaking szűrés diákoknak
         # Matchmaking filtering for students
@@ -1460,9 +1449,7 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
 
         # 1. Saját kör (saját felelősség)
         # 1. Own scope (own responsibility)
-        own_scope_q = Q(job_offers__approved_by=request.user) | Q(
-            job_offers__coordinator=request.user
-        )
+        own_scope_q = Q(job_offers__approved_by=request.user) | Q(job_offers__coordinator=request.user)
         own_companies_qs = CompanyProfile.objects.filter(own_scope_q).distinct().order_by("company_name")
 
         # 2. Delegált kör (helyettesítés) - rekurzívan (láncolt delegálás támogatása)
@@ -1473,11 +1460,7 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
         delegated_scope_q = Q(job_offers__approved_by__in=delegator_users) | Q(
             job_offers__coordinator__in=delegator_users
         )
-        delegated_companies_qs = (
-            CompanyProfile.objects.filter(delegated_scope_q)
-            .distinct()
-            .order_by("company_name")
-        )
+        delegated_companies_qs = CompanyProfile.objects.filter(delegated_scope_q).distinct().order_by("company_name")
 
         # Függőben lévő cégek (még nem jóváhagyott cégek)
         # Pending companies (companies not yet approved)
@@ -1517,9 +1500,7 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
 
         # Saját jelentkezések szűrése
         # Own applications filtering
-        own_app_scope_q = Q(job_offer__approved_by=request.user) | Q(
-            job_offer__coordinator=request.user
-        )
+        own_app_scope_q = Q(job_offer__approved_by=request.user) | Q(job_offer__coordinator=request.user)
         own_dashboard_data = get_dashboard_data(own_companies_qs, own_app_scope_q)
 
         # Delegált jelentkezések szűrése
@@ -1578,7 +1559,6 @@ class CoordinatorDashboardView(CoordinatorRequiredMixin, View):
         }
 
         return render(request, "internships/coordinator_dashboard.html", context)
-
 
 
 class CoordinatorDelegationUpdateView(CoordinatorRequiredMixin, UpdateView):
@@ -3038,9 +3018,8 @@ class CoordinatorCompanyOnboardingListView(CoordinatorRequiredMixin, ListView):
     context_object_name = "onboardings"
 
     def get_queryset(self):
-        return (
-            CompanyOnboarding.objects.filter(status=CompanyOnboarding.StatusChoices.PENDING)
-            .select_related("student__user")
+        return CompanyOnboarding.objects.filter(status=CompanyOnboarding.StatusChoices.PENDING).select_related(
+            "student__user"
         )
 
 
