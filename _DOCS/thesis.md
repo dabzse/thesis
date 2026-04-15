@@ -120,6 +120,7 @@ Egy Django alapú webalkalmazás fejlesztése, amely:
 - [ ] Félévek kezelése
 - [ ] Több szak kezelése
 - [ ] Valódi authenticator (TOTP) a digitális aláíráshoz
+  - [ ] Különálló alkalmazásként készül el, remélhetőleg záróvizsgáig meg is valósul
 - [ ] Jobb PDF export
 - [ ] Értesítési rendszer (email, in-app)
 - [ ] Index audit és DB szintű teljesítményelemzés (EXPLAIN ANALYZE)

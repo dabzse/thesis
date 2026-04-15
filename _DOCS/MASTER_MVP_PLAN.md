@@ -39,7 +39,8 @@ Sprint: 1
 [X] E-mail alapú login  
 
 [x] Extra audit mezők  
-[-] Profilkép/céglogó feltöltés  
+[-] Profilkép feltöltés  
+[x] Céglogó feltöltés  
 
 MVP állapot: TELJES (Custom User + Role + Profilok)  
 Custom User + Role működik  
@@ -182,7 +183,7 @@ Sprint: Később
 [-] Statisztikai dashboard  
 
 [-] Neptun hitelesítés  
-[-] Kvíz modul  
+[x] Kvíz modul (különálló alkalmazásként készült)  
 [-] Ajánlórendszer  
 [-] Automatikus matching algoritmus  
 [-] E-mail értesítések  
