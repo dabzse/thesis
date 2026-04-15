@@ -31,12 +31,28 @@
 
 ## DATABASE data are from
 
-[https://github.com/rrd108/hur](https://github.com/rrd108/hur)
-[https://github.com/ferenci-tamas/IrszHnk](https://github.com/ferenci-tamas/IrszHnk)
+[https://github.com/rrd108/hur](https://github.com/rrd108/hur)  
+[https://github.com/ferenci-tamas/IrszHnk](https://github.com/ferenci-tamas/IrszHnk)  
+
+## THESIS-ADDON-QUIZ
+
+[https://github.com/dabzse/thesis-addon-quiz](https://github.com/dabzse/thesis-addon-quiz)  
+
+- backend: PHP
+- frontend: SvelteKit
+- database: MySQL/MariaDB
+
+## THESIS-ADDON-AUTHENTICATOR
+
+[https://github.com/dabzse/thesis-addon-authenticator](https://github.com/dabzse/thesis-addon-authenticator)  
+
+this is only a plan! hopefully I will have time to code it.  
+planned stack: MySQL/MariaDB, Dart, Flutter  
 
 ## ABOUT
 
-while I made a video presentation I found some more problems. those will be fixed, but not here. this project is done!
+while I made a video presentation I found some more problems/bugs. some of them are already fixed here.  
+this project is done! I don't have a plan to open it again...  
 
 Mihaly Nyilas: [@dabzse](https://dabzse.net/dev.php) | [FSF.hu](https://fsf.hu)
 
