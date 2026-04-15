@@ -25,6 +25,11 @@
 - Shotcut
 - FFMPEG (yes, from terminal)
 
+### For writing the thesis
+
+- VSCodium
+- TeXstudio
+
 ## Video presentation
 
 [Edu_Jobs diplomamunka bemutató (Hungarian only)](https://www.youtube.com/watch?v=CLTiRYasUSc)

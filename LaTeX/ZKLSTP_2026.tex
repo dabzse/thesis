@@ -1,0 +1,1078 @@
+%
+% Szakdolgozatminta az Eszterházy Károly Katolikus Egyetem
+% matematika illetve informatika szakos hallgatóinak.
+%
+
+\documentclass[
+% opciók nélkül: egyoldalas nyomtatás, elektronikus verzió
+% twoside,     % kétoldalas nyomtatás
+% tocnopagenum,% oldalszámozás a tartalomjegyzék után kezdődik
+]{thesis-ekf}
+\usepackage[T1]{fontenc}
+\PassOptionsToPackage{defaults=hu-min}{magyar.ldf}
+\usepackage[magyar]{babel}
+\usepackage{mathtools,amssymb,amsthm,pdfpages}
+\footnotestyle{rule=fourth}
+
+\newtheorem{tetel}{Tétel}[chapter]
+\theoremstyle{definition}
+\newtheorem{definicio}[tetel]{Definíció}
+\theoremstyle{remark}
+\newtheorem{megjegyzes}[tetel]{Megjegyzés}
+
+\hypersetup{
+	pdftitle={Edu\_Jobs: szakmai gyakorlati hely kereső- és követő rendszer},
+	pdfsubject={Szakdolgozat, 2026},
+	pdfauthor={Nyilas Mihály: ZKLSTP},
+	pdfkeywords={Edu\_Jobs, yt:///CLTiRYasUSc, gh:///dabzse/thesis, gh:///dabzse/thesis-addon-quiz, gh:///dabzse/thesis-addon-authenticator},%
+}
+
+\begin{document}
+
+	\institute{Matematikai és Informatikai Intézet}
+	\title{Edu\_Jobs: szakmai gyakorlati hely kereső- és követő rendszer}
+	\author{Nyilas Mihály\\Programtervező informatikus}
+	\supervisor{Dr.~Kusper Gábor\\egyetemi docens}% beosztások: mestertanár, tanársegéd, adjunktus, főiskolai docens, egyetemi docens, főiskolai tanár, egyetemi tanár
+	\city{Eger}
+	\date{2026}
+	\maketitle
+
+	\begingroup
+		\let\centering\raggedright
+		\chapter*{Absztrakt (Kivonat)}
+	\endgroup
+
+	A dolgozat egy olyan webes információs rendszer tervezését, implementációját és értékeléseit mutatja be, amely az egyetemi hallgatók, a fogadó cégek és az intézményi koordinátorok közötti szakmai gyakorlati folyamatokat támogatja. A bemutatott megoldás célja, hogy egyetlen, konzisztens platformban egyesítse a pozíciók megjelenítését, a jelentkezések kezelését, a jóváhagyási mechanizmusokat, valamint a gyakorlati teljesítés adminisztrációját. A fejlesztés során hangsúlyos szempont volt, hogy a rendszer ne csak funkcionálisan működjön, hanem szervezeti szempontból is fegyelmezett, átlátható és ellenőrizhető folyamatokat hozzon létre.
+
+	A dokumentum tudatosan nem tartalmaz kódrészleteket. A forráskód külön átadható fejlesztői dokumentumként, míg a jelen dolgozat feladata a rendszertervezési döntések szakmai indoklása. A bemutatás központjában az üzleti folyamatok formalizálása, az adatkonzisztencia, a szerepkör-jogosultságkezelés, az állapot-vezérelt munkafolyamat, valamint a jövőállós bővíthető architektúra áll.
+
+	A dolgozat fő állítása, hogy egyetemi gyakorlatkezelésben a siker kulcsa nem egyetlen funkció, hanem a teljes folyamat következetes modellezése. Ennek eredményeként egy védésre alkalmas, valós üzemi igényekhez közelítő prototípus jött létre, amely megfelelő alapot ad a további intézményi bevezetéshez.
+
+		Projekt forráskódja:
+
+		\hspace*{\parindent}\url{https://github.com/dabzse/thesis}
+
+	Projekt videóbemutatója:
+
+		\hspace*{\parindent}\url{https://youtube.com/watch?v=CLTiRYasUSc}
+
+	Projekthez tartozó kiegészítő kvíz forráskódja:
+
+		\hspace*{\parindent}\url{https://github.com/dabzse/thesis-addon-quiz}
+
+	Projekthez tartozó kiegészítő kvíz videóbemutatója: amint elkészül, akkor a forráskód \texttt{README.md} állománya tartalmazni fogja a linket.
+
+	Projekthez tartozó kiegészítő hitelesítő alkalmazás forráskódja \footnote{még csak tervben van\dots remélem, hogy lesz időm elkészíteni a záróvizsgáig egy bemutatható verziót. Amennyiben igen, és lesz videóbemutató is, akkor a forráskód \texttt{README.md} állománya tartalmazni fogja a linket. Tervezett technológia: Dart/Flutter}:
+
+		\hspace*{\parindent}\url{https://github.com/dabzse/thesis-addon-authenticator}
+
+	\tableofcontents
+
+	\chapter{Bevezetés}
+
+		\section{Problémafelvetés}
+
+			A felsőoktatási intézményekben a szakmai gyakorlat szervezése egyszerre pedagógiai, adminisztratív és informatikai feladat. A hallgatók szempontjából a legnagyobb nehézség rendszerint az, hogy a lehetőségek szétszórtak, az információk nem egységes formátumban érhetők el, és a visszajelzések időben és minőségben is ingadozóak. A~fogadó cégek oldaláról tipikus probléma, hogy a jelentkezők kezelése és a kapcsolódó visszajelzések dokumentálása különböző csatornákon történik, ami adminisztrációs terhet és bizonytalanságot okoz. A koordinátori oldalon pedig gyakran hiányzik az a strukturált, valós idejű áttekintés, amely egyértelműen mutatja, hol tartanak az egyes esetek.
+
+			A projekt ebben a kontextusban arra vállalkozik, hogy a folyamatot egyetlen rendszerbe rendezze. A cél nem pusztán egy újabb hirdetési felület létrehozása, hanem egy olyan folyamatvezérelt keretrendszer kialakítása, amelyben minden szereplő ugyanazon szabályrendszer szerint dolgozik. A hangsúly így a következő három területen van:
+				\begin{itemize}
+					\item átláthatóság,
+					\item ellenőrizhetőség,
+					\item reprodukálhatóság.
+				\end{itemize}
+
+		\section{A dolgozat célja}
+
+			A dolgozat célja annak bemutatása, hogy miként tervezhető és valósítható meg egy olyan egyetemi gyakorlatkezelő rendszer, amely egyszerre kezeli:
+			\begin{enumerate}
+				\item a hallgatói jelentkezések életciklusát,
+				\item a céges elbírálási döntéseket,
+				\item a koordinátori kontrollpontokat,
+				\item a gyakorlati teljesítés naplózhatóságát,
+				\item az intézményi féléves korlátok érvényesítését.
+			\end{enumerate}
+
+			A dolgozatban leírt rendszer olyan működési keretet ad, amelyben a különböző szereplők közötti információáramlás szervezetten történik, a döntések visszakereshetőek, és a folyamatok állapota objektív módon értelmezhető.
+
+		\section{Kutatási kérdések}
+
+			A fejlesztés és az elemzés a következő kérdésekre épít:
+			\begin{enumerate}
+				\item Hogyan lehet egy valós, többszereplős egyetemi folyamatot úgy modellezni, hogy a státuszváltozások ne jelentsenek adatinkonzisztenciát?
+				\item Milyen architekturális megoldások támogatják legjobban a karbantarthatóságot és a jövőállós bővíthetőséget?
+				\item Milyen jogosultsági modell szükséges ahhoz, hogy ugyanazon folyamat több nézőpontja biztonságosan és szerepkörhelyesen jelenjen meg?
+				\item Hogyan formalizálható a gyakorlati teljesítés adminisztrációja úgy, hogy az ellenőrizhetőség ne menjen a használhatóság rovására?
+			\end{enumerate}
+
+		\section{Módszertani keret}
+
+		A fejlesztés iteratív módszertan szerint zajlott. Az első fázis a követelmények kigondolása és lebontása volt, majd ezt követte a tartománymodellezés \cite{Tartománymodell}, a munkafolyamat\nobreakdash-\hspace{0pt}tervezés, az implementáció, végül a funkcionális ellenőrzés és a minőségbiztosítási visszacsatolás. A~módszertan fő erőssége, hogy minden iterációban egyszerre vizsgálta a technikai megvalósíthatóságot és az üzleti folyamatok realitását.
+
+		\section{Technológiaválasztási szempontok (röviden)}
+
+			A rendszer fejlesztése során a technológiai döntések két \footnote{ebből három lesz, ha elkészül a hitelesítő alkalmazás is} egymástól elkülönülő alrendszer igényei szerint születtek: a fő Django-alapú \cite{Django} gyakorlati hely kereső- és követő rendszer, valamint a kiegészítő kvízmodul esetében eltérő szempontok érvényesültek.
+
+			\subsection{Fő rendszer}
+
+				\hspace*{\parindent}\textbf{Python} választását elsősorban olvashatósága, széles könyvtártámogatása és a webes fejlesztésben is betöltött meghatározó szerepe indokolta. A nyelv alacsony belépési küszöbe és a nagy fejlesztői közösség gyors prototípus készítést tesz lehetővé  \cite{Python} \cite{lutz}.
+
+				\textbf{Django} mellett szólt, hogy teljes funkcionalitású, \emph{batteries included} keretrendszerként adminisztrációs felületet, ORM-et, hitelesítési rendszert és űrlapkezelést kínál egységes csomagban \cite{holovaty}. Prototípus jellegű projekthez ez különösen előnyös, mivel minimális konfigurációval működőképes alkalmazás hozható létre.
+
+				\textbf{PostgreSQL} megbízható, nyílt forráskódú relációs adatbáziskezelő, amely a Django ORM-mel kiválóan együttműködik. Erős tranzakciókezelése és a komplex lekérdezések támogatása indokolta a választását a hallgatói és vállalati adatok tárolásához \cite{postgresql}.
+
+				\textbf{Bootstrap} és \textbf{Crispy Forms} kombinációja gyors, reszponzív felhasználói felület kialakítását tette lehetővé anélkül, hogy egyedi CSS-keretrendszer fejlesztésére lett volna szükség. A Crispy Forms a Django űrlapjait Bootstrap-kompatibilis módon rendereli, csökkentve a sablon szintű ismétlődő kódot \cite{bootstrap} \cite{crispyforms}.
+
+				\textbf{flatpickr} és \textbf{jQuery} a dátumválasztó és az interaktív felületi elemek megvalósítását szolgálják. A flatpickr \cite{flatpickr} könnyű, függőségmentes dátumválasztó komponens, a jQuery \cite{jquery} pedig az egyszerűbb DOM-manipulációs feladatok elvégzésére kerül alkalmazásra.
+
+				\textbf{Font Awesome} és \textbf{Bootstrap Icons} ikonkészletek a felhasználói felület vizuális minőségét javítják, és egységes megjelenést biztosítanak minimális fejlesztői ráfordítással \cite{fontawesome} \cite{bsicons}.
+
+			\subsection{Kiegészítő kvízmodul}
+
+				A kvízmodul tudatosan elkülönített technológiai stackre épül, amelynek elsődleges indoka a terjeszthetőség: mivel a rendszert partnercégek infrastruktúráján is futtatni kell, a széles körben elérhető és üzemeltetett technológiák választása volt célszerű.
+
+				\textbf{PHP} backend és API rétegként szolgál. A PHP az egyik legelterjedtebb szerveroldali nyelv, amelyet a legtöbb tárhelyszolgáltató és vállalati szerver alapértelmezetten támogat -- ez a kvíz telepíthetőségét és üzemeltetési költségét kedvezően befolyásolja \cite{php}.
+
+				\textbf{MySQL/MariaDB} a kvíz adatainak tárolását végzi. A MySQL a PHP-vel hagyományosan szorosan együttműködő adatbázis kezelő, a MariaDB pedig annak nyílt forráskódú, teljes mértékben kompatibilis alternatívája -- mindkettő széles körű vállalati támogatottsággal bír \cite{mysql} \cite{mariadb}.
+
+				\textbf{Svelte} a kvízmodul frontend keretrendszere. A Svelte fordítási időben generál optimalizált JavaScript kódot, futásidejű keretrendszer nélkül, ami gyors betöltési időt és egyszerű telepíthetőséget eredményez \cite{svelte}.
+
+				A két alrendszer egymástól függetlenül működik, ugyanakkor tervezési szinten összekapcsolható: a Django-rendszerben regisztrált partnercégek a kvízmodult saját infrastruktúrájukon futtathatják, és az eredmények a fő rendszerbe visszacsatolhatók. (csak terv, ebben a prototípusban még nem készült el)
+
+	\chapter{Hasonló alkalmazások és szakmai háttér}
+
+		\section{Az oktatási rendszerek jellemzői}
+
+			A tanulmányi adminisztrációt támogató rendszerek közös sajátossága, hogy egyszerre kell kezelniük strukturált adatokat és emberi döntési folyamatokat. A két terület ritkán fedi le egymást tökéletesen, mert míg az adatok formalizálhatók, a döntések sokszor kontextusfüggők. Egy jól tervezett rendszer ezt a feszültséget nem eltakarja, hanem kezelhető állapottérbe szervezi.
+
+		\section{Szerepkör alapú hozzáférés-vezérlés jelentősége}
+
+			A szerepkör alapú jogosultságkezelés különösen fontos ott, ahol ugyanaz a rekord más jelentést hordoz különböző felhasználók számára. A hallgató saját jelentkezését személyes élethelyzetként éli meg, a cég ugyanezt erőforrás-kiválasztási pontként kezeli, a~koordinátor pedig minőségbiztosítási csomópontként tekint rá. Az RBAC pontosan ezt a több nézőpontú valóságot kezeli formális módon.
+
+		\section{Folyamatbiztonság és auditlogika}
+
+			Az egyetemi környezetben a „Miért így történt?” kérdés legalább annyira fontos, mint az, hogy „Mi történt?”. Emiatt a státuszokhoz kötött kötelező adatok, a következetes állapotátmenetek, és a visszakereshető értesítési csatornák mind olyan elemek, amelyek együtt teremtenek auditképes működést.
+
+		\section{Kitekintés: Python fejlődése és szerepe a webes rendszerekben}
+
+			A Python programozási nyelv fejlesztését Guido van Rossum (továbbiakban: GvR) \cite{GvR} holland informatikus kezdte meg 1989 karácsonyán, és az első nyilvános verzió 1991. február 20-án jelent meg. GvR célja egy olyan nyelv megalkotása volt, amely az \mbox{ABC} nyelv \cite{abc} tiszta, olvasható szintaxisát ötvözi a \mbox{C} \cite{kernighan} rendszerközeli lehetőségeivel, a~Modula-3 modulrendszerével \cite{modula}, a Lisp funkcionális elemeivel \cite{lisp}, valamint a Smalltalk objektumorientált szemléletével \cite{kay}. Ez utóbbi különösen meghatározó volt: a Smalltalk vezette be elsőként az osztályok és üzenetküldés elvét, amelyet a Python saját, hozzáférhetőbb formában valósít meg. A Unix shell \cite{unixshell} szkriptelési hagyomány szintén érezteti hatását a~Python tömör, feladatorientált stílusában.
+
+			A nyelv fejlődése során több jelentős paradigmaváltáson ment keresztül. A Python\,2 sorozat hosszú éveken át uralta az ipart, azonban a Python\,3 -- amelynek első kiadása 2008-ban jelent meg -- visszafelé nem kompatibilis változtatásokkal tisztázta a karakterkódolást, a típusrendszert és számos belső következetlenséget \cite{python3pep}. A 3.5-ös verzióban megjelent \texttt{async}/\texttt{await} szintaxis lehetővé tette a hatékony aszinkron programozást, a~3.10-es verzió strukturális mintaillesztést (pattern matching) vezetett be, a 3.11--3.13-as verziók pedig jelentős teljesítményjavulást hoztak az interpreter optimalizálásával \cite{pythondocs}.
+
+			A webes fejlesztés területén a Python mára megkerülhetetlen szereplővé vált. A~Django keretrendszer -- amelynek MVT-architektúráját jelen dolgozat részletesen tárgyalja -- a teljes funkcionalitású, \emph{batteries included} szemléletű fejlesztés eszköze \cite{holovaty}. A Flask mikrokeretrendszer ezzel szemben minimális magot kínál, amelyre a fejlesztő saját igényei szerint épít \cite{flask}. A FastAPI a legújabb generációt képviseli: Python típusannotációkra épülő, automatikus OpenAPI-dokumentációt generáló, aszinkron keretrendszer, amely különösen REST API-k fejlesztésére alkalmas \cite{fastapi}. E három keretrendszer jól szemlélteti, hogy a Python a webes fejlesztés teljes spektrumát lefedi az egyszerű prototípusoktól a nagyméretű vállalati alkalmazásokig.
+
+			A nyelv sikerének egyik kulcsa, hogy \emph{ragasztónyelvként} (\emph{glue language}) is kiválóan működik: különböző technológiák, rendszerek és szolgáltatások összekötésére alkalmas szkriptek írhatók benne minimális boilerplate-kóddal \cite{lutz}. Ez a tulajdonsága különösen felértékelődik a modern, mikroszolgáltatás-alapú architektúrák világában, ahol a~komponensek integrációja önálló mérnöki feladatot jelent.
+
+		\section{Kitekintés: a Python nyelv nem jöhetett volna létre, ha\dots}
+
+			Dennis MacAlistair Ritchie \cite{DMR} és Kenneth Lane Thompson \cite{KLT} nem alkották volna meg a típus nélküli \texttt{B} programozási nyelvet \cite{Blang} 1969-ben, amikor a Bell Labs-nál dolgoztak. Ezt a vonalat továbbgondolva szintén ők ketten: Dennis MacAlistair Ritchie \cite{DMR} és Kenneth Lane Thompson \cite{KLT} 1969--1973 körüli időszakban megírták a már típusos \mbox{\texttt{C} programozási nyelvet} \cite{Clang}. Rengeteg, modern programozási nyelv alapját, ami önálló és teljes értékű nyelvként szolgált és szolgál a mai napig. Szintén az ő nevükhöz fűződik, de Brian Wilson Kernighan \cite{BWK}, Malcolm Douglas McIlroy \cite{MDMI} és Joseph Frank Ossanna Jr. \cite{JFO} közreműködésével megalkották a UNIX operációs rendszert \cite{UNIX}, a~mai, modern operációs rendszerek ősét. „Érdekes”, hogy az ő nevük valahogy feledésbe merül a modern technológiáknál és eszközöknél, pedig ők valóban megérdemlik, hogy megemlítsék őket, a munkásságukat, hogy mennyi mindent adtak a világnak\dots
+
+			Igen, mint ahogy lenni szokott, vannak előzmények: ez éppen magyar vonatkozású, a magyar születésű Neumann János Lajos \cite{NJL} fektette le a modern számítástechnika alapjait: legyen minden elektronikus és a bináris számrendszert ismerje (ezek a~Neumann-elvekben felsorolt első kettő szempontok \cite{Neumann_elvek}).
+
+			Annyi biztos, hogy Nikola Tesla \cite{NT} munkássága és kitartása nélkül ő sem jutott volna sokra. Thomas Alva Edison \cite{TAE} sem tudott a nyomába érni, hiába akarta erővel, majd később elítéltetni, utána pedig mindennel együtt eltüntetni\dots
+
+		\section{Akkor kik az ismertek? (röviden)}
+
+			Steven Paul Jobs \cite{SPJ}, William Henry Gates III \cite{WHG3}. Őket emlegetik, mint nagyokat\dots, de szerintem azért Linus Benedict Torvalds \cite{LBT} kicsit többet adott. Nem csak a Linux \cite{Linux} a találmánya, mármint a Linux rendszermag (kernel) \cite{kernel}, hanem a Git \cite{Git} verziókezelő is.
+
+	\chapter{Felhasznált technológiák és követelmények}
+
+		\section{Funkcionális követelmények}
+
+			\subsection{Felhasználói szerepkörök és profilok}
+
+				A rendszernek külön kell kezelnie a hallgatói, céges, koordinátori, adminisztrátori és rendszergazdai identitást. Minden szerepkör saját profiladattal, saját folyamatjogokkal és saját nézetlogikával rendelkezik.
+
+			\subsection{Hirdetési életciklus}
+
+				A hirdetés nem statikus tartalom, hanem változó életciklusú objektum. A létrehozás, jóváhagyás, aktivitás, módosítás és archív jellegű állapotok kezelése elengedhetetlen.
+
+			\subsection{Jelentkezési életciklus}
+
+				A jelentkezések állapotát formális munkafolyamat szerint kell kezelni, hogy a hallgató és a cég is azonos érvényességgel értelmezhesse az állapotot.
+
+			\subsection{Gyakorlati teljesítés adminisztrációja}
+
+				Az elfogadott gyakorlatokhoz kötött napi naplózásnak ellenőrizhetően kell történnie. A rendszernek biztosítania kell a hitelesítést, a duplikációelkerülést és a véglegesítési folyamatot.
+
+		\section{Nem funkcionális követelmények}
+
+			\subsection{Integritás}
+
+				A rendszernek védenie kell az adatok belső következetességét, különösen a többszereplős állapotváltozások során.
+
+			\subsection{Teljesítmény}
+
+				A listák, vezérlőpultok és szűrők válaszideje olyan kell legyen, hogy a rendszer napi adminisztrációban is használható maradjon.
+
+			\subsection{Biztonság}
+
+				Az autentikáció erősítését, a jogosultsági korlátokat és a munkamenet-alapú kockázatcsökkentést együtt kell kezelni.
+
+			\subsection{Adatvédelmi szempontok és GDPR-megfelelőség}
+
+				A rendszer hallgatói személyes adatokat kezel -- neveket, elérhetőségeket, jelentkezési előzményeket és gyakorlati teljesítési adatokat --, ezért az Európai Unió általános adatvédelmi rendeletének (GDPR, 2016/679/EU rendelet) \cite{gdpr} követelményei közvetlenül vonatkoznak rá.
+
+				\paragraph{Az adatkezelés jogalapja}
+
+					A GDPR 6. cikke szerint személyes adat kizárólag jogszerű jogalap alapján kezelhető. Jelen rendszer esetében a jogalap kettős: egyrészt a~hallgatók által adott hozzájárulás (a regisztráció és a jelentkezés leadása során), másrészt az egyetem és a hallgató között fennálló szerződéses viszony, amelynek teljesítéséhez az adatkezelés szükséges. A partnercégek adatai esetén az üzleti kapcsolat, mint jogos érdek, képezheti a jogalapot.
+
+				\paragraph{Az érintettek jogai}
+
+					A rendszer tervezésekor figyelembe kell venni az érintett hallgatók GDPR által garantált jogait: a hozzáférés jogát (az érintett megtekintheti a~róla tárolt adatokat), a helyesbítés jogát (hibás adatok javítása), a törlés jogát (\emph{„az elfeledtetéshez való jog”}) és az adathordozhatóság jogát. Prototípus szinten ezek egy része adminisztrátori beavatkozással teljesíthető, azonban egy éles rendszerben ezeket önkiszolgáló felületen kell biztosítani. \footnote{mivel az éles rendszer Neptun-integrációt fog használni, a cégek pedig csak ellenőrzött módon juthatnak be, így minden módosítást felül kell bírálni}
+
+				\paragraph{Adatminimalizálás és célhoz kötöttség}
+
+					A GDPR 5. cikkének alapelvei közül az adatminimalizálás és a célhoz kötöttség különösen releváns: csak annyi személyes adat gyűjthető, amennyi a rendszer céljának eléréséhez szükséges, és az adatok kizárólag arra a célra használhatók, amelyre gyűjtötték őket. A rendszer tervezésekor ez az elv érvényesül: a hallgatói profilok csak a szakmai gyakorlat szervezéséhez szükséges adatokat tartalmazzák, és a partnercégek nem férnek hozzá más hallgatók adataihoz.
+
+				\paragraph{Adatbiztonság}
+
+					A GDPR 32. cikke az adatkezelőtől megfelelő technikai és szervezési intézkedéseket vár el. A rendszerben alkalmazott szerepkör alapú hozzáférés-vezérlés, a munkamenet-kezelés, a jelszóhash-elés és a HTTPS-kötelezettség mind hozzájárul a személyes adatok védelméhez. Az adatbázis szintű integritási megszorítások pedig megakadályozzák az inkonzisztens adatok tárolását, amelyek auditálási problémákat okozhatnának.
+
+				\paragraph{Adatvédelmi hatásvizsgálat}
+
+					Amennyiben a rendszer éles üzemeltetésre kerül, az adatvédelmi hatásvizsgálat (\emph{Data Protection Impact Assessment}, DPIA) elvégzése indokolt lehet, különösen, ha a feldolgozott hallgatói adatok köre bővül vagy automatizált döntéshozatali elemek kerülnek bevezetésre. A prototípus fázisban ez nem kötelező, de a rendszer architektúrája úgy lett kialakítva, hogy egy ilyen vizsgálat elvégzése később ne igényeljen gyökeres áttervezést.
+
+			\subsection{Karbantarthatóság}
+
+				A kódbázisnak aránylag jól dokumentáltnak, viszont modulárisnak és értelmezhetően tagoltnak kell lennie, hogy újabb funkciók bevezetése ne okozzon aránytalan komplexitásnövekedést.
+
+		\section{Technológiaválasztás indoklása}
+
+			\subsection{Python}
+
+				A fejlesztés alapnyelveként a Python mellett szólt a gyors prototípus-készítés lehetősége, a kiforrott ökoszisztéma és a webes üzleti alkalmazásokban bevált minták széles körű támogatása. A nyelv olvashatósága és alacsony belépési küszöbe különösen előnyös volt egy olyan projektben, ahol a fejlesztési fókusz nem algoritmikus nehézség, hanem a~domain-szabályok pontos leképezése volt. A Python emellett jól illeszkedik az oktatási környezetekben tipikus üzemeltetési és karbantartási elvárásokhoz is.
+
+			\subsection{Django}
+
+				A Django keretrendszer választását az indokolta, hogy beépített komponensei egyszerre adnak fejlesztési sebességet és strukturális fegyelmet. Az ORM, az admin felület, a~form- és validációs réteg, valamint a jogosultságkezelési mechanizmusok együtt lehetővé tették, hogy a projekt a folyamatlogikára koncentráljon, ne infrastruktúra-építésre. A „batteries included” szemlélet különösen hasznosnak bizonyult a több szerepkörű, állapot-vezérelt munkafolyamatok implementálásában.
+
+				\subsubsection{MVT: kialakulása, főbb jellemzői, mikor és miért érdemes használni}
+
+					A Model--View--Template (MVT) a Django keretrendszer saját változata a klasszikus MVC (Model--View--Controller) mintára.
+
+				\subsubsection{Kialakulása}
+
+					A Django keretrendszert 2003-ban Adrian Holovaty és Simon Willison fejlesztette ki, majd 2005-ben tették nyílt forráskódúvá \cite{holovaty}. A keretrendszer a klasszikus MVC\nobreakdash-\hspace{0pt}paradigma \cite{reenskaug} saját adaptációjaként vezette be az MVT-architektúrát, a szeparáció elvét \cite{gamma} következetesen alkalmazva \cite{forcier}. A fő különbség elvi: a „Controller” szerepét -- az URL-alapú útválasztást és a kéréskezelést -- maga a Django framework látja el, így a~fejlesztőnek csupán három jól elkülönített komponenssel kell foglalkoznia.
+
+				\subsubsection{Főbb jellemzői}
+
+					Az MVT-architektúra három rétegből áll:
+
+					\begin{itemize}
+						\item \textbf{Model} -- az adatréteget és az adatokhoz kapcsolódó logikát foglalja magában. A~modellek Python-osztályokként kerülnek definiálásra; a beépített ORM (\emph{Object\nobreakdash-\hspace{0pt}Relational Mapper}) automatikusan leképezi ezeket a relációs adatbázis sémájára, így közvetlen SQL-írás nélkül is elvégezhetők az adatbázis-műveletek -- például \texttt{Book.objects.filter(author="Kusper")} \cite{djangodocs}.
+						\item \textbf{View} -- a vezérlési logika helyszíne. Egy View egy Python-függvény (vagy osztály), amely \texttt{HttpRequest} objektumot kap, adatot kér le a Model-től, majd átadja azt a Template-nek \cite{greenfeld}. Funkcionálisan az MVC Controller-ének felel meg -- a~névválasztás ezért némileg megtévesztő lehet.
+						\item \textbf{Template} -- a prezentációs réteg. A Django saját sablonnyelve (DTL) lehetővé teszi változók és vezérlési szerkezetek elhelyezését a HTML-dokumentumban, miközben szándékosan korlátozza az itt elvégezhető logikai műveletek körét \cite{holovaty}.
+					\end{itemize}
+
+					A kérés--válasz ciklus menete a következő: a böngésző HTTP-kérést küld; a \texttt{urls.py} a megfelelő View-ra irányítja; a View lekéri az adatokat a Model-től; az adatokat kontextusként átadja a Template-nek;  a Template HTML-t generál, amelyet a View \texttt{HttpResponse}-ként visszaküld \cite{djangodocs}.
+
+					\paragraph{Mikor és miért érdemes használni?}
+
+						Az MVT-minta különösen előnyös olyan projektekben, ahol az adatréteg, az üzleti logika és a megjelenítés egyértelmű szétválasztása elvárás.  A Django erre épülő konvenciói csökkentik a boilerplate-kód mennyiségét, megkönnyítik a tesztelést, és lehetővé teszik a párhuzamos fejlesztést: a frontend- és a backendcsapat egymástól függetlenül dolgozhat a Template-, illetve a Model/View-rétegen \cite{greenfeld}. A minta ugyanakkor nem ideális rendkívül egyszerű, egyrétegű szkriptekhez, sem olyan esetekre, ahol a sablonrendszer rugalmassága szűk keresztmetszetté válna -- utóbbira megoldást jelenthet a Django REST Framework alkalmazása, amely a Template-réteget JSON-válaszokkal váltja ki.
+
+			\subsection{PostgreSQL}
+
+				Az adatbázisréteghez PostgreSQL került kiválasztásra, mivel stabilan támogatja a~tranzakcióbiztos működést, az összetett lekérdezéseket és az adatintegritási korlátok következetes érvényesítését. A rendszerben kritikus szerepet kapott a státuszátmenetek, a~duplikáció elleni védelem és a konzisztens relációs modell, amelyhez a PostgreSQL megbízható alapot adott. A technológia hosszabb távon is skálázható és jól üzemeltethető választás intézményi környezetben.
+
+			\subsection{Bootstrap és Crispy Forms}
+
+				A felhasználói felületnél a Bootstrap és a Crispy Forms kombinációja biztosította, hogy a fejlesztés gyors maradjon, miközben a nézetek egységes, reszponzív és jól karbantartható szerkezetet kapjanak. A megközelítés fő előnye az volt, hogy az űrlapok megjelenítése, hibakezelése és vizuális konzisztenciája minimális egyedi frontend-kóddal is magas szinten tartható volt. Ez különösen fontos a sok adatbeviteli ponttal rendelkező, adminisztratív jellegű folyamatoknál.
+
+			\subsection{flatpickr és jQuery}
+
+				A dátumbeviteli folyamat támogatására a flatpickr került bevezetésre, mivel könnyen lokalizálható, felhasználóbarát naptár-komponenst ad, és csökkenti a hibás dátumformátumokból adódó validációs problémákat. A projektben jelen lévő dinamikus űrlap-viselkedések és kisebb kliensoldali interakciók kezelésére a jQuery praktikus, alacsony fejlesztési költségű megoldást biztosított. E két eszköz kombinációja lehetővé tette, hogy a frontend oldali használhatósági javítások gyorsan, a backend-logika átalakítása nélkül valósuljanak meg.
+
+			\subsection{Font Awesome és Bootstrap Icons}
+
+				Az ikonográfia kialakításánál a Font Awesome és a Bootstrap Icons használata a vizuális egyértelműséget és a gyors értelmezhetőséget támogatta. Az adminisztratív jellegű felületeken az ikonok segítik a műveletek (például jóváhagyás, elutasítás, szerkesztés, értesítés) azonnali felismerését, ezáltal csökkentik a kognitív terhelést. A választott készletek technikailag egyszerűen integrálhatók a Bootstrap-alapú nézetréteggel, és konzisztens megjelenést adnak a különböző szerepkörök számára készült felületeken.
+
+			\subsection{Elvetett alternatívák (röviden)}
+
+				A tervezés során felmerültek más megoldások is, például egy különálló JavaScript\nobreakdash-\hspace{0pt}alapú frontend alkalmazás és REST API központú architektúra, illetve könnyebb, mikro-keretrendszeres backend irányok. Ezeket a projekt jelen fázisában elsősorban a magasabb komplexitás, a nagyobb fejlesztési igények és a hosszabb bevezetési idő miatt vetettem el. A dolgozat céljaihoz egy monolitikus, de modulárisan szervezett Django\nobreakdash-\hspace{0pt}architektúra bizonyult legjobbnak, mert gyorsabb visszacsatolást, egyszerűbb üzemeltetést és jobb fókuszt adott a domainprobléma megoldására.
+
+				A másik választható opcióm php/Laravel volt, amely szintén egy népszerű választás lehetett volna webes alkalmazások fejlesztésére. Azonban a Laravel és én az elmúlt években kicsit eltávolodtunk egymástól. A Laravel egy nagyon jó keretrendszer, de ehhez a projekthez a Python és a Django ökoszisztémája jobban illeszkedett, különösen a gyors prototípuskészítés és a beépített adminisztrációs felület miatt. Emellett a Python szélesebb körű használata az oktatási intézményekben és a kutatásban is szintén hozzájárult a döntésemhez.
+
+				A harmadik felmerült lehetőségem pedig szintén Python alapú volt: FastAPI. Jelenleg ez a leggyorsabb aszinkron API. További előnye, hogy két beépített dokumentációkezelővel rendelkezik. Akinek nem tetszik a Swagger (új néven OpenAPI), használhatja a másikat, ami a Redoc. Csak a frontendhez itt több JavaScript kódot kellett volna használni, vagy akár teljesen arra építeni.
+
+				A JavaScript pedig szereti az erőforrásokat a kliens gépén. A szerver azért van, hogy dolgozzon, elvégezze a számításokat és ne a felhasználó gépét használja, terhelje feleslegesen. A szükséges helyeken van JavaScript kód, hiszen kell a dinamikus frontend működéséhez..., de újból hangsúlyozom: csak a szükséges helyeken célszerű a JavaScript használata.
+
+				Java esetében az elvetés egyik szempontja a nyelv szintaktikai következetlensége: az objektumorientált hívásláncokban a pont operátor után nem mindig egyértelmű, hogy az azonosító kis- vagy nagybetűvel kezdődik-e, ami a kód olvashatóságát és a fejlesztési sebességet rontja. Emellett a Java prototípus jellegű projekteknél jelentős mennyiségű boilerplate-kód megírását igényli, amelyet a Spring vagy Jakarta EE keretrendszerek csak részben enyhítenek. A Django-hoz képest lényegesen hosszabb az az út, ami egy működő webalkalmazás első változatáig vezet \cite{holovaty}.
+
+				C\# erős Microsoft-kötődése több szempontból is hátrányos volt jelen projekt kontextusában. A nyelv és az ASP.NET keretrendszer teljes potenciálja Windows Server vagy Azure környezetben bontakozik ki, míg Linux alapú szerver\-környezetben -- amely az egyetemi infrastruktúrában és a legtöbb tárhelyszolgáltatónál elterjedt -- a .NET ökoszisztéma üzemeltetési komplexitása megnő. Az ingyenesen elérhető eszközök köre is szűkebb, mint a Python esetében, ami prototípus fejlesztésnél különösen számít.
+
+				Go modern, teljesítményorientált nyelv, amelyet a Google fejlesztett ki elsősorban nagy terhelésű, elosztott rendszerekhez \cite{golang}. Webes alkalmazásfejlesztéshez azonban az ökoszisztémája töredéke a Pythonéhoz képest: a Go keretrendszerek -- mint a Gin vagy az Echo -- nem kínálnak a Djangohoz hasonló, teljes funkcionalitású adminisztrációs felületet, ORM-et és hitelesítési rendszert egységes csomagban. Emellett a Go statikus típusrendszere és alacsony szintű memóriakezelési szemlélete a fejlesztési ciklust lassítja olyan esetekben, ahol a gyors iteráció az elsődleges szempont. Egy hallgatói prototípus esetében a Django-val elérhető fejlesztési sebesség egyértelműen előnyt jelent a Go teljesítménybeli előnyeivel szemben.
+
+	\chapter{Adatbázis és architektúra}
+
+		\section{Modulszerkezet}
+
+			A rendszer modulhatárai tudatosan választják el a felhasználókezelési felelősséget a~gyakorlati munkafolyamat felelősségétől. Ez az elkülönítés két okból különösen fontos. Egyrészt csökkenti a modulok közötti szoros csatolást, másrészt javítja a fejlesztési felelősség átláthatóságát. Az eredmény egy olyan szerkezet, ahol az identitás- és profilkezelés stabil alapot ad a folyamatszintű moduloknak.
+
+		\section{Tartománymodell választások}
+
+			\subsection{Referenciaadatok normalizálása}
+
+				A földrajzi adatok külön entitásokban történő tárolása egyszerre támogatja az érvényes adatbevitelt és a gyors szűrést. A város és irányítószám kapcsolat kezelésének különösen nagy szerepe van a hirdetési pontosságban, mivel a hallgatói keresési élmeny alapja a~lokáció megbízható értelmezése. Jelenleg csak Magyarországot támogatja.
+
+			\subsection{Felhasználó, mint közös törzs; profil, mint szerepkör-specifikus kiterjesztés}
+
+				A közös felhasználói törzsmodellt külön profilmodell egészíti ki szerepkörönként. Ez a~megközelítés a gyakorlatban tisztább, mint az egymásra épített feltételes mezőstruktúrák, mert a különböző szerepkörök adatigénye markánsan eltér.
+
+			\subsection{Félév, mint vezető szervezési dimenzió}
+
+				A félévre épített logika nem csak statisztikai jellegű. A jelentkezési korlátok, a nyomon követés és a jelentősebb koordinátori riportok mind erre az időbeli keretre épülnek. Ezzel a rendszer közel áll az intézményi valósághoz.
+
+		\section{Folyamatvezérelt státuszmodell}
+
+			\subsection{Hirdetések állapotkezelése}
+
+				A hirdetés életciklusát úgy kell értelmezni, mint egy folyamatosan felügyelt objektumot. A jóváhagyás nélküli aktív publikáció elkerülése minőségbiztosítási szempontból kulcsfontosságú. A rendszer ezt beépített ellenőrzési pontokkal oldja meg.
+
+			\subsection{Jelentkezési állapotátmenetek}
+
+				A jelentkezésekhez kapcsolt státuszok a céges döntéseket formalizálják. A különböző állapotok nem pusztán címkék, hanem konkrét következményeket is hordoznak. Az elfogadás után aktivált automatikus visszavonási logika kifejezetten erős folyamatbiztonsági elem, mert megszünteti a párhuzamos, bizonytalan állapotokat.
+
+			\subsection{Gyakorlati napló és zárás}
+
+				A naplózási folyamat szigorúan az elfogadott gyakorlatokhoz kötött. A napi adatokra vonatkozó korlátok biztosítják, hogy a rendszer ne csak tároljon, hanem minőségi szűrőként is működjön. A véglegesítés koordinátori oldali kontrollja intézményi megfelelőséget ad a folyamatnak.
+
+		\section{Jogosultsági és felelősségi modell}
+
+			\subsection{Szerepkör-függő hozzáférés}
+
+				A szerepkör alapú hozzáférés-vezérlés egyszerre valósít meg biztonságot és áttekinthető felhasználói élményt. A hallgató azt látja, amire szüksége van a saját élethelyzetében. A cég azt látja, ami a kiválasztáshoz kell. A koordinátor pedig azt, ami a minőségbiztosításhoz és felelősségi döntésekhez nélkülözhetetlen.
+
+			\subsection{Rekurzív helyettesítési logika}
+
+				A koordinátori helyettesítési rendszer külön érdem, mert nem csak egyszerűen \emph{A} helyettesíti \emph{B} modellt kezel, hanem láncolt helyettesítést is. Ez valós környezetben különösen akkor hasznos, amikor a felelősségi körök időben vagy szervezetileg változnak.
+
+	\chapter{A projekt megvalósítása}
+
+		\section{Nézetlogika és üzleti logika egyensúlya}
+
+			A rendszer kialakításakor alapelv volt, hogy a nézetek ne legyenek „véletlenszerűen túltöltve” üzleti döntésekkel, ugyanakkor a folyamatot meghatározó pontok közel maradjanak a felhasználói művelethez. Ezzel a megközelítéssel a folyamat követhető marad, a hibakeresés egyszerűbb, a tesztelés pedig célzottabb.
+
+		\section{Validáció több szinten}
+
+			A validáció három rétege különíthető el:
+			\begin{enumerate}
+				\item Formaszintű ellenőrzés, ahol a bevitel minősége ellenőrizhető.
+				\item Modellszintű ellenőrzés, ahol az üzleti szabályok érvényesülnek.
+				\item Adatbázis szintű korlátok, ahol a végső konzisztencia védett.
+			\end{enumerate}
+			A három szint együtt ad megbízható védelmet. Ha bármelyik szint hiányozna, növekedne a csendes hibaállapotok kockázata.
+
+		\section{Értesítések, mint folyamatkapcsoló elemek}
+
+			Az értesítési rendszer nem marketing-jellegű extra, hanem munkafolyamat-alkotó rész. Egy állapotváltozás értelmezése csak akkor teljes, ha a megfelelő szereplő időben és kontextussal kap róla tájékoztatást. A kategóriák mentén kezelt üzenetek segítik, hogy a felhasználó különbséget tudjon tenni tájékoztatás, figyelmeztetés és kritikus jelzés között.
+
+		\section{Konfigurációs rugalmasság}
+
+			A rendszer több üzleti limitet környezeti változókból olvas. Ez az üzemeltetés szempontjából komoly előny, mert korlátok és időzítési paraméterek kódmódosítás nélkül finomhangolhatók.
+
+		\section{Belépési védelmi mechanizmus}
+
+			A fiókzár logika gyakorlati védelmet ad a sorozatos sikertelen belépési próbálkozások ellen. Ez különösen fontos nyilvános webes felületen, ahol a hitelesítési végpontok fokozott kockázatnak vannak kitéve.
+
+		\section{Felhasználói utak elemzése}
+
+			\subsection{Hallgatói életút a rendszerben}
+
+				\subsubsection{Felfedezési fázis}
+
+					A hallgató szűrőkkel, kereséssel és rendezett listanézetekkel ismeri meg a lehetőségeket. A jó kereshetőség itt nem kényelmi, hanem esélyegyenlőségi kérdés, mert a kevesebb kapcsolati tőkével rendelkező hallgatóknak a rendszer az elsődleges csatorna.
+
+				\subsubsection{Döntési fázis}
+
+					A jelentkezés előtt a hallgató már strukturált információt lát a pozícióról. A rendszer szemszögéből pedig érvényesített korlátok segítenek racionalizálni a jelentkezési stratégiát.
+
+				\subsubsection{Követési fázis}
+
+					A státuszváltozások egyértelmű visszajelzést adnak, így a hallgató nem „eltűnt” jelentkezésekkel találkozik, hanem értelmezhető állapotváltozásokkal.
+
+				\subsubsection{Teljesítési fázis}
+
+					Elfogadás után a naplózási felület napi ritmusban támogatja a munkavégzés adminisztrációját. A folyamatos visszajelzés segít abban, hogy a hallgató időben korrigálhasson.
+
+			\subsection{Céges életút}
+
+				\subsubsection{Hirdetési felelősség}
+
+					A céges felület a tartalmi felelősséget és a folyamatfegyelmet egyszerre várja el. A~jóváhagyási kapuval összekötött publikáció csökkenti a félig kész vagy nem megfelelő hirdetések megjelenésének esélyét.
+
+				\subsubsection{Jelentkezők kezelése}
+
+					A céges döntések státuszokra fordítása olyan közös nyelvet ad, amelyet a hallgató és a~koordinátor egyaránt értelmezni tud. Ez lehetővé teszi a konfliktusok csökkentését.
+
+			\subsection{Koordinátori életút}
+
+				\subsubsection{Priorizálható áttekintés}
+
+					A vezérlőpult feladata nem csupán az adathalmaz mutatása, hanem a valódi teendők kiemelése. A függőben lévő elemek, a saját felelősségi kör és a helyettesített esetek külön választhatósága ezt támogatja.
+
+				\subsubsection{Véglegesítési felelősség}
+
+					A koordinátori zárás az a pont, ahol az intézményi minőségbiztosítás konkrét döntéssé válik. A strukturált zárási okok később riportolható, elemezhető mintázatokat adnak.
+
+		\section{Adatminőség és konzisztencia}
+
+			\subsection{Duplikáció elleni védelem}
+
+				A duplikált jelentkezések tiltása kulcsfontosságú. Nélküle a hallgatói és céges statisztikák torzulnának, és az adminisztratív terhelés értelmetlenül nőne.
+
+			\subsection{Kötelező mezők állapotfüggő érvényesítése}
+
+				Bizonyos státuszoknál kötelező indoklás tartozik a döntéshez. Ezzel a rendszer a formális döntéshozatalt erősíti, és csökkenti a nem magyarázható állapotok kialakulását.
+
+			\subsection{Naplózási korlátok}
+
+				A napi óraszám-korlát, valamint az egy napra egy bejegyzés szabály együtt valós munkaadatra közelítő nyilvántartást biztosít.
+
+			\subsection{Lezárt állapot védelme}
+
+				A lezárt gyakorlatok védelme az egyik legfontosabb auditelv. Ha lezárás után szabadon módosítható maradna a tartalom, az dokumentációs szempontból gyengítené a rendszer hitelességet.
+
+	\chapter{Az alkalmazás tesztelése}
+
+		\section{A tesztelés szerepe a projektben}
+
+			A tesztelés ebben a projektben nem utólagos formalitás, hanem a folyamatbiztonság védelmi rétege. A kulcsüzleti szabályok ellenőrzése nélkül a rendszer látszólag működne, de valós üzemi terhelés alatt gyorsan jelentkeznének az inkonzisztenciák. Egy hallgatói adminisztrációs rendszerben -- ahol a jelentkezések, állapotátmenetek és jogosultságok egymásra épülnek -- egyetlen nem tesztelt feltétel is kaszkádszerű hibákat okozhat \cite{humble}.
+
+			A Django beépített tesztelési keretrendszere a Python szabványos \texttt{unittest} moduljára épül, és kiegészül a \texttt{TestClient} osztállyal, amely HTTP-kéréseket szimulál adatbázis-hozzáféréssel együtt \cite{djangodocs}. Ez lehetővé teszi, hogy a tesztek ne csak az üzleti logikát, hanem a nézetlogikát és az URL-útvonalakat is lefedjék. A projekten belül a~tesztek elsősorban az üzleti gerincet alkotó folyamatokra összpontosítanak: a jelentkezési életciklusra, a duplikációvédelemre és a jogosultsági korlátokra.
+
+			A tesztek futtatása a fejlesztési ciklus szerves részét képezi -- minden jelentősebb módosítás után lefutnak, és eredményük meghatározza, hogy a változtatás bekerülhet\nobreakdash-\hspace{0pt}e a főágba. Ez a gyakorlat összhangban áll a folyamatos integráció elvével, amelyet a~DevOps szemléletmód a szoftverminőség alapfeltételeként határoz meg \cite{humble}.
+
+			\subsection{Jelentkezés sikeres létrehozhatósága}
+
+				A legfontosabb pozitív eset: egy aktív hirdetésre, jogosult hallgató által leadott jelentkezés sikeresen létrejön, és a megfelelő kezdeti állapotba kerül. A teszt ellenőrzi, hogy a létrehozás után az adatbázisban valóban megjelenik\nobreakdash-\hspace{0pt}e a rekord, a visszakapott HTTP-státuszkód helyes\nobreakdash-\hspace{0pt}e, és a felhasználó a várt oldalra kerül\nobreakdash-\hspace{0pt}e átirányításra.
+
+			\subsection{Duplikált jelentkezések elutasítása}
+
+				Az üzleti szabály egyértelmű: ugyanarra a hirdetésre ugyanaz a hallgató nem jelentkezhet kétszer. A teszt először létrehoz egy érvényes jelentkezést, majd megpróbálja azt megismételni, és ellenőrzi, hogy a rendszer visszautasítja\nobreakdash-\hspace{0pt}e a második kísérletet -- HTTP 400-as vagy megfelelő átirányítással, és az adatbázisban nem keletkezik\nobreakdash-\hspace{0pt}e duplikált rekord.
+
+			\subsection{Elutasítási indoklás kötelezőségének érvényesülése}
+
+				Ha egy cég elutasít egy jelentkezést, kötelező indoklást megadnia. A teszt ellenőrzi, hogy indoklás nélkül az elutasítás nem hajtható\nobreakdash-\hspace{0pt}e végre: a rendszer visszaadja az űrlapot hibaüzenettel, és a jelentkezés állapota nem változik meg az adatbázisban. Ez a szabály a folyamatbiztonság és az átláthatóság szempontjából kritikus: a hallgatónak joga van tudni, miért utasították el.
+
+			\subsection{Aktív hirdetésekre szűkített keresési eredmények}
+
+				A keresési és listázási nézetek csak aktív, érvényes hirdetéseket mutatnak meg a hallgatóknak. A teszt létrehoz aktív és inaktív (lejárt, visszavont) hirdetéseket is, majd ellenőrzi, hogy a listanézet kizárólag az aktív elemeket tartalmazza\nobreakdash-\hspace{0pt}e. Ez a szabály védi a hallgatókat attól, hogy elavult hirdetésre pazarolják az idejüket, és csökkenti a~koordinátori terhelést is.
+
+		\section{Minőségi fegyelem a fejlesztésben}
+
+			A statikus ellenőrzés, a következetes kódstílus és a moduláris szerkezet együttesen adja azt a fejlesztési fegyelmet, amely nélkül gyorsan növelhető lenne a technikai adósság. A~projektben épp ezért fontos alapelv volt, hogy minden új funkció a meglévő szerkezethez igazodjon.
+
+			A Python \texttt{flake8} eszköze statikus kódelemzést végez: figyeli a PEP\,8 stílusszabályok betartását, a nem használt importokat és a potenciálisan hibás konstrukciókat \cite{pythondocs}. Ezzel párhuzamosan a Django \texttt{check} parancsa az alkalmazás konfigurációját és modelljeit ellenőrzi indítás előtt, jelezve az esetleges inkompatibilitásokat vagy hiányzó migrációkat.
+
+			A moduláris szerkezet -- amelyben minden Django-alkalmazás (\emph{app}) egyetlen, jól körülhatárolt felelősségi területet fed le -- megkönnyíti a tesztek írását is: a függőségek minimálisak, és az egyes komponensek önállóan tesztelhetők. Ez a megközelítés összhangban áll a szoftverfejlesztés \emph{single responsibility} elvével \cite{gamma}, és hosszú távon csökkenti a regressziós hibák kockázatát.
+
+			A tesztelési lefedettség nem teljes körű -- ez prototípus jellegű projektnél elfogadható --, de a kritikus üzleti szabályok mindegyike le van fedve. A jövőbeli fejlesztés során a lefedettség kiterjesztése az integrációs tesztekre és a jogosultsági határesetek részletesebb ellenőrzésére kiemelt prioritást élvez.
+
+	\chapter{Üzemeltetés és használat}
+
+		\section{DevOps szemléletmód megemlítése}
+
+			A szoftverfejlesztés történetében sokáig éles határvonal húzódott a fejlesztői (\emph{development}) és az üzemeltetői (\emph{operations}) csapatok között. A fejlesztők gyors változtatásokban, az üzemeltetők stabil, kiszámítható rendszerekben voltak érdekeltek -- ez az ellentét lassította a szállítást és növelte a hibák kockázatát \cite{humble}.
+
+			Az agilis módszertanok -- köztük a Scrum iteratív keretrendszere \cite{schwaber} -- az ezredforduló után megteremtették az igényt a folyamatos, kis lépésekben történő szállításra. Ha a fejlesztési ciklus két hétre rövidül, az üzemeltetési folyamatnak is ugyanolyan ütemben kell működnie. Erre a kihívásra válaszul alakult ki 2008--2009 körül a DevOps szemléletmód, amelynek fogalmát Patrick Debois honosította meg \cite{debois}: a fejlesztés és az üzemeltetés integrálásával, automatizálással és folyamatos visszacsatolással gyorsítja a szoftver útját a forráskódtól a felhasználóig.
+
+			A DevOps gyakorlati megvalósításának központi eleme a CI/CD (\emph{Continuous Integration / Continuous Delivery}) pipeline. A folyamatos integráció azt jelenti, hogy minden forráskód-módosítás -- például egy \texttt{git push} művelet -- automatikusan elindít egy előre definiált folyamatot: futnak az egységtesztek, elkészül az új build, és sikeres ellenőrzés esetén a frissített alkalmazás automatikusan telepítésre kerül \cite{humble}. Django-alapú webalkalmazások esetén ez azt jelenti, hogy egy új funkció bevezetéséhez elegendő a kódot a verziókezelő rendszerbe feltölteni -- az automatizált pipeline gondoskodik a~tesztelésről, a csomagolásról és a telepítésről emberi beavatkozás nélkül.
+
+			A Python különösen jól illeszkedik a DevOps eszközkészletébe. Az Ansible konfigurációkezelő eszköz Python-ban íródott és YAML-alapú játékkönyvekkel (\emph{playbook}) teszi lehetővé a szerverkörnyezetek reprodukálható kialakítását \cite{ansible}. Konténerizált környezetekben a Docker és Kubernetes Python API-kliensein keresztül a teljes infrastruktúra kódként kezelhető (\emph{Infrastructure as Code}).
+
+			A visszaállíthatóság (\emph{rollback}) szintén a DevOps egyik alapelve: ha egy frissen telepített verzió hibásnak bizonyul, a rendszernek képesnek kell lennie gyorsan visszatérni egy korábbi, stabil állapothoz. A Vercel platformon például minden egyes telepítés önálló, változatlan \emph{deployment}-ként él, és a korábbi verziók bármikor egyetlen kattintással visszaállíthatók \cite{vercel}. Ez Django-alkalmazások esetén is igaz: a platform megőrzi a korábbi buildek teljes állapotát, így a visszaállítás nem igényel manuális beavatkozást.
+
+			Összességében a DevOps szemléletmód és a Python eszközkészlete kölcsönösen erősítik egymást: a Python automatizálhatósága, olvashatósága és széleskörű könyvtártámogatása révén természetes választás a modern, folyamatos szállításra épülő fejlesztési kultúrában.
+
+		\section{Lekérdezési hatékonyság}
+
+			A listanézeteknél alkalmazott kapcsolati optimalizálások csökkentik a felesleges adatbázis-hívásokat. Ez különösen akkor fontos, amikor a koordinátori vezérlőpult egyszerre több összesítést és státuszszűrt adatot jelenít meg.
+
+			A Django ORM alapértelmezetten \emph{lusta} (\emph{lazy}) lekérdezésvégrehajtást alkalmaz: a~queryset csak akkor fut le, amikor az adatokra ténylegesen szükség van \cite{djangodocs}. Ez előnyös a rugalmasság szempontjából, ugyanakkor figyelmetlenség esetén az úgynevezett N+1 lekérdezési problémához vezet: egy lista megjelenítésekor minden egyes elemhez külön adatbázis-hívás indulhat el. A projektben a \texttt{select\_related()} és \texttt{prefetch\_related()} metódusok alkalmazásával ez a probléma kezelésre kerül: a kapcsolódó modellek adatai egyetlen összesített lekérdezéssel töltődnek be, jelentősen csökkentve az adatbázis-terhelést és a válaszidőt.
+
+			A koordinátori vezérlőpult esetén, ahol egyszerre több félév, több szerepkör és több állapot adatait kell összesíteni, a \texttt{annotate()} és \texttt{aggregate()} függvények segítségével az összesítések az adatbázis szintjén történnek, nem a Python-kódban -- ez tovább csökkenti az átvitt adatok mennyiségét és a szerver memóriaigényét.
+
+		\section{Munkamenet és gyorsítótár szemlélet}
+
+			A munkamenet-kezelés rövid, de rugalmas időzítése érdemi biztonsági nyereséget ad. A cache-alapú kizárás védelmi szintje szintén jelentős, mert a hitelesítési végpontok támadási felületet jelentenek.
+
+			A Django munkamenet-kezelése alapértelmezetten adatbázis-alapú, ami azt jelenti, hogy a munkamenet-adatok a PostgreSQL-ben tárolódnak, és a szerver oldali érvénytelenítés bármikor elvégezhető \cite{djangodocs}. Ez fontos biztonsági előny a tisztán kliens oldali (pl. JWT-alapú) megoldásokhoz képest: ha egy fiók kompromittálódik, a munkamenet azonnal érvényteleníthető anélkül, hogy a felhasználó jelszavát meg kellene változtatni.
+
+			A munkamenet lejárati idejének konfigurálhatósága lehetővé teszi, hogy az intézmény saját biztonsági politikájának megfelelően állítsa be az inaktivitási küszöböt -- rövidebb lejárat nagyobb biztonságot, hosszabb lejárat kényelmesebb felhasználói élményt jelent. Ez az egyensúly intézményi döntés, amelyet a rendszer konfigurációs szinten támogat.
+
+		\section{Üzemeltetési rugalmasság}
+
+			A konfigurálható korlátok lehetővé teszik, hogy intézményi vagy félévspecifikus változások kódmódosítás nélkül lekövethetők legyenek. Ez az üzemeltetésben valós időmegtakarítást és csökkentett hibakockázatot jelent.
+
+			A Django \texttt{settings.py} konfigurációs fájlja és az adatbázisban tárolt adminisztrációs paraméterek együttesen biztosítják ezt a rugalmasságot. A félévspecifikus beállítások -- mint a jelentkezési határidők, a maximális párhuzamos jelentkezések száma vagy az értesítési sablonok -- az adminisztrációs felületen keresztül módosíthatók, anélkül, hogy a forráskódhoz hozzá kellene nyúlni \cite{djangodocs}.
+
+			Ez a megközelítés különösen fontos egy egyetemi környezetben, ahol az üzemeltetést nem feltétlenül a fejlesztő végzi: a koordinátor vagy a rendszergazda önállóan tudja elvégezni a félévnyitáshoz szükséges beállításokat. A konfigurációs változtatások naplózása biztosítja, hogy az esetleges téves beállítások visszakereshetők és javíthatók legyenek.
+
+	\chapter{Eredmények és értékelés}
+
+		\section{Funkcionális eredményösszegzés}
+
+			A rendszer teljesíti a projekt kiinduló céljait:
+
+			\begin{enumerate}
+				\item Szerepkör alapú működés hallgató, cég és koordinátor szinten.
+				\item Hirdetési életciklus kezelése jóváhagyási logikával.
+				\item Jelentkezési munkafolyamat állapot-vezérelt kezelése.
+				\item Féléves korlátok érvényesítése.
+				\item Automatikus visszavonási szabály alkalmazása elfogadás után.
+				\item Napi gyakorlati napló és hitelesítési folyamat.
+				\item Koordinátori véglegesítés és felügyeleti vezérlőpult.
+			\end{enumerate}
+
+		\section{Minőségi eredmények}
+
+			A rendszer legfontosabb minőségi eredménye, hogy a folyamatok „szokásos informális kezelése” helyett formális, visszakereshető állapotmodellel dolgozik. Ez javítja a kommunikációt, csökkenti a tévedéseket és növelheti az intézményi bizalmat.
+
+		\section{Szervezeti hatás}
+
+			A projekt várható szervezeti hozadéka, hogy a koordinátori munka priorizálható, a~hallgatói visszajelzés átlátható, a céges döntések pedig dokumentálható csatornába kerülnek. Ez mindhárom szereplőnél csökkenti a bizonytalanságot.
+
+    \chapter{Korlátozások és továbbfejlesztés}
+
+		\section{Korlátozások és kockázatok}
+
+			\subsection{Prototípusból adódó korlátok}
+
+				A rendszer jelen állapotában erősen védhető és használható, de bizonyos területeken további erősítés indokolt lehet:
+
+				\begin{enumerate}
+					\item Nagy létszámú egyidejű terhelés melletti skála tesztek.
+					\item Külső rendszerekhez való szorosabb integrációs csatornák.
+					\item Haladó riporting és vezetői irányítópult funkciók.
+				\end{enumerate}
+
+			\subsection{Emberi tényezők}
+
+				A rendszer sok adminisztrációs kockázatot automatizál, de a minőségi adatrögzítés továbbra is felhasználói fegyelemhez kötött. Ezért a bevezetési fázisban külön oktatási és kommunikációs támogatás indokolt.
+
+		\section{Továbbfejlesztési javaslatok}
+
+			\subsection{Intézményi rendszer-integráció}
+
+				A tanulmányi rendszerekkel való kapcsolódás csökkenthetné a kézi adategyeztetést, és további konzisztencia-nyereséget hozhatna.
+
+			\subsection{Fejlettebb jelölés és ajánlás}
+
+				A jelenlegi szűrések erős alapot adnak, de később egy adatalapú ajánlórendszer növelheti a releváns találatok arányát.
+
+			\subsection{Riporting és döntéstámogatás}
+
+				A zárási okok, státuszváltozások és időbeli trendek aggregált elemzése vezetésdöntési szinten is értéket teremthet.
+
+			\subsection{Operációs monitorozás}
+
+				A hosszan függőben lévő folyamatok automatikus jelzése gyorsítja a kezelési időt és csökkenti az elkallódó esetek számát.
+
+	\chapter{Kiterjesztett rendszeranalízis és bevezetési keret}
+
+		Ez a fejezet a rendszertervezési reflexiót, a kockázati szempontokat, a bevezetési megfontolásokat és az értékelési kereteket foglalja össze. Célfunkciója, hogy a fejlesztési eredményeket ne csak funkcionális, hanem szervezeti, üzemeltetési és minőségbiztosítási perspektívában is értelmezze.
+
+		\section{Mélyebb rendszeranalízis és tervezési reflexió}
+
+			\subsection{Miért kritikus a domén határok pontos kijelölése?}
+
+				A gyakorlatkezelő rendszerek leggyakoribb hibája, hogy az identitás-kezelés, az üzleti munkafolyamat és a jelentéskészítési logika összecsúszva fejlődik. Ennek következménye, hogy egy új követelmény bevezetése több, látszólag független modulban okoz regressziót. A~jelen projekt egyik legfontosabb eredménye éppen az, hogy ez a kockázat csökkent: a~felhasználói törzsadatok, a szerepkörökhöz kötött profiladatok, valamint a~gyakorlati folyamatobjektumok külön kezelt felelősségi egységekbe szerveződnek.
+
+				A doménhatárok pontos kijelölése azért is releváns, mert a szervezeti változásokat általában nem lehet előre pontosan modellezni. Ha a rendszer modulhatárai elmosódnak, minden változás kódbázis-szintű dominót indít. Viszont, ha a modulok értelmes absztrakciós határokkal rendelkeznek, akkor a változásokat inkább konfigurációs vagy munkafolyamat-szintű beavatkozással lehet kezelni.
+
+			\subsection{Folyamatfegyelem kontra felhasználói szabadság}
+
+				Egy adminisztrációs rendszer tervezésében állandó feszültség van a szabadság és a~fegyelem között. A túl merev rendszer lassítja a munkát, a túl laza rendszer pedig megbízhatatlan adatot termel. A dolgozatban bemutatott megközelítés erre egyensúlyi választ ad: a felhasználó ott kap rugalmasságot, ahol a folyamat logikája ezt engedi, de a kritikus pontokon kötelező validáció és állapotvédelem érvényesül.
+
+				Ez a szemlélet különösen látszik a jelentkezési munkafolyamatban. A cég választhat státuszokat, de bizonyos átmenetekhez kötelező adatok tartoznak. A hallgató követheti a saját állapotát, de nem kerülhet olyan helyzetbe, hogy ugyanazon időben több, egymásnak ellentmondó aktív állapotban ragadjon. A koordinátor zárhat, de csak ellenőrizhető útvonalon.
+
+			\subsection{A státuszmodellek minőségbiztosítási szerepe}
+
+				A státuszmodell sok rendszerben felületesen kezelt címkehalmaz. Ebben a projektben a státusz valójában folyamati szerződés. Minden státuszhoz tartozik szemantika, műveleti jogosultság, és kommunikációs következmény. Ez a hármas együtt adja azt, hogy a rendszer ne csak adatot rögzítsen, hanem értelmezhető működést is támogasson.
+
+				A státusz szerződés-jellege különösen fontos utólagos vitás helyzetekben. Ha egy hallgató vagy cég visszakérdezi, miért jutott egy folyamat adott kimenetre, a státuszokkal összekötött adatok reprodukálható narratívát adnak. Ilyen értelemben a státuszmodell egyszerre üzleti logika és felelősségi dokumentáció.
+
+			\subsection{Állapotvédelem a lezárt folyamatoknál}
+
+				A lezárt állapotok védelme tipikusan alulértékelt terület. Sok rendszer engedi a visszamenőleges módosításokat, mert ez rövid távon kényelmes. Hosszú távon viszont adatbizalmi válságot okoz. A dolgozatban tárgyalt rendszer ezzel szemben a lezárt folyamatokat védett állapotnak tekinti. A gyakorlati naplók és véglegesítési lépések emiatt auditálhatóan kezelhetők.
+
+			\subsection{A delegációs logika szervezeti jelentősége}
+
+				A koordinátori helyettesítés kezelését gyakran ad-hoc megoldásokkal oldják meg. A~bemutatott rendszerben viszont strukturált, rekurzív delegációs modell működik. Ez azt jelenti, hogy egyetlen személy kiesése nem okoz folyamatleállást. A delegációs logika szervezeti rezilienciát ad, ami különösen fontos vizsgaidőszakok, szabadságok vagy személyi változások idején.
+
+		\section{Kockázatelemzés és kontrollmechanizmusok}
+
+			\subsection{Funkcionális kockázatok}
+
+				\subsubsection{Duplikáció kockázata}
+
+					A duplikált jelentkezés torz statisztikát, hibás tervezést és felesleges adminisztrációt okoz. A rendszer ezt többszintű védelemmel kezeli: munkafolyamat-szintű ellenőrzéssel és adatbázis-korláttal.
+
+				\subsubsection{Inkonzisztens státuszok kockázata}
+
+					Ha a státuszváltozásokhoz nem társul explicit szabály, az állapotok gyorsan értelmezhetetlenné válnak. A projekt erre szabályozott állapotátmeneteket alkalmaz.
+
+				\subsubsection{Dokumentálatlan döntések kockázata}
+
+					A „Miért lett elutasítva?” típusú kérdésekre csak akkor adható szakmailag védhető válasz, ha a döntéshez kötelező indoklás kapcsolódik. A rendszer ezt kötelezővé teszi releváns esetekben.
+
+			\subsection{Biztonsági kockázatok}
+
+				\subsubsection{Brute-force belépési próbálkozások}
+
+					A lockout mechanizmus csökkenti a sorozatos próbálkozások hasznosságát. Ez nem teljes védelmi pajzs, de jelentős gyakorlati nehezítést jelent a támadónak.
+
+				\subsubsection{Jogosultsági túlterjeszkedés}
+
+					A szerepkör szerinti nézetvédelem és adatszűrés együtt akadályozza meg, hogy egy szereplő más szerepkör adataihoz illetéktelenül hozzáférjen.
+
+				\subsubsection{Session visszaélés}
+
+					A rövid munkameneti időzítés és a session-kezelési beállítások csökkentik a nyitva maradt munkamenetekből adódó kockázatot.
+
+					Itt is értelmet nyer a brute-force elleni védelem. Csak egy példa: a hallgató szeretné hitelesíteni a saját munkanapló-bejegyzését a mentor vagy gyakorlati vezető fiókjából\dots, de melyik hat számot is kell beírni? Egymillió lehetőség 20 másodperc alatt. A~brute-force próbálkozás eredményre vezethetne.
+
+			\subsection{Operációs kockázatok}
+
+				\subsubsection{Emberi hiba}
+
+					A felhasználói hibák teljesen nem zárhatók ki, de a rendszeres validáció, a visszajelző értesítések és az állapotfegyelem jelentősen mérsékli a következményeket.
+
+				\subsubsection{Terhelési csúcsok}
+
+					A félévkezdeti időszakokban hirtelen forgalomnövekedés jelentkezhet. Ezt a jövő fejlesztésben monitorozási és skála-stratégiákkal indokolt támogatni.
+
+		\section{Bevezetési forgatókönyv egyetemi környezetben}
+
+			\subsection{Előkészítési fázis}
+
+				A bevezetés előtt szükséges a szerepkörök formális kijelölése, az alap referenciaadatok ellenőrzése, valamint a kommunikációs szabályok rögzítése. A rendszer technikai beüzemelése önmagában nem elég; a szervezeti működéshez tartozó felelősségi mátrixot is ki kell alakítani.
+
+			\subsection{Pilot fázis}
+
+				A pilot időszakban érdemes korlátozott számú szak vagy kar keretében indítani a rendszert. Ilyenkor a cél nem a teljes lefedettség, hanem a folyamatok valós terhelés melletti validálása. A pilot metrikák közé tartozhat a státuszváltási átfutási idő, a visszajelzések minősége, és a nyitott esetek száma.
+
+			\subsection{Stabilizációs fázis}
+
+				A pilot utáni stabilizációban a hangsúly a finomhangoláson van. Jellemzően ekkor derül ki, mely folyamatpontoknál kell módosítani a validációs szabályt, hol indokolt új értesítési pont, vagy mely vezérlőpult-nézetet kell átláthatóbbá tenni, esetleg bővíteni.
+
+			\subsection{Széles körű bevezetés}
+
+				A széles körű bevezetés csak akkor indokolt, ha a pilotban a kritikus mutatók stabilak. A gyakorlatban ez azt jelenti, hogy a rendszer már nem csak funkcionálisan működik, hanem a szervezet is képes új működési normalitásban használni.
+
+			\subsection{Folyamatos üzemeltetési ciklus}
+
+				A bevezetéssel a projekt nem zárul le. A rendszer hosszú távú értéket akkor ad, ha folyamatos metrikaalapú visszacsatolás és időszakos folyamat-felülvizsgálat kíséri.
+
+		\section{Értékelési keretrendszer}
+
+			\subsection{Technikai minőség dimenziói}
+
+				A technikai minőség értékelésénél a következő szempontok használhatók:
+
+				\begin{enumerate}
+					\item Adatkonzisztencia fenntarthatósága
+					\item Hibás állapotokkal szembeni ellenállás
+					\item Karbantarthatóság modulhatárok alapján
+					\item Konfigurációs rugalmasság
+					\item Biztonsági alapvédelmek hatékonysága
+				\end{enumerate}
+
+			\subsection{Folyamatminőség dimenziói}
+
+				A folyamatminőség méréséhez különösen hasznos mutatók:
+
+				\begin{enumerate}
+					\item Jelentkezési átfutási idők
+					\item Függőben maradt esetek aránya
+					\item Zárási okok megoszlása
+					\item Értesítésre adott reakcióidők
+					\item Koordinátori feldolgozási terhelés
+				\end{enumerate}
+
+			\subsection{Felhasználói élmény dimenziói}
+
+				A felhasználói élmény itt elsősorban munkafolyamat-hatékonysági kérdés. A jó felhasználói élmény azt jelenti, hogy a szereplő gyorsan megérti saját következő lépését, kevés hibás műveletet hajt végre, és ritkábban szorul külön manuális támogatásra. Valamint nem utolsó sorban megemlítve, hogy van is kedve használni a rendszert.
+
+			\subsection{Intézményi értékteremtés dimenziói}
+
+				A rendszer valós haszna intézményi szinten akkor jelenik meg, ha a döntések reprodukálhatóak, a felelősségi körök átláthatók, és vezetői szinten is értelmezhető adatok keletkeznek. A projekt ebbe az irányba mutató alapot ad.
+
+		\section{Kiterjesztett következtetések}
+
+			\subsection{A formalizált munkafolyamat, mint versenyelőny}
+
+				A felsőoktatási digitalizáció sokszor funkció-versenybe fordul: ki tud több gombot vagy oldalt mutatni. A projekt tapasztalata szerint azonban a valós versenyelőny nem a funkciószám, hanem a formalizált munkafolyamat. Egy kevesebb, de jobban összehangolt funkciót használó rendszer gyakran nagyobb szervezeti értéket ad, mint egy funkcióban gazdag, de folyamatilag szétesett platform.
+
+			\subsection{A dokumentálhatóság, mint bizalmi infrastruktúra}
+
+				A hallgatói, céges és koordinátori bizalom közös alapja az, hogy a rendszer döntései utólag visszafejthetők legyenek. A státuszokhoz kötött kötelező adatok, az egyértelmű állapotátmenetek és a célzott értesítések ezt a bizalmi infrastrukturális szerepet támogatják.
+
+			\subsection{Miért fenntartható ez a megközelítés?}
+
+				A rendszer fenntarthatósága abból adódik, hogy az üzleti szabályok nem rejtett oldalhatásként jelennek meg, hanem expliciten modellezett elemekként. Ez javítja a fejlesztői bevezetést, egyszerűsíti a hibakeresést és gyorsítja a változások bevezetését.
+
+			\subsection{Védés szempontjából kiemelt állítás}
+
+				A dolgozat védésében kiemelhető, hogy a projekt valós egyetemi szervezeti kihívásra ad strukturált választ. A tervezési döntések indokoltak, a rendszer működési logikája reprodukálható, a kiterjesztési irányok pedig konkrétak és szakmailag megalapozottak.
+
+		\section{Kis összefoglaló}
+
+			A bemutatott rendszer nem csupán egy webalkalmazás, hanem egy formalizált intézményi munkafolyamat digitális leképzése. Erőssége abban rejlik, hogy a szerepkörök, állapotok, validációk és visszajelzési csatornák közös tervezési logika mentén állnak össze. A projekt eredménye ezáltal nem csak fejlesztői szemmel értékes, hanem szervezeti bevezetésre is alkalmas.
+
+			A dolgozat legfontosabb tanulsága, hogy a felsőoktatási adminisztráció digitalizációja akkor lesz tartós és megbízható, ha a rendszer a valós folyamatokat nem használhatatlanra egyszerűsíti le és nem is bonyolítja túl, de nem is hagyja informálisan szétfolyni. A bemutatott megoldás ezt az egyensúlyt keresi és mutatja be a gyakorlatban.
+
+		\section{Gyakorlati bevezetési kommunikáció és változásmenedzsment}
+
+			\subsection{Miért kell külön változásmenedzsment egy informatikai rendszerhez?}
+
+				Az intézményi rendszerek bevezetése ritkán bukik el technikai ok miatt. Sokkal gyakoribb, hogy a szervezet nem ugyanazzal a fogalomkészlettel értelmezi az új működést. A hallgató a gyors visszajelzést várja, a cég átlátható elbírálást, a koordinátor pedig adminisztrációs kontrollt. Ha ezek a várakozások nincsenek kimondva és összehangolva, akkor a rendszer funkcionálisan még valóban lehet jó, de elfogadottságban gyenge marad.
+
+				A projektből az következik, hogy a változásmenedzsmentnek legalább három pillére van.
+				\begin{itemize}
+					\item Első a fogalmi egyeztetés: mit jelent pontosan egy állapot, mikor számít valami lezártnak, ki felelős a következő lépéséért.
+					\item Második a folyamatok időzítése: milyen határidők vannak egyes állapotoknál, mikor küldjön a rendszer emlékeztetőt.
+					\item Harmadik a~kommunikációs szabály: milyen csatornán és milyen hangsúllyal kapjanak tájékoztatást a szereplők.
+				\end{itemize}
+
+			\subsection{Hallgatói kommunikációs stratégia}
+
+				A hallgatói oldalon a legnagyobb érték a kiszámíthatóság. A rendszernek nem elég azt jeleznie, hogy valami megtörtént, azt is közölnie kell, hogy a hallgató következő értelmes lépése mi lehet. Ezért az értesítések tervezésében fontos, hogy ne csak állapotváltozást küldjenek, hanem kontextust is adjanak. A jó hallgatói kommunikáció csökkenti az ügyfélszolgálati, azaz a tanulmányi ügyintézői, adminisztrátori, koordinátori terhelést és javítja a folyamatba vetett bizalmat.
+
+			\subsection{Céges kommunikációs stratégia}
+
+				A cégek számára a rendszer akkor hasznos, ha gyorsan átlátják a releváns jelentkezéseket és a döntéseik következményeit. A céges kommunikáció kulcsa emiatt a pontosság és a rövid reakcióidő. A platform ebben támogatja a céget: státuszváltozás után a kapcsolódó visszajelzés azonnal eljut a megfelelő címzettekhez, ami csökkenti a párhuzamos email-es egyeztetéseket.
+
+			\subsection{Koordinátori kommunikációs stratégia}
+
+				A koordinátori kommunikáció két célra oszlik: minőségbiztosítás és terelés. Minőségbiztosítás alatt azt értjük, hogy a koordinátor időben észlelje a függőben maradt vagy hibás mintázatot mutató eseteket. Terelés alatt azt, hogy a rendszer segítse a szereplőket a következő helyes lépés felé. A vezérlőpult ennek a két funkciónak a metszete.
+
+			\subsection{Oktatási terv és támogatási modell}
+
+				A bevezetési sikerhez rövid, szerepkör-specifikus oktatási anyag szükséges. A hallgató számára a jelentkezési és naplózási utak, a cég számára a hirdetési és elbírálási utak, a~koordinátor számára a felügyeleti és véglegesítési utak hangsúlyosak. Emellett javasolt egy kezdeti támogatási időszak, ahol gyors válaszidejű kérdéskezelés segíti a~gyakorlatban felmerülő bizonytalanságok oldását. Ez alatt egy aránylag buta bot is futhatna, ami a már megírt kérdés--válasz párosban keres és oda irányítja a kérdezőt.
+
+		\section{Metrikaalapú továbblépés és stratégiai hasznosítás}
+
+			\subsection{Miért fontosak a metrikák már prototípus szinten?}
+
+				Gyakori téveszme, hogy metrikát csak teljes, végleges rendszereknél érdemes gyűjteni. A tapasztalat ennek az ellenkezőjét mutatja: minél korábban indul a metrikaalapú visszacsatolás, annál kisebb költséggel javíthatók a folyamatok. A prototípus szakaszban gyűjtött adatok segítenek elkülöníteni a valós funkcionális hiányokat a felhasználói szokásokból adódó bizonytalanságoktól.
+
+			\subsection{Javasolt kulcsmetrikák}
+
+				A projekt következő mutatói különösen értelmezhetőek intézményi szinten:
+
+				\begin{enumerate}
+					\item Átlagos idő a jelentkezés létrehozásától a céges első státuszváltásig.
+					\item Átlagos idő az elfogadástól a gyakorlati naplózás első bejegyzéséig.
+					\item Lezárt gyakorlatok aránya féléves bontásban.
+					\item Elutasítások indoklási mintázata szakok szerint.
+					\item Függőben ragadt esetek aránya szerepkörönként.
+				\end{enumerate}
+
+				Ezek a metrikák együtt mutatják, hol lassú a folyamat, hol hiányzik információ, és hol van szükség szabályfinomításra.
+
+			\subsection{Vezetői döntéstámogatás}
+
+				A rendszerben keletkező adatok nem csak operációs jellegűek. Megfelelő aggregációval stratégiai kérdésekre is választ adhatnak: mely szakterületeken alacsony a sikeres elhelyezkedés, mely időszakokban túlterhelt a koordinátori feldolgozás, mely cégekkel stabil a hosszabb távú együttműködés. Ilyen értelemben a platform a napi adminisztráción túl intézményi tanulási eszköz is lehet.
+
+			\subsection{Minőségfejlesztési ciklus}
+
+				A metrikaalapú működés akkor ér valamit, ha konkrét fejlesztési ciklusba szerveződik. A javasolt ciklus négylépcsős:
+
+				\begin{enumerate}
+					\item Adatgyűjtés és tisztítás.
+					\item Mintázatfelismerés és hipotézisalkotás.
+					\item Kis mértékű, kontrollált folyamatmódosítás.
+					\item Utómérés és eredmény-értékelés.
+				\end{enumerate}
+
+				Ez a ciklus segít elkerülni a hirtelen, nagy átalakításokat, és inkább folyamatos minőségfejlesztést támogat.
+
+				Ezeket a metrikákat fel lehet dolgozni a Pandas \cite{pandas} csomag telepítésével, és van több másik, ami segít vizualizálni, hogy a vezetőknek is jobban átláthatóbb és érthetőbb legyen. Ezért is előnyös, hogy a Python nyelvet választottam ehhez a projekthez, a diplomamunkámhoz.
+
+			\subsection{Hosszú távú stratégiai pozicionálás}
+
+				A rendszer hosszú távú értéke abban áll, hogy képes hidat építeni a hallgatói életút, a~munkaerőpiaci kapcsolat és az intézményi minőségbiztosítás között. Ha ez a híd stabil, akkor a szakmai gyakorlat nem különálló adminisztrációs kötelesség marad, hanem a~képzési stratégia szerves elemévé válhat.
+
+	\chapter*{Összegzés}
+		\addcontentsline{toc}{chapter}{Összegzés}
+
+			A dolgozatban bemutatott rendszer egy valós egyetemi problématerületre adott gyakorlatias, szakmailag indokolt válasz. A fejlesztés célja nem pusztán egy újabb online felület létrehozása volt, ami mehet az informatikai szemétdombra vagy a süllyesztőbe, hanem egy olyan, folyamatvezérelt intézményi keret kialakítása, amely a hallgatói jelentkezések, a céges döntések és a koordinátori minőségbiztosítási pontok között következetes kapcsolatot teremt. A projekt fő tanulsága, hogy az egyetemi gyakorlatkezelés minősége akkor javítható tartósan, ha a digitalizáció nem izolált funkciókban, hanem formalizált folyamatlogikában valósul meg. Bár a prototípus fázisban a működő üzleti logika implementálása megelőzte a szigorú szoftvertervezési elvek (mint a SOLID elvek vagy a GoF tervezési minták) teljes körű alkalmazását, a lefektetett alapok stabil kiindulópontot jelentenek a kód jövőbeli refaktorálásához.
+
+			A rendszer működési erőssége a doménhatárok tudatos kijelöléséből fakad. A felhasználói törzsadatok, a szerepkör-specifikus profilok, a hirdetési életciklus, a jelentkezési státuszmodellek és a gyakorlati teljesítés adminisztrációja egymásra épülő, de elkülönített felelősségi egységekben jelenik meg. Ez a szerkezet a gyakorlatban két szinten is értéket teremt: egyrészt csökkenti a változásokból fakadó regressziós kockázatot, másrészt fenntarthatóbb fejlesztési környezetet ad. A dolgozat által bemutatott architektúra ezért nem csak a jelenlegi követelményeket szolgálja ki, hanem további funkcionális bővítésre is alkalmas alapot nyújt.
+
+			A minőségbiztosítási szempontból kulcsfontosságú elem a státusz-vezérelt munkafolyamat következetes alkalmazása. A státuszok nem felületi címkék, hanem explicit folyamati szerződések, amelyekhez jogosultsági szabályok, kötelező adatok és kommunikációs következmények társulnak. Ezzel elkerülhető, hogy ugyanazon eset különböző szereplők számára ellentmondásban értelmeződjön. A hallgató átlátható visszajelzést kap, a cég formalizált döntési útvonalon halad, a koordinátor pedig priorizálható felügyeleti képet kap. A duplikáció elleni védelem, az állapotfüggő validáció, a lezárt folyamatok védelme és az auditképes naplózás együttesen olyan adat- és folyamatintegritást adnak, amely intézményi kontextusban különösen fontos.
+
+			A projekt eredményei azt mutatják, hogy a technikai stabilitás és a szervezeti hasznosság egyszerre építhető. A tesztelés kiemelt pontjai a rendszer üzleti gerincét ellenőrizték: a jelentkezés létrehozhatóságát, a duplikált esetek kiszűrését, a kötelező indoklás érvényesülését és a releváns keresési viselkedést. Ezek a pontok közvetlenül hozzájárulnak ahhoz, hogy a platform valós üzemben kiszámíthatóan és követhetően működjön. Ugyanakkor a biztonsági elemek -- különösen a belépési védelem, a session\nobreakdash-\hspace{0pt}kezelés és a szerepkör-függő adathozzáférés -- azt is biztosítják, hogy a rendszer ne csak funkcionálisan legyen használható, hanem alapvetően védhető is maradjon.
+
+			A dolgozat értéke szervezeti szempontból abban áll, hogy a fejlesztési eredményt bevezethetőségi perspektívában is kezeli. Az intézményi rendszerek sikere ritkán technikai kérdés, sokkal inkább fogalmi és folyamat-összehangolási feladat. A bemutatott megközelítés ezért helyesen hangsúlyozza a szerepkör-specifikus kommunikáció, az oktatási támogatás és a pilot alapú, fokozatos bevezetés szerepét. Ha a szereplők közösen értelmezik az állapotokat, felelősségeket és határidőket, akkor a rendszer elfogadottsága jelentősen javul, és a platform nem plusz adminisztrációs teherré, hanem valódi működési infrastruktúrává és értékké válik.
+
+			A továbblépés irányai egyértelműek, és szervesen illeszkednek a meglévő architektúrához. A külső intézményi rendszerekkel való integráció csökkentheti a kézi adategyeztetés terheit; a fejlettebb riporting és döntéstámogatás növelheti a vezetői szintű hasznosulást; a monitorozási és skálázhatósági fejlesztések pedig támogathatják a félévkezdeti terhelési csúcsok biztonságos kezelését. Ezek nem alapvető irányváltások, hanem a jelenlegi rendszer logikus, szakmailag megalapozott kiterjesztései.
+
+			A végső konklúzió ennek megfelelően az, hogy a projekt sikeresen igazolta a kiinduló állítást: az egyetemi gyakorlatkezelés minőségét nem egyetlen kiemelt funkció, hanem a teljes folyamat következetes modellezése határozza meg. A dolgozat bemutatja, hogy a doménhatárok pontos kijelölése, a szerepkör-alapú jogosultságkezelés, az állapot-vezérelt munkafolyamat, a többszintű validációs rétegek és a visszakereshető kommunikációs mechanizmusok együtt képesek megbízható, átlátható és fejleszthető rendszert létrehozni. Ez a kombináció szakdolgozati védés szempontjából is erős: világos problémafelvetést, indokolt tervezési döntéseket, működési konzisztenciát és reális bővítési pályát egyaránt fel tud mutatni.
+
+	\chapter*{Utószó}
+		\addcontentsline{toc}{chapter}{Utószó}
+
+			Köszönet a családomnak, hogy türelmesek voltak. Szeretem őket! Köszönet a hitemnek is, hogy végig kitartott, és még tovább\dots
+
+			Köszönet két „ismeretlen” illetőnek is, hogy Magyarország megye-település-irányítószám kombinációját meg tudtam náluk találni. Bár rrd ismeretlen ismerős, ő a \texttt{WebManiaCC} YouTube csatorna tulajdonosa és hasonló a weboldalának neve-címe is.
+			\begin{itemize}
+				\item \url{https://github.com/rrd108/hur}
+				\item \url{https://github.com/ferenci-tamas/IrszHnk}
+			\end{itemize}
+
+			Ezt a hatalmas mennyiségű adatot dolgoztam fel. Tehát az adatbázis ilyen téren tényleg valós információkat tartalmaz.
+
+			Köszönet a szakdolgozati témavezetőmnek, hogy segítette a munkámat.
+
+			Köszönet a többi tanáromnak is, hogy eddig sikerült eljutnom\dots
+
+			\subsection*{Az irodalomjegyzékben szereplő könyvekről}
+
+				\begin{itemize}
+					\item egy része a \url{https://books.google.com} oldalon érhető el,
+					\item de az \url{https://oreilly.com/} oldalon is vannak elérhető ingyenes könyvek.
+					\item Továbbá az \url{https://archive.org/} oldalon is lehet jó könyveket találni,
+					\item de a \url{https://dbooks.org/} sem eldobni való.
+					\item Természetesen az \url{https://onlineprogrammingbooks.com/} is használható,
+					\item de van, akinek az \url{https://it-ebooks.dev/} lesz szimpatikus.
+				\end{itemize}
+
+	\begin{thebibliography}{2}
+		\addcontentsline{toc}{chapter}{\bibname}
+
+			\bibitem{Python}
+				\textsc{Python hivatalos weboldal} \emph{Python}
+				\url{https://python.org}, 2026.03.21.
+
+			\bibitem{Django}
+				\textsc{Django hivatalos weboldal} \emph{Django}
+				\url{https://djangoproject.com}, 2026.03.21.
+
+			\bibitem{GvR}
+				\textsc{Guido van Rossum} \emph{Guido van Rossum}
+				\url{https://gvanrossum.github.io/}, 2026.03.21.
+
+			\bibitem{abc}
+				\textsc{Van Rossum, G., Meertens, L.} \emph{ABC Programmer's Handbook}
+				Prentice Hall (1987), 2026.03.21.
+
+			\bibitem{unixshell}
+				\textsc{Unix-rendszerhéj: Wikipédia} \emph{Unix-rendszerhéj}
+				\url{https://hu.wikipedia.org/wiki/Unix-rendszerh%C3%A9j}, 2026.04.08.
+
+			\bibitem{DMR}
+				\textsc{Dennis MacAlistair Ritchie: Wikipédia} \emph{Dennis MacAlistair Ritchie}
+				\url{https://hu.wikipedia.org/wiki/Dennis_M._Ritchie}, 2026.04.08.
+
+			\bibitem{KLT}
+				\textsc{Kenneth Lane Thompson: Wikipédia} \emph{Kenneth Lane Thompson}
+				\url{https://hu.wikipedia.org/wiki/Kenneth_Lane_Thompson}, 2026.04.08.
+
+			\bibitem{BWK}
+				\textsc{Brian Wilson Kernighan: Wikipédia} \emph{Brian Wilson Kernighan}
+				\url{https://hu.wikipedia.org/wiki/Brian_Kernighan}, 2026.04.08.
+
+			\bibitem{Blang}
+				\textsc{B programozási nyelv: Wikipédia} \emph{B programozási nyelv}
+				\url{https://hu.wikipedia.org/wiki/B_(programoz%C3%A1si_nyelv)}, 2026.04.08.
+
+			\bibitem{Clang}
+				\textsc{C programozási nyelv: Wikipédia} \emph{C programozási nyelv}
+				\url{https://hu.wikipedia.org/wiki/C_(programoz%C3%A1si_nyelv)}, 2026.04.08.
+
+			\bibitem{MDMI}
+				\textsc{Malcolm Douglas McIlroy: Wikipédia} \emph{Malcolm Douglas McIlroy }
+				\url{https://hu.wikipedia.org/wiki/Douglas_McIlroy}, 2026.04.08.
+
+			\bibitem{JFO}
+				\textsc{Joseph Frank Ossanna Jr.: Wikipédia} \emph{Joseph Frank Ossanna Jr.}
+				\url{https://en.wikipedia.org/wiki/Joe_Ossanna}, 2026.04.08.
+			\bibitem{UNIX}
+				\textsc{UNIX: Wikipédia} \emph{UNIX operációs rendszer}
+				\url{https://hu.wikipedia.org/wiki/Unix}, 2026.04.08.
+
+			\bibitem{NJL}
+				\textsc{Neumann János Lajos: Wikipédia} \emph{Neumann János Lajos}
+				\url{https://hu.wikipedia.org/wiki/Neumann_J%C3%A1nos}, 2026.04.08.
+
+			\bibitem{Neumann_elvek}
+				\textsc{Neumann-elvek: Wikipédia} \emph{Neumann-elvek}
+				\url{https://hu.wikipedia.org/wiki/Neumann-elvek}, 2026.04.13.
+
+			\bibitem{NT}
+				\textsc{Nikola Tesla: Wikipédia} \emph{Nikola Tesla}
+				\url{https://hu.wikipedia.org/wiki/Nikola_Tesla_(feltal%C3%A1l%C3%B3)}, 2026.04.08.
+
+			\bibitem{TAE}
+				\textsc{Thomas Alva Edison: Wikipédia} \emph{Thomas Alva Edison}
+				\url{https://hu.wikipedia.org/wiki/Thomas_Alva_Edison}, 2026.04.08.
+
+			\bibitem{SPJ}
+				\textsc{Steven Paul Jobs: Wikipédia} \emph{Steven Paul Jobs}
+				\url{https://hu.wikipedia.org/wiki/Steve_Jobs}, 2026.04.08.
+
+			\bibitem{WHG3}
+				\textsc{William Henry Gates III.: Wikipédia} \emph{William Henry Gates III.}
+				\url{https://hu.wikipedia.org/wiki/Bill_Gates}, 2026.04.08.
+
+			\bibitem{LBT}
+				\textsc{Linus Benedict Torvalds: Wikipédia} \emph{Linus Benedict Torvalds}
+				\url{https://hu.wikipedia.org/wiki/Linus_Torvalds}, 2026.04.08.
+
+			\bibitem{Linux}
+				\textsc{Linux kernel: Wikipédia} \emph{Linux rendszermag}
+				\url{https://hu.wikipedia.org/wiki/Linux}, 2026.04.08.
+
+			\bibitem{kernel}
+				\textsc{Rendszermag: Wikipédia} \emph{kernel}
+				\url{https://hu.wikipedia.org/wiki/Rendszermag}, 2026.04.08.
+
+			\bibitem{Git}
+				\textsc{Git: Wikipédia} \emph{Git}
+				\url{https://hu.wikipedia.org/wiki/Git}, 2026.04.08.
+
+			\bibitem{kernighan}
+				\textsc{Kernighan, B. W., Ritchie, D. M.} \emph{The C Programming Language}
+				Prentice Hall (1988), 2026.03.21.
+
+			\bibitem{modula}
+				\textsc{Harbison, S. P.} \emph{Modula-3}
+				Prentice Hall (1992), 2026.03.21.
+
+			\bibitem{lisp}
+				\textsc{McCarthy, J.} \emph{Recursive Functions of Symbolic Expressions}
+				Communications of the ACM (1960), 2026.03.21.
+
+			\bibitem{kay}
+				\textsc{Kay, A., Goldberg, A.} \emph{Smalltalk-72 Instruction Manual}
+				Xerox PARC (1976), 2026.03.21.
+
+			\bibitem{python3pep}
+				\textsc{Van Rossum, G.} \emph{PEP 3000 -- Python 3000}
+				\url{https://peps.python.org/pep-3000/}, 2026.03.21.
+
+			\bibitem{pythondocs}
+				\textsc{Python Software Foundation} \emph{Python 3 Documentation}
+				\url{https://docs.python.org/3/}, 2026.03.21.
+
+			\bibitem{flask}
+				\textsc{Pallets Projects} \emph{Flask Documentation}
+				\url{https://flask.palletsprojects.com/}, 2026.04.04.
+
+			\bibitem{fastapi}
+				\textsc{Ramírez, S.} \emph{FastAPI Documentation}
+				\url{https://fastapi.tiangolo.com/}, 2026.04.04.
+
+			\bibitem{Tartománymodell}
+				\textsc{Tartománymodell: Wikipédia} \emph{Tartománymodell}
+				\url{https://hu.wikipedia.org/wiki/Tartom%C3%A1nymodell}, 2026.03.20.
+
+			\bibitem{holovaty}
+				\textsc{Holovaty, A., Kaplan-Moss, J.} \emph{The Definitive Guide to Django}
+				Apress (2009), 2026.03.21.
+
+			\bibitem{djangodocs}
+				\textsc{Django Software Foundation} \emph{Django Documentation, Version 6.0}
+				\url{https://docs.djangoproject.com/en/6.0/}, 2026.03.21.
+
+			\bibitem{reenskaug}
+				\textsc{Reenskaug, T.} \emph{THING-MODEL-VIEW-EDITOR: An Example from a planningsystem}
+				Xerox PARC, Technical Note (1979), 2026.03.21.
+
+			\bibitem{gamma}
+				\textsc{Gamma, E., Helm, R., Johnson, R., Vlissides, J.} \emph{Design Patterns: Elements of Reusable Object-Oriented Software}
+				Addison-Wesley (1994), 2026.03.21.
+
+			\bibitem{forcier}
+				\textsc{Forcier, J., Bissex, P., Chun, W.} \emph{Python Web Development with Django}
+				Addison-Wesley (2008), 2026.03.21.
+
+			\bibitem{greenfeld}
+				\textsc{Greenfeld, D. R., Greenfeld, A. R.} \emph{Two Scoops of Django 3.x}
+				Two Scoops Press (2022), 2026.03.21.
+
+			\bibitem{lutz}
+				\textsc{Lutz, M.} \emph{Learning Python}
+				O'Reilly Media (2013) 2026.03.21.
+
+			\bibitem{humble}
+				\textsc{Humble, J., Farley, D.} \emph{Continuous Delivery}
+				Addison-Wesley (2010), 2026.03.21.
+
+			\bibitem{schwaber}
+				\textsc{Schwaber, K., Sutherland, J.} \emph{The Scrum Guide}
+				\url{https://scrumguides.org/}, 2026.04.04.
+
+			\bibitem{debois}
+				\textsc{Debois, P.} \emph{Agile Infrastructure and Operations}
+				Agile 2008 Conference, 2026.04.04.
+
+			\bibitem{ansible}
+				\textsc{Red Hat} \emph{Ansible Documentation}
+				\url{https://docs.ansible.com/}, 2026.04.04.
+
+			\bibitem{vercel}
+				\textsc{Vercel Inc.} \emph{Vercel Documentation: Deployments}
+				\url{https://vercel.com/docs/deployments}, 2026.04.04.
+
+			\bibitem{golang}
+				\textsc{The Go Authors} \emph{The Go Programming Language Documentation}
+				\url{https://go.dev/doc/}, 2026.04.04.
+
+			\bibitem{postgresql}
+				\textsc{The PostgreSQL Global Development Group} \emph{PostgreSQL Documentation}
+				\url{https://www.postgresql.org/docs/}, 2026.03.21.
+
+			\bibitem{bootstrap}
+				\textsc{Bootstrap Team} \emph{Bootstrap Documentation}
+				\url{https://getbootstrap.com/docs/}, 2026.03.21.
+
+			\bibitem{crispyforms}
+				\textsc{Crispy Forms} \emph{Crispy Forms}
+				\url{https://django-crispy-forms.readthedocs.io/en/latest/}, 2026.03.21.
+
+			\bibitem{flatpickr}
+				\textsc{Chmln, G.} \emph{flatpickr Documentation}
+				\url{https://flatpickr.js.org/}, 2026.03.21.
+
+			\bibitem{jquery}
+				\textsc{jQuery} \emph{jQuery}
+				\url{https://api.jquery.com/}, 2026.03.21.
+
+			\bibitem{fontawesome}
+				\textsc{Fonticons, Inc.} \emph{Font Awesome Documentation}
+				\url{https://fontawesome.com/docs}, 2026.03.21.
+
+			\bibitem{bsicons}
+				\textsc{Bootstrap Icons} \emph{Bootstrap Icons}
+				\url{https://icons.getbootstrap.com/}, 2026.03.21.
+
+			\bibitem{php}
+				\textsc{The PHP Group} \emph{PHP Manual}
+				\url{https://www.php.net/manual/}, 2026.03.21.
+
+			\bibitem{mysql}
+				\textsc{MySQL} \emph{MySQL}
+				\url{https://dev.mysql.com/doc/}, 2026.04.04.
+
+			\bibitem{mariadb}
+				\textsc{MariaDB} \emph{MariaDB}
+				\url{https://mariadb.com/docs/}, 2026.04.04.
+
+			\bibitem{svelte}
+				\textsc{Svelte Team} \emph{Svelte Documentation}
+				\url{https://svelte.dev/docs}, 2026.03.21.
+
+			\bibitem{pandas}
+				\textsc{Pandas} \emph{Pandas}
+				\url{https://pandas.pydata.org/docs/}, 2026.04.08.
+
+			\bibitem{gdpr}
+				\textsc{Európai Parlament és a Tanács} \emph{Az Európai Parlament és a Tanács (EU) 2016/679 rendelete a természetes személyeknek a személyes adatok kezelése tekintetében történő védelméről.} Az Európai Unió Hivatalos Lapja, 2016.
+				\url{https://eur-lex.europa.eu/legal-content/HU/TXT/?uri=CELEX:32016R0679}, 2026.03.21.
+
+	\end{thebibliography}
+
+\end{document}
